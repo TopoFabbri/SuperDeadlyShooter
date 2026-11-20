@@ -1,0 +1,51 @@
+# Unreal Engine .gitignore
+# Binaries and intermediate files
+Binaries/*
+Intermediate/*
+DerivedDataCache/*
+Saved/*
+Build/*
+
+# Subfolder Unreal Engine projects
+**/Binaries/*
+**/Intermediate/*
+**/DerivedDataCache/*
+**/Saved/*
+**/Build/*
+
+# Visual Studio files
+.vs/
+**/.vs/
+*.sln.DotSettings.user
+*.patch
+*.VC.db
+*.opensdf
+*.opendb
+*.sdf
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Visual Studio Code
+.vscode/
+**/.vscode/
+
+# CLion
+.idea/
+**/.idea/
+
+# Xcode
+*.xcodeproj
+*.xcworkspace
+
+# OS generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Agent & temporary files
+.gemini/
+**/.gemini/
+.agents/
+**/.agents/
