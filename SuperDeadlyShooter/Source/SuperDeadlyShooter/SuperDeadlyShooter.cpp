@@ -3,4 +3,6 @@
 #include "SuperDeadlyShooter.h"
 #include "Modules/ModuleManager.h"
 
+DEFINE_LOG_CATEGORY(LogSuperDeadlyShooter);
+
 IMPLEMENT_PRIMARY_GAME_MODULE( FDefaultGameModuleImpl, SuperDeadlyShooter, "SuperDeadlyShooter" );
