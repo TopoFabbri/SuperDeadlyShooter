@@ -44,13 +44,16 @@ Build/*
 Thumbs.db
 Desktop.ini
 
-# Agent & temporary files
+# AI and Agent files and directories
 .gemini/
 **/.gemini/
 .agents/
 **/.agents/
+.projectmem/
+**/.projectmem/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+*.agent
+*.prompt
 
-.projectmem/events.jsonl
-.projectmem/watch.pid
-.projectmem/watch.log
-.projectmem/structure.json
