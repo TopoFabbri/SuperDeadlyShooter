@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "AbilitySystemInterface.h"
+#include "Combat/SDSDamageableInterface.h"
 #include "GameFramework/Character.h"
 #include "GameplayEffectTypes.h"
 #include "SDSBaseCharacter.generated.h"
@@ -9,6 +10,7 @@
 class USDSAbilitySystemComponent;
 class USDSAttributeSet;
 class USDSCharacterArchetypeDataAsset;
+class USDSDamageHandlerComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FSDSArchetypeAppliedSignature, USDSCharacterArchetypeDataAsset*, AppliedArchetype);
 
@@ -17,7 +19,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FSDSArchetypeAppliedSignature, USDSC
  * Owns GAS AbilitySystemComponent + AttributeSet and initializes attributes from USDSCharacterArchetypeDataAsset.
  */
 UCLASS()
-class SUPERDEADLYSHOOTER_API ASDSBaseCharacter : public ACharacter, public IAbilitySystemInterface
+class SUPERDEADLYSHOOTER_API ASDSBaseCharacter : public ACharacter, public IAbilitySystemInterface, public ISDSDamageableInterface
 {
 	GENERATED_BODY()
 
@@ -31,6 +33,14 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "GAS")
 	USDSAttributeSet* GetAttributeSet() const { return AttributeSet; }
+
+	UFUNCTION(BlueprintPure, Category = "Combat|Damage")
+	USDSDamageHandlerComponent* GetDamageHandlerComponent() const { return DamageHandlerComponent; }
+
+	// ISDSDamageableInterface
+	virtual void ReceiveDamage_Implementation(float DamageAmount, FGameplayTag DamageTypeTag, AActor* InstigatorActor, const FHitResult& HitResult) override;
+	virtual bool IsDead_Implementation() const override;
+	virtual float GetHealthNormalized_Implementation() const override;
 
 	UFUNCTION(BlueprintPure, Category = "Archetype")
 	USDSCharacterArchetypeDataAsset* GetActiveArchetype() const { return ActiveArchetype; }
@@ -50,6 +60,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "GAS")
 	TObjectPtr<USDSAttributeSet> AttributeSet;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Damage")
+	TObjectPtr<USDSDamageHandlerComponent> DamageHandlerComponent;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Archetype")
 	TObjectPtr<USDSCharacterArchetypeDataAsset> DefaultArchetype;

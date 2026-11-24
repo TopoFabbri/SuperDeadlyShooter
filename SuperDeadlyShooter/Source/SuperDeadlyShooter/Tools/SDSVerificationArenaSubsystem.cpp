@@ -14,7 +14,9 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "SuperDeadlyShooter.h"
 #include "Tools/SDSArchetypePadActor.h"
+#include "Tools/SDSDamageTriggerPadActor.h"
 #include "Tools/SDSStatReadoutWallActor.h"
+#include "Tools/SDSTargetDummyActor.h"
 #include "Tools/SDSStatusBoardActor.h"
 #include "Tools/SDSVerificationMarker.h"
 
@@ -185,6 +187,25 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	FActorSpawnParameters WallParams;
 	WallParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	InWorld.SpawnActor<ASDSStatReadoutWallActor>(S03Origin + ForwardDir * 260.f, (-ForwardDir).Rotation(), WallParams);
+
+	// Station 04: Universal Damage Receiver, Hit Feedback & Death Tool
+	const FVector S04Origin = S03Origin + ForwardDir * 600.f;
+	FActorSpawnParameters S04Params;
+	S04Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	ASDSTargetDummyActor* Dummy = InWorld.SpawnActor<ASDSTargetDummyActor>(
+		S04Origin + RightDir * 150.f,
+		(-ForwardDir).Rotation(),
+		S04Params
+	);
+
+	if (ASDSDamageTriggerPadActor* DamagePad = InWorld.SpawnActor<ASDSDamageTriggerPadActor>(
+		S04Origin - RightDir * 150.f,
+		FRotator::ZeroRotator,
+		S04Params))
+	{
+		DamagePad->SetTargetActor(Dummy);
+	}
 }
 
 FTransform USDSVerificationArenaSubsystem::ResolveSpawnTransform(UWorld& InWorld) const

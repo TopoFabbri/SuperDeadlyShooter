@@ -1,0 +1,299 @@
+#include "Combat/SDSDamageHandlerComponent.h"
+
+#include "AbilitySystemComponent.h"
+#include "AbilitySystemInterface.h"
+#include "AbilitySystem/SDSAttributeSet.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/MeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Core/SDSGameplayTags.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "SuperDeadlyShooterGameModeBase.h"
+#include "Tools/SDSDamagePopupActor.h"
+
+USDSDamageHandlerComponent::USDSDamageHandlerComponent()
+{
+	PrimaryComponentTick.bCanEverTick = false;
+}
+
+void USDSDamageHandlerComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	FallbackHealth = FallbackMaxHealth;
+	bIsDead = false;
+}
+
+bool USDSDamageHandlerComponent::ApplyDamage(
+	float DamageAmount,
+	FGameplayTag DamageTypeTag,
+	AActor* InstigatorActor,
+	const FHitResult& HitResult)
+{
+	AActor* Owner = GetOwner();
+	if (!Owner || bIsDead || DamageAmount <= 0.0f)
+	{
+		return false;
+	}
+
+	if (UAbilitySystemComponent* ASC = ResolveAbilitySystemComponent())
+	{
+		if (ASC->HasMatchingGameplayTag(SDSGameplayTags::State_Invulnerable) ||
+			ASC->HasMatchingGameplayTag(SDSGameplayTags::State_Dead))
+		{
+			return false;
+		}
+	}
+
+	float NewHealth = 0.0f;
+	if (USDSAttributeSet* AttrSet = ResolveAttributeSet())
+	{
+		const float ClampedMax = FMath::Max(1.0f, AttrSet->GetMaxHealth());
+		NewHealth = FMath::Clamp(AttrSet->GetHealth() - DamageAmount, 0.0f, ClampedMax);
+		AttrSet->SetHealth(NewHealth);
+	}
+	else
+	{
+		FallbackHealth = FMath::Clamp(FallbackHealth - DamageAmount, 0.0f, FallbackMaxHealth);
+		NewHealth = FallbackHealth;
+	}
+
+	TriggerHitFlash();
+
+	if (bSpawnDamagePopups)
+	{
+		const FVector PopupLocation = HitResult.bBlockingHit
+			? FVector(HitResult.ImpactPoint)
+			: Owner->GetActorLocation() + FVector(0.0f, 0.0f, 90.0f);
+		SpawnDamagePopup(DamageAmount, PopupLocation);
+	}
+
+	OnDamageTaken.Broadcast(Owner, DamageAmount, DamageTypeTag, InstigatorActor);
+
+	if (NewHealth <= 0.0f)
+	{
+		HandleDeath(InstigatorActor, DamageTypeTag);
+	}
+
+	return true;
+}
+
+float USDSDamageHandlerComponent::GetCurrentHealth() const
+{
+	if (const USDSAttributeSet* AttrSet = ResolveAttributeSet())
+	{
+		return AttrSet->GetHealth();
+	}
+	return FallbackHealth;
+}
+
+float USDSDamageHandlerComponent::GetMaxHealth() const
+{
+	if (const USDSAttributeSet* AttrSet = ResolveAttributeSet())
+	{
+		return FMath::Max(1.0f, AttrSet->GetMaxHealth());
+	}
+	return FMath::Max(1.0f, FallbackMaxHealth);
+}
+
+float USDSDamageHandlerComponent::GetHealthNormalized() const
+{
+	return FMath::Clamp(GetCurrentHealth() / GetMaxHealth(), 0.0f, 1.0f);
+}
+
+void USDSDamageHandlerComponent::ResetHealth()
+{
+	bIsDead = false;
+	if (USDSAttributeSet* AttrSet = ResolveAttributeSet())
+	{
+		AttrSet->SetHealth(AttrSet->GetMaxHealth());
+	}
+	else
+	{
+		FallbackHealth = FallbackMaxHealth;
+	}
+
+	if (UAbilitySystemComponent* ASC = ResolveAbilitySystemComponent())
+	{
+		ASC->RemoveLooseGameplayTag(SDSGameplayTags::State_Dead);
+	}
+}
+
+void USDSDamageHandlerComponent::TriggerHitFlash()
+{
+	AActor* Owner = GetOwner();
+	if (!Owner)
+	{
+		return;
+	}
+
+	if (CachedDynamicMaterials.Num() == 0)
+	{
+		TArray<UMeshComponent*> MeshComponents;
+		Owner->GetComponents<UMeshComponent>(MeshComponents);
+
+		for (UMeshComponent* MeshComp : MeshComponents)
+		{
+			if (!MeshComp)
+			{
+				continue;
+			}
+
+			const int32 NumMats = MeshComp->GetNumMaterials();
+			for (int32 i = 0; i < NumMats; ++i)
+			{
+				UMaterialInstanceDynamic* MID = MeshComp->CreateAndSetMaterialInstanceDynamic(i);
+				if (MID)
+				{
+					FLinearColor OriginalColor = FLinearColor::White;
+					MID->GetVectorParameterValue(HitFlashMaterialParamName, OriginalColor);
+					CachedDynamicMaterials.Add(MID);
+					OriginalMaterialColors.Add(OriginalColor);
+				}
+			}
+		}
+	}
+
+	for (UMaterialInstanceDynamic* MID : CachedDynamicMaterials)
+	{
+		if (MID)
+		{
+			MID->SetVectorParameterValue(HitFlashMaterialParamName, HitFlashColor);
+		}
+	}
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(HitFlashTimerHandle);
+		World->GetTimerManager().SetTimer(
+			HitFlashTimerHandle,
+			this,
+			&USDSDamageHandlerComponent::ClearHitFlash,
+			HitFlashDuration,
+			false
+		);
+	}
+}
+
+void USDSDamageHandlerComponent::ClearHitFlash()
+{
+	for (int32 i = 0; i < CachedDynamicMaterials.Num(); ++i)
+	{
+		if (UMaterialInstanceDynamic* MID = CachedDynamicMaterials[i])
+		{
+			const FLinearColor RestoreColor = OriginalMaterialColors.IsValidIndex(i)
+				? OriginalMaterialColors[i]
+				: FLinearColor::White;
+			MID->SetVectorParameterValue(HitFlashMaterialParamName, RestoreColor);
+		}
+	}
+}
+
+void USDSDamageHandlerComponent::SpawnDamagePopup(float DamageAmount, const FVector& WorldLocation)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	if (ASDSDamagePopupActor* Popup = World->SpawnActor<ASDSDamagePopupActor>(
+		ASDSDamagePopupActor::StaticClass(),
+		WorldLocation + FVector(0.0f, 0.0f, 20.0f),
+		FRotator::ZeroRotator,
+		SpawnParams))
+	{
+		Popup->InitDamagePopup(DamageAmount, HitFlashColor);
+	}
+}
+
+void USDSDamageHandlerComponent::HandleDeath(AActor* Killer, FGameplayTag DamageTypeTag)
+{
+	if (bIsDead)
+	{
+		return;
+	}
+
+	bIsDead = true;
+	AActor* Owner = GetOwner();
+	if (!Owner)
+	{
+		return;
+	}
+
+	if (UAbilitySystemComponent* ASC = ResolveAbilitySystemComponent())
+	{
+		ASC->AddLooseGameplayTag(SDSGameplayTags::State_Dead);
+	}
+
+	OnCharacterDied.Broadcast(Owner, Killer, DamageTypeTag);
+
+	if (UWorld* World = GetWorld())
+	{
+		if (ASuperDeadlyShooterGameModeBase* GM = World->GetAuthGameMode<ASuperDeadlyShooterGameModeBase>())
+		{
+			GM->NotifyActorDied(Owner, Killer, DamageTypeTag);
+		}
+	}
+
+	if (DeathBehavior == ESDSDeathBehavior::Ragdoll)
+	{
+		if (ACharacter* CharacterOwner = Cast<ACharacter>(Owner))
+		{
+			if (UCapsuleComponent* Capsule = CharacterOwner->GetCapsuleComponent())
+			{
+				Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			}
+			if (UCharacterMovementComponent* MoveComp = CharacterOwner->GetCharacterMovement())
+			{
+				MoveComp->DisableMovement();
+				MoveComp->StopMovementImmediately();
+			}
+			if (USkeletalMeshComponent* SkelMesh = CharacterOwner->GetMesh())
+			{
+				SkelMesh->SetCollisionProfileName(TEXT("Ragdoll"));
+				SkelMesh->SetSimulatePhysics(true);
+			}
+		}
+	}
+	else if (DeathBehavior == ESDSDeathBehavior::DestroyAfterSeconds)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			World->GetTimerManager().SetTimer(
+				DestroyTimerHandle,
+				[WeakOwner = TWeakObjectPtr<AActor>(Owner)]()
+				{
+					if (WeakOwner.IsValid())
+					{
+						WeakOwner->Destroy();
+					}
+				},
+				FMath::Max(0.01f, DestroyDelaySeconds),
+				false
+			);
+		}
+	}
+}
+
+UAbilitySystemComponent* USDSDamageHandlerComponent::ResolveAbilitySystemComponent() const
+{
+	if (const IAbilitySystemInterface* ASI = Cast<IAbilitySystemInterface>(GetOwner()))
+	{
+		return ASI->GetAbilitySystemComponent();
+	}
+	return nullptr;
+}
+
+USDSAttributeSet* USDSDamageHandlerComponent::ResolveAttributeSet() const
+{
+	if (const UAbilitySystemComponent* ASC = ResolveAbilitySystemComponent())
+	{
+		return const_cast<USDSAttributeSet*>(ASC->GetSet<USDSAttributeSet>());
+	}
+	return nullptr;
+}

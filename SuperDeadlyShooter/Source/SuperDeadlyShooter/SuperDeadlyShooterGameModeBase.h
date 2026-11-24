@@ -4,7 +4,15 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "GameplayTagContainer.h"
 #include "SuperDeadlyShooterGameModeBase.generated.h"
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(
+	FSDSGameModeCharacterDiedSignature,
+	AActor*, Victim,
+	AActor*, Killer,
+	FGameplayTag, DamageTypeTag
+);
 
 /**
  * 
@@ -16,4 +24,11 @@ class SUPERDEADLYSHOOTER_API ASuperDeadlyShooterGameModeBase : public AGameModeB
 
 public:
 	ASuperDeadlyShooterGameModeBase();
+
+	/** Called by USDSDamageHandlerComponent when any actor reaches zero health. */
+	UFUNCTION(BlueprintCallable, Category = "Combat|Death")
+	void NotifyActorDied(AActor* Victim, AActor* Killer, FGameplayTag DamageTypeTag);
+
+	UPROPERTY(BlueprintAssignable, Category = "Combat|Death")
+	FSDSGameModeCharacterDiedSignature OnCharacterDied;
 };

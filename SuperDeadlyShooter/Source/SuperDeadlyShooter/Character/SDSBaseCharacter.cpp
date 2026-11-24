@@ -3,6 +3,7 @@
 #include "AbilitySystem/SDSAbilitySystemComponent.h"
 #include "AbilitySystem/SDSAttributeSet.h"
 #include "Character/SDSCharacterArchetypeDataAsset.h"
+#include "Combat/SDSDamageHandlerComponent.h"
 #include "Core/SDSGameplayTags.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
@@ -10,11 +11,34 @@ ASDSBaseCharacter::ASDSBaseCharacter()
 {
 	AbilitySystemComponent = CreateDefaultSubobject<USDSAbilitySystemComponent>(TEXT("AbilitySystemComponent"));
 	AttributeSet = CreateDefaultSubobject<USDSAttributeSet>(TEXT("AttributeSet"));
+	DamageHandlerComponent = CreateDefaultSubobject<USDSDamageHandlerComponent>(TEXT("DamageHandlerComponent"));
 }
 
 UAbilitySystemComponent* ASDSBaseCharacter::GetAbilitySystemComponent() const
 {
 	return AbilitySystemComponent;
+}
+
+void ASDSBaseCharacter::ReceiveDamage_Implementation(
+	float DamageAmount,
+	FGameplayTag DamageTypeTag,
+	AActor* InstigatorActor,
+	const FHitResult& HitResult)
+{
+	if (DamageHandlerComponent)
+	{
+		DamageHandlerComponent->ApplyDamage(DamageAmount, DamageTypeTag, InstigatorActor, HitResult);
+	}
+}
+
+bool ASDSBaseCharacter::IsDead_Implementation() const
+{
+	return DamageHandlerComponent ? DamageHandlerComponent->IsDead() : false;
+}
+
+float ASDSBaseCharacter::GetHealthNormalized_Implementation() const
+{
+	return DamageHandlerComponent ? DamageHandlerComponent->GetHealthNormalized() : 1.0f;
 }
 
 void ASDSBaseCharacter::BeginPlay()
