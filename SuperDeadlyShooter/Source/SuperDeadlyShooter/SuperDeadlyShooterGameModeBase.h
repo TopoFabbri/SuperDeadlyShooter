@@ -13,5 +13,7 @@ UCLASS()
 class SUPERDEADLYSHOOTER_API ASuperDeadlyShooterGameModeBase : public AGameModeBase
 {
 	GENERATED_BODY()
-	
+
+public:
+	ASuperDeadlyShooterGameModeBase();
 };

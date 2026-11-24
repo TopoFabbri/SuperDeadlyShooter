@@ -1,0 +1,94 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "InputActionValue.h"
+#include "SDSPlayerCharacter.generated.h"
+
+class UInputAction;
+class UInputMappingContext;
+class USDSCameraComponent;
+class USpringArmComponent;
+
+/**
+ * Playable protagonist ("Bob") for SuperDeadlyShooter.
+ * Auto-constructs Enhanced Input assets at runtime if none are assigned,
+ * and exposes virtual input hook handlers for Sessions 05-20.
+ */
+UCLASS()
+class SUPERDEADLYSHOOTER_API ASDSPlayerCharacter : public ACharacter
+{
+	GENERATED_BODY()
+
+public:
+	ASDSPlayerCharacter();
+
+	/** Ensures DefaultMappingContext and all InputActions exist (creates transient defaults if null). */
+	void EnsureDefaultInputAssets();
+
+	UFUNCTION(BlueprintPure, Category = "Input")
+	UInputMappingContext* GetDefaultMappingContext() const { return DefaultMappingContext; }
+
+	UFUNCTION(BlueprintPure, Category = "Camera")
+	USDSCameraComponent* GetSDSCameraComponent() const { return FirstPersonCamera; }
+
+	UFUNCTION(BlueprintPure, Category = "Camera")
+	USpringArmComponent* GetCameraBoom() const { return CameraBoom; }
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
+	TObjectPtr<USpringArmComponent> CameraBoom;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
+	TObjectPtr<USDSCameraComponent> FirstPersonCamera;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
+	TObjectPtr<UInputMappingContext> DefaultMappingContext;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
+	TObjectPtr<UInputAction> MoveAction;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
+	TObjectPtr<UInputAction> LookAction;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
+	TObjectPtr<UInputAction> JumpAction;
+
+	// Extensibility input hooks for Sessions 05-20
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input|Hooks")
+	TObjectPtr<UInputAction> FireAction;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input|Hooks")
+	TObjectPtr<UInputAction> ReloadAction;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input|Hooks")
+	TObjectPtr<UInputAction> InteractAction;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input|Hooks")
+	TObjectPtr<UInputAction> MeleeAction;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input|Hooks")
+	TObjectPtr<UInputAction> SwitchWeaponAction;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input|Hooks")
+	TObjectPtr<UInputAction> EquipItemAction;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input|Hooks")
+	TObjectPtr<UInputAction> ToggleCameraAction;
+
+	void HandleMove(const FInputActionValue& Value);
+	void HandleLook(const FInputActionValue& Value);
+
+	// Virtual hooks for future sessions
+	virtual void HandleFireStarted(const FInputActionValue& Value);
+	virtual void HandleFireCompleted(const FInputActionValue& Value);
+	virtual void HandleReload(const FInputActionValue& Value);
+	virtual void HandleInteract(const FInputActionValue& Value);
+	virtual void HandleMelee(const FInputActionValue& Value);
+	virtual void HandleSwitchWeapon(const FInputActionValue& Value);
+	virtual void HandleEquipItem(const FInputActionValue& Value);
+	virtual void HandleToggleCamera(const FInputActionValue& Value);
+};

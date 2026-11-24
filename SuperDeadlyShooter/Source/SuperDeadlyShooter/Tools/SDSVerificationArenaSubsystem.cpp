@@ -1,11 +1,16 @@
 #include "Tools/SDSVerificationArenaSubsystem.h"
 
+#include "Components/StaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
 #include "Core/SDSDeveloperSettings.h"
 #include "Core/SDSGameplayTags.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
 #include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "SuperDeadlyShooter.h"
 #include "Tools/SDSStatusBoardActor.h"
 #include "Tools/SDSVerificationMarker.h"
@@ -95,6 +100,61 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	SDS_LOG(Log, TEXT("VerificationArenaSubsystem initialized Station 01 (NativeTagsLoaded=%s, Count=%d)"),
 		SDSGameplayTags::AreNativeTagsLoaded() ? TEXT("OK") : TEXT("FAILED"),
 		SDSGameplayTags::GetRegisteredTagCount());
+
+	// Station 02: Look-target pillars (TARGET A, B, C) & jumpable blue platform
+	UStaticMesh* CubeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	UStaticMesh* CylinderMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	const FVector GroundOrigin(SpawnLocation.X, SpawnLocation.Y, FMath::Max(0.f, SpawnLocation.Z - 90.f));
+	const FVector RightDir = FRotator(0.f, SpawnRotation.Yaw, 0.f).Quaternion().GetRightVector();
+
+	auto SpawnLabelledMesh = [&](const FVector& Loc, const FVector& Scale, UStaticMesh* Mesh, const FLinearColor& Color, const TCHAR* Label, float LabelZOffset)
+	{
+		if (!Mesh) return;
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		if (AStaticMeshActor* Actor = InWorld.SpawnActor<AStaticMeshActor>(Loc, FRotator::ZeroRotator, Params))
+		{
+			Actor->SetMobility(EComponentMobility::Movable);
+			UStaticMeshComponent* SMC = Actor->GetStaticMeshComponent();
+			SMC->SetStaticMesh(Mesh);
+			SMC->SetWorldScale3D(Scale);
+			SMC->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+			if (UMaterialInstanceDynamic* DynMat = SMC->CreateAndSetMaterialInstanceDynamic(0))
+			{
+				DynMat->SetVectorParameterValue(TEXT("Color"), Color);
+				DynMat->SetVectorParameterValue(TEXT("BaseColor"), Color);
+			}
+			UTextRenderComponent* TextComp = NewObject<UTextRenderComponent>(Actor);
+			TextComp->RegisterComponent();
+			TextComp->AttachToComponent(SMC, FAttachmentTransformRules::KeepRelativeTransform);
+			TextComp->SetRelativeLocation(FVector(0.f, 0.f, LabelZOffset));
+			TextComp->SetRelativeRotation((-ForwardDir).Rotation());
+			TextComp->SetHorizontalAlignment(EHTA_Center);
+			TextComp->SetWorldSize(28.f);
+			TextComp->SetTextRenderColor(FColor::White);
+			TextComp->SetText(FText::FromString(Label));
+		}
+	};
+
+	// TARGET A (Left), TARGET B (Front-Right), TARGET C (Elevated)
+	SpawnLabelledMesh(GroundOrigin + ForwardDir * 350.f - RightDir * 350.f + FVector(0.f, 0.f, 100.f), FVector(0.8f, 0.8f, 2.0f), CylinderMesh, FLinearColor(0.9f, 0.25f, 0.2f), TEXT("TARGET A (LEFT)"), 65.f);
+	SpawnLabelledMesh(GroundOrigin + ForwardDir * 650.f + RightDir * 150.f + FVector(0.f, 0.f, 100.f), FVector(0.8f, 0.8f, 2.0f), CylinderMesh, FLinearColor(0.9f, 0.65f, 0.1f), TEXT("TARGET B (FRONT)"), 65.f);
+	SpawnLabelledMesh(GroundOrigin + ForwardDir * 550.f + RightDir * 400.f + FVector(0.f, 0.f, 260.f), FVector(0.9f, 0.9f, 1.2f), CubeMesh, FLinearColor(0.8f, 0.2f, 0.8f), TEXT("TARGET C (ELEVATED)"), 80.f);
+
+	// Jumpable blue platform + Station 02 Marker
+	const FVector PlatformLoc = GroundOrigin + ForwardDir * 350.f + RightDir * 250.f + FVector(0.f, 0.f, 35.f);
+	SpawnLabelledMesh(PlatformLoc, FVector(2.5f, 2.5f, 0.7f), CubeMesh, FLinearColor(0.1f, 0.45f, 1.0f), TEXT(""), 0.f);
+
+	FActorSpawnParameters MarkerParams;
+	MarkerParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	if (ASDSVerificationMarker* S02Marker = InWorld.SpawnActor<ASDSVerificationMarker>(PlatformLoc + FVector(0.f, 0.f, 40.f), FRotator::ZeroRotator, MarkerParams))
+	{
+		S02Marker->ConfigureMarker(
+			FLinearColor(0.1f, 0.45f, 1.0f),
+			FText::FromString(TEXT("STATION 02: MOVEMENT & CAMERA GOAL")),
+			FText::FromString(TEXT("Look at TARGET A/B/C, then jump onto this platform"))
+		);
+	}
 }
 
 FTransform USDSVerificationArenaSubsystem::ResolveSpawnTransform(UWorld& InWorld) const

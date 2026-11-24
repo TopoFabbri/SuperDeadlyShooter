@@ -4,6 +4,8 @@
 #include "Engine/DeveloperSettings.h"
 #include "SDSDeveloperSettings.generated.h"
 
+class USDSCameraProfileDataAsset;
+
 /**
  * Global designer-configurable settings for SuperDeadlyShooter.
  * Accessible in Project Settings -> Game -> Super Deadly Shooter.
@@ -37,9 +39,13 @@ public:
 
 	/** Project milestone/version label displayed on the 3D Status Board. */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena")
-	FString ProjectVersionLabel = TEXT("0.1.0-S01");
+	FString ProjectVersionLabel = TEXT("0.2.0-S02");
 
 	/** Default pad color for Station 01 Verification Marker. */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena")
 	FLinearColor DefaultPadColor = FLinearColor::Green;
+
+	/** Optional Camera Profile DataAsset override (falls back to CDO defaults if unset). */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Camera")
+	TSoftObjectPtr<USDSCameraProfileDataAsset> DefaultCameraProfile;
 };
