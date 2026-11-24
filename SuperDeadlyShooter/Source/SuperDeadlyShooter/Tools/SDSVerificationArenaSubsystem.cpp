@@ -1,5 +1,6 @@
 #include "Tools/SDSVerificationArenaSubsystem.h"
 
+#include "Character/SDSCharacterArchetypeDataAsset.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Core/SDSDeveloperSettings.h"
@@ -12,6 +13,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "SuperDeadlyShooter.h"
+#include "Tools/SDSArchetypePadActor.h"
+#include "Tools/SDSStatReadoutWallActor.h"
 #include "Tools/SDSStatusBoardActor.h"
 #include "Tools/SDSVerificationMarker.h"
 
@@ -155,6 +158,33 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			FText::FromString(TEXT("Look at TARGET A/B/C, then jump onto this platform"))
 		);
 	}
+
+	// Station 03: Character Archetype Pads (Scout, Default Bob, Heavy) + 3D Stat Readout Wall
+	const FVector S03Origin = GroundOrigin - RightDir * 550.f + ForwardDir * 150.f;
+	USDSCharacterArchetypeDataAsset* ScoutPreset = USDSCharacterArchetypeDataAsset::CreateRuntimePreset(
+		&InWorld, FText::FromString(TEXT("Scout")), 60.f, 950.f, 15.f, 10.f, FLinearColor(0.1f, 0.85f, 0.95f));
+	USDSCharacterArchetypeDataAsset* BobPreset = USDSCharacterArchetypeDataAsset::CreateRuntimePreset(
+		&InWorld, FText::FromString(TEXT("Default Bob")), 100.f, 600.f, 25.f, 15.f, FLinearColor(0.15f, 0.9f, 0.25f));
+	USDSCharacterArchetypeDataAsset* HeavyPreset = USDSCharacterArchetypeDataAsset::CreateRuntimePreset(
+		&InWorld, FText::FromString(TEXT("Heavy")), 250.f, 320.f, 40.f, 20.f, FLinearColor(0.95f, 0.45f, 0.1f));
+
+	auto SpawnArchetypePad = [&](const FVector& Loc, USDSCharacterArchetypeDataAsset* Preset, const TCHAR* Label)
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		if (ASDSArchetypePadActor* Pad = InWorld.SpawnActor<ASDSArchetypePadActor>(Loc, FRotator::ZeroRotator, Params))
+		{
+			Pad->ConfigurePad(Preset, FText::FromString(Label));
+		}
+	};
+
+	SpawnArchetypePad(S03Origin - RightDir * 220.f, ScoutPreset, TEXT("PAD A: SCOUT\nSpeed 950 | HP 60"));
+	SpawnArchetypePad(S03Origin, BobPreset, TEXT("PAD B: DEFAULT BOB\nSpeed 600 | HP 100"));
+	SpawnArchetypePad(S03Origin + RightDir * 220.f, HeavyPreset, TEXT("PAD C: HEAVY\nSpeed 320 | HP 250"));
+
+	FActorSpawnParameters WallParams;
+	WallParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	InWorld.SpawnActor<ASDSStatReadoutWallActor>(S03Origin + ForwardDir * 260.f, (-ForwardDir).Rotation(), WallParams);
 }
 
 FTransform USDSVerificationArenaSubsystem::ResolveSpawnTransform(UWorld& InWorld) const

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "GameFramework/Character.h"
+#include "Character/SDSBaseCharacter.h"
 #include "InputActionValue.h"
 #include "SDSPlayerCharacter.generated.h"
 
@@ -16,7 +16,7 @@ class USpringArmComponent;
  * and exposes virtual input hook handlers for Sessions 05-20.
  */
 UCLASS()
-class SUPERDEADLYSHOOTER_API ASDSPlayerCharacter : public ACharacter
+class SUPERDEADLYSHOOTER_API ASDSPlayerCharacter : public ASDSBaseCharacter
 {
 	GENERATED_BODY()
 
