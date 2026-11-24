@@ -1,0 +1,45 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DeveloperSettings.h"
+#include "SDSDeveloperSettings.generated.h"
+
+/**
+ * Global designer-configurable settings for SuperDeadlyShooter.
+ * Accessible in Project Settings -> Game -> Super Deadly Shooter.
+ */
+UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "Super Deadly Shooter"))
+class SUPERDEADLYSHOOTER_API USDSDeveloperSettings : public UDeveloperSettings
+{
+	GENERATED_BODY()
+
+public:
+	USDSDeveloperSettings();
+
+	/** Returns the read-only CDO instance of USDSDeveloperSettings. */
+	static const USDSDeveloperSettings* Get();
+
+	/** Automatically spawn Station 01 verification actors on world begin play. */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena")
+	bool bAutoBuildVerificationArena = true;
+
+	/** Allow the Verification Arena subsystem to build in any loaded map (useful before L_VerificationArena is saved). */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena")
+	bool bBuildInAnyMap = true;
+
+	/** Target map name when bBuildInAnyMap is false. */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena")
+	FName VerificationArenaMapName = FName(TEXT("L_VerificationArena"));
+
+	/** Soft path to the dedicated Verification Arena map. */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena", meta = (AllowedClasses = "/Script/Engine.World"))
+	FSoftObjectPath DefaultVerificationMap = FSoftObjectPath(TEXT("/Game/Maps/L_VerificationArena"));
+
+	/** Project milestone/version label displayed on the 3D Status Board. */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena")
+	FString ProjectVersionLabel = TEXT("0.1.0-S01");
+
+	/** Default pad color for Station 01 Verification Marker. */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena")
+	FLinearColor DefaultPadColor = FLinearColor::Green;
+};
