@@ -1,0 +1,445 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#include "Weapons/SDSWeaponEquipmentComponent.h"
+
+#include "AbilitySystemComponent.h"
+#include "AbilitySystemInterface.h"
+#include "Core/SDSGameplayTags.h"
+#include "Engine/World.h"
+#include "GameFramework/Controller.h"
+#include "GameFramework/Pawn.h"
+#include "SuperDeadlyShooter.h"
+#include "TimerManager.h"
+#include "Weapons/SDSWeaponDataAsset.h"
+
+USDSWeaponEquipmentComponent::USDSWeaponEquipmentComponent()
+{
+	PrimaryComponentTick.bCanEverTick = false;
+}
+
+void USDSWeaponEquipmentComponent::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (bAutoEquipDefaultOnBeginPlay)
+	{
+		USDSWeaponDataAsset* WeaponToEquip = DefaultMainArmWeapon
+			? DefaultMainArmWeapon.Get()
+			: USDSWeaponDataAsset::CreateDefaultMainRiflePreset(this);
+		if (WeaponToEquip)
+		{
+			EquipWeapon(WeaponToEquip, true);
+		}
+	}
+}
+
+void USDSWeaponEquipmentComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(AutoFireTimerHandle);
+		World->GetTimerManager().ClearTimer(ReloadTimerHandle);
+	}
+
+	CancelReload();
+	Super::EndPlay(EndPlayReason);
+}
+
+void USDSWeaponEquipmentComponent::EquipWeapon(USDSWeaponDataAsset* WeaponData, bool bSwitchToSlot)
+{
+	if (!WeaponData)
+	{
+		return;
+	}
+
+	const FGameplayTag TargetSlotTag = WeaponData->SlotTag.IsValid()
+		? WeaponData->SlotTag
+		: SDSGameplayTags::Weapon_Slot_MainArm;
+
+	const bool bReplacingActiveSlot = (ActiveSlotTag == TargetSlotTag);
+	if (bReplacingActiveSlot)
+	{
+		StopFire();
+		CancelReload();
+	}
+
+	FSDSWeaponSlotState& SlotState = WeaponSlots.FindOrAdd(TargetSlotTag);
+	SlotState.WeaponData = WeaponData;
+	SlotState.CurrentClipAmmo = FMath::Max(0, WeaponData->ClipSize);
+	SlotState.CurrentReserveAmmo = FMath::Max(0, WeaponData->AmmoCapacity);
+
+	if (bSwitchToSlot || !ActiveSlotTag.IsValid())
+	{
+		if (bReplacingActiveSlot)
+		{
+			OnActiveWeaponChanged.Broadcast(ActiveSlotTag, WeaponData);
+			OnAmmoChanged.Broadcast(
+				ActiveSlotTag,
+				SlotState.CurrentClipAmmo,
+				SlotState.CurrentReserveAmmo,
+				WeaponData->ClipSize);
+		}
+		else
+		{
+			SwitchToSlot(TargetSlotTag);
+		}
+	}
+	else
+	{
+		OnAmmoChanged.Broadcast(
+			TargetSlotTag,
+			SlotState.CurrentClipAmmo,
+			SlotState.CurrentReserveAmmo,
+			WeaponData->ClipSize);
+	}
+}
+
+bool USDSWeaponEquipmentComponent::SwitchToSlot(FGameplayTag SlotTag)
+{
+	const FSDSWeaponSlotState* TargetSlot = WeaponSlots.Find(SlotTag);
+	if (!TargetSlot || !TargetSlot->WeaponData)
+	{
+		return false;
+	}
+
+	if (ActiveSlotTag == SlotTag)
+	{
+		return true;
+	}
+
+	StopFire();
+	CancelReload();
+
+	ActiveSlotTag = SlotTag;
+	OnActiveWeaponChanged.Broadcast(ActiveSlotTag, TargetSlot->WeaponData);
+	OnAmmoChanged.Broadcast(
+		ActiveSlotTag,
+		TargetSlot->CurrentClipAmmo,
+		TargetSlot->CurrentReserveAmmo,
+		TargetSlot->WeaponData->ClipSize);
+
+	return true;
+}
+
+void USDSWeaponEquipmentComponent::StartFire()
+{
+	bWantsToFire = true;
+	TryFireOnce();
+
+	const FSDSWeaponSlotState* SlotState = GetActiveSlotState();
+	if (!bWantsToFire || bIsReloading || !SlotState || !SlotState->WeaponData)
+	{
+		return;
+	}
+
+	if (SlotState->WeaponData->bAutomaticFire)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			const float FireInterval = 1.f / FMath::Max(SlotState->WeaponData->FireRate, 0.1f);
+			World->GetTimerManager().SetTimer(
+				AutoFireTimerHandle,
+				this,
+				&USDSWeaponEquipmentComponent::TryFireOnce,
+				FireInterval,
+				true);
+		}
+	}
+}
+
+void USDSWeaponEquipmentComponent::StopFire()
+{
+	bWantsToFire = false;
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(AutoFireTimerHandle);
+	}
+}
+
+void USDSWeaponEquipmentComponent::TryFireOnce()
+{
+	if (bIsReloading)
+	{
+		return;
+	}
+
+	FSDSWeaponSlotState* SlotState = GetActiveSlotState();
+	if (!SlotState || !SlotState->WeaponData)
+	{
+		return;
+	}
+
+	USDSWeaponDataAsset* WeaponData = SlotState->WeaponData;
+
+	if (SlotState->CurrentClipAmmo <= 0)
+	{
+		if (WeaponData->bAutoReloadOnEmpty && SlotState->CurrentReserveAmmo > 0)
+		{
+			StartReload();
+		}
+		return;
+	}
+
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	const double CurrentTime = World->GetTimeSeconds();
+	const double FireCooldown = 1.0 / static_cast<double>(FMath::Max(WeaponData->FireRate, 0.1f));
+	if ((CurrentTime - LastFireTimeSeconds) < (FireCooldown - KINDA_SMALL_NUMBER))
+	{
+		return;
+	}
+
+	if (!WeaponData->FireBehavior)
+	{
+		SDS_LOG(Warning, TEXT("Weapon '%s' has no FireBehavior assigned."), *WeaponData->WeaponName.ToString());
+		return;
+	}
+
+	AActor* OwnerActor = GetOwner();
+	APawn* OwnerPawn = Cast<APawn>(OwnerActor);
+	AController* OwnerController = OwnerPawn ? OwnerPawn->GetController() : nullptr;
+
+	FVector AimOrigin = FVector::ZeroVector;
+	FRotator AimRotation = FRotator::ZeroRotator;
+	if (OwnerController)
+	{
+		OwnerController->GetPlayerViewPoint(AimOrigin, AimRotation);
+	}
+	else if (OwnerActor)
+	{
+		OwnerActor->GetActorEyesViewPoint(AimOrigin, AimRotation);
+	}
+
+	const FVector AimDirection = AimRotation.Vector();
+	const FRotationMatrix AimMatrix(AimRotation);
+	const FVector RightDir = AimMatrix.GetUnitAxis(EAxis::Y);
+	const FVector UpDir = AimMatrix.GetUnitAxis(EAxis::Z);
+	const FVector MuzzleLocation = AimOrigin + (AimDirection * 40.f) + (RightDir * 14.f) - (UpDir * 10.f);
+
+	FSDSWeaponFireContext FireContext;
+	FireContext.World = World;
+	FireContext.InstigatorActor = OwnerActor;
+	FireContext.InstigatorController = OwnerController;
+	FireContext.WeaponData = WeaponData;
+	FireContext.MuzzleLocation = MuzzleLocation;
+	FireContext.AimOrigin = AimOrigin;
+	FireContext.AimDirection = AimDirection;
+
+	FSDSWeaponFireResult FireResult;
+	WeaponData->FireBehavior->ExecuteFire(FireContext, FireResult);
+
+	LastFireTimeSeconds = CurrentTime;
+	SlotState->CurrentClipAmmo = FMath::Max(0, SlotState->CurrentClipAmmo - 1);
+
+	OnWeaponFired.Broadcast(WeaponData, FireResult);
+	OnAmmoChanged.Broadcast(
+		ActiveSlotTag,
+		SlotState->CurrentClipAmmo,
+		SlotState->CurrentReserveAmmo,
+		WeaponData->ClipSize);
+
+	if (SlotState->CurrentClipAmmo == 0 && WeaponData->bAutoReloadOnEmpty && SlotState->CurrentReserveAmmo > 0)
+	{
+		StartReload();
+	}
+}
+
+void USDSWeaponEquipmentComponent::StartReload()
+{
+	if (bIsReloading)
+	{
+		return;
+	}
+
+	FSDSWeaponSlotState* SlotState = GetActiveSlotState();
+	if (!SlotState || !SlotState->WeaponData)
+	{
+		return;
+	}
+
+	const USDSWeaponDataAsset* WeaponData = SlotState->WeaponData;
+	if (SlotState->CurrentClipAmmo >= WeaponData->ClipSize || SlotState->CurrentReserveAmmo <= 0)
+	{
+		return;
+	}
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(AutoFireTimerHandle);
+	}
+
+	bIsReloading = true;
+
+	if (UAbilitySystemComponent* ASC = ResolveOwnerAbilitySystemComponent())
+	{
+		ASC->AddLooseGameplayTag(SDSGameplayTags::State_Reloading);
+	}
+
+	const float ReloadDuration = FMath::Max(0.f, WeaponData->ReloadDuration);
+	OnReloadStateChanged.Broadcast(true, ReloadDuration);
+
+	if (ReloadDuration <= KINDA_SMALL_NUMBER)
+	{
+		FinishReload();
+		return;
+	}
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(
+			ReloadTimerHandle,
+			this,
+			&USDSWeaponEquipmentComponent::FinishReload,
+			ReloadDuration,
+			false);
+	}
+}
+
+void USDSWeaponEquipmentComponent::FinishReload()
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(ReloadTimerHandle);
+	}
+
+	if (!bIsReloading)
+	{
+		return;
+	}
+
+	bIsReloading = false;
+
+	if (UAbilitySystemComponent* ASC = ResolveOwnerAbilitySystemComponent())
+	{
+		ASC->RemoveLooseGameplayTag(SDSGameplayTags::State_Reloading);
+	}
+
+	if (FSDSWeaponSlotState* SlotState = GetActiveSlotState(); SlotState && SlotState->WeaponData)
+	{
+		const int32 NeededAmmo = FMath::Max(0, SlotState->WeaponData->ClipSize - SlotState->CurrentClipAmmo);
+		const int32 TransferredAmmo = FMath::Min(NeededAmmo, SlotState->CurrentReserveAmmo);
+		SlotState->CurrentClipAmmo += TransferredAmmo;
+		SlotState->CurrentReserveAmmo -= TransferredAmmo;
+
+		OnReloadStateChanged.Broadcast(false, 0.f);
+		OnAmmoChanged.Broadcast(
+			ActiveSlotTag,
+			SlotState->CurrentClipAmmo,
+			SlotState->CurrentReserveAmmo,
+			SlotState->WeaponData->ClipSize);
+	}
+	else
+	{
+		OnReloadStateChanged.Broadcast(false, 0.f);
+	}
+}
+
+void USDSWeaponEquipmentComponent::CancelReload()
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(ReloadTimerHandle);
+	}
+
+	if (!bIsReloading)
+	{
+		return;
+	}
+
+	bIsReloading = false;
+
+	if (UAbilitySystemComponent* ASC = ResolveOwnerAbilitySystemComponent())
+	{
+		ASC->RemoveLooseGameplayTag(SDSGameplayTags::State_Reloading);
+	}
+
+	OnReloadStateChanged.Broadcast(false, 0.f);
+}
+
+int32 USDSWeaponEquipmentComponent::AddReserveAmmo(FGameplayTag SlotTag, int32 Amount)
+{
+	if (Amount <= 0)
+	{
+		return 0;
+	}
+
+	FSDSWeaponSlotState* SlotState = WeaponSlots.Find(SlotTag);
+	if (!SlotState || !SlotState->WeaponData)
+	{
+		return 0;
+	}
+
+	const int32 MaxCapacity = FMath::Max(0, SlotState->WeaponData->AmmoCapacity);
+	const int32 OldReserve = SlotState->CurrentReserveAmmo;
+	const int32 NewReserve = FMath::Clamp(OldReserve + Amount, 0, MaxCapacity);
+	const int32 ActualAdded = NewReserve - OldReserve;
+
+	if (ActualAdded > 0)
+	{
+		SlotState->CurrentReserveAmmo = NewReserve;
+		OnAmmoChanged.Broadcast(
+			SlotTag,
+			SlotState->CurrentClipAmmo,
+			SlotState->CurrentReserveAmmo,
+			SlotState->WeaponData->ClipSize);
+	}
+
+	return ActualAdded;
+}
+
+USDSWeaponDataAsset* USDSWeaponEquipmentComponent::GetActiveWeaponData() const
+{
+	const FSDSWeaponSlotState* SlotState = GetActiveSlotState();
+	return SlotState ? SlotState->WeaponData.Get() : nullptr;
+}
+
+int32 USDSWeaponEquipmentComponent::GetCurrentClipAmmo() const
+{
+	const FSDSWeaponSlotState* SlotState = GetActiveSlotState();
+	return SlotState ? SlotState->CurrentClipAmmo : 0;
+}
+
+int32 USDSWeaponEquipmentComponent::GetCurrentReserveAmmo() const
+{
+	const FSDSWeaponSlotState* SlotState = GetActiveSlotState();
+	return SlotState ? SlotState->CurrentReserveAmmo : 0;
+}
+
+int32 USDSWeaponEquipmentComponent::GetActiveClipSize() const
+{
+	const USDSWeaponDataAsset* WeaponData = GetActiveWeaponData();
+	return WeaponData ? WeaponData->ClipSize : 0;
+}
+
+UAbilitySystemComponent* USDSWeaponEquipmentComponent::ResolveOwnerAbilitySystemComponent() const
+{
+	AActor* OwnerActor = GetOwner();
+	if (!OwnerActor)
+	{
+		return nullptr;
+	}
+
+	if (const IAbilitySystemInterface* ASI = Cast<IAbilitySystemInterface>(OwnerActor))
+	{
+		if (UAbilitySystemComponent* ASC = ASI->GetAbilitySystemComponent())
+		{
+			return ASC;
+		}
+	}
+
+	return OwnerActor->FindComponentByClass<UAbilitySystemComponent>();
+}
+
+FSDSWeaponSlotState* USDSWeaponEquipmentComponent::GetActiveSlotState()
+{
+	return ActiveSlotTag.IsValid() ? WeaponSlots.Find(ActiveSlotTag) : nullptr;
+}
+
+const FSDSWeaponSlotState* USDSWeaponEquipmentComponent::GetActiveSlotState() const
+{
+	return ActiveSlotTag.IsValid() ? WeaponSlots.Find(ActiveSlotTag) : nullptr;
+}

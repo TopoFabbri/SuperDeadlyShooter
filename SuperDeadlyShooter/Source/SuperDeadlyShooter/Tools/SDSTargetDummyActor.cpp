@@ -56,6 +56,29 @@ void ASDSTargetDummyActor::BeginPlay()
 	UpdateHealthDisplay();
 }
 
+void ASDSTargetDummyActor::ConfigureTarget(float NewMaxHealth, const FLinearColor& BodyColor, const FString& TargetLabel)
+{
+	if (DamageHandlerComponent)
+	{
+		DamageHandlerComponent->FallbackMaxHealth = FMath::Max(1.0f, NewMaxHealth);
+		DamageHandlerComponent->ResetHealth();
+	}
+
+	if (BodyMesh)
+	{
+		if (UMaterialInstanceDynamic* DynMat = BodyMesh->CreateAndSetMaterialInstanceDynamic(0))
+		{
+			DynMat->SetVectorParameterValue(TEXT("Color"), BodyColor);
+		}
+	}
+
+	UpdateHealthDisplay();
+	if (OverheadHealthText && !TargetLabel.IsEmpty())
+	{
+		OverheadHealthText->SetText(FText::FromString(FString::Printf(TEXT("%s\n%s"), *TargetLabel, *OverheadHealthText->Text.ToString())));
+	}
+}
+
 void ASDSTargetDummyActor::ReceiveDamage_Implementation(
 	float DamageAmount,
 	FGameplayTag DamageTypeTag,

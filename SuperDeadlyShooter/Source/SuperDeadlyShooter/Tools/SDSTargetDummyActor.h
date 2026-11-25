@@ -28,6 +28,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Verification Arena|Combat")
 	USDSDamageHandlerComponent* GetDamageHandlerComponent() const { return DamageHandlerComponent; }
 
+	UFUNCTION(BlueprintCallable, Category = "Verification Arena|Combat")
+	void ConfigureTarget(float NewMaxHealth, const FLinearColor& BodyColor, const FString& TargetLabel);
+
 protected:
 	virtual void BeginPlay() override;
 

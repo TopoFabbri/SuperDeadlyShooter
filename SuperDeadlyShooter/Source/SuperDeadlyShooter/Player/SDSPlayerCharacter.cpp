@@ -1,6 +1,7 @@
 #include "Player/SDSPlayerCharacter.h"
 
 #include "Camera/SDSCameraComponent.h"
+#include "Weapons/SDSWeaponEquipmentComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -62,6 +63,8 @@ ASDSPlayerCharacter::ASDSPlayerCharacter()
 	FirstPersonCamera = CreateDefaultSubobject<USDSCameraComponent>(TEXT("FirstPersonCamera"));
 	FirstPersonCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FirstPersonCamera->bUsePawnControlRotation = true;
+
+	WeaponEquipmentComponent = CreateDefaultSubobject<USDSWeaponEquipmentComponent>(TEXT("WeaponEquipmentComponent"));
 }
 
 void ASDSPlayerCharacter::BeginPlay()
@@ -179,9 +182,29 @@ void ASDSPlayerCharacter::HandleLook(const FInputActionValue& Value)
 	AddControllerPitchInput(LookAxis.Y * Sensitivity);
 }
 
-void ASDSPlayerCharacter::HandleFireStarted(const FInputActionValue& Value) {}
-void ASDSPlayerCharacter::HandleFireCompleted(const FInputActionValue& Value) {}
-void ASDSPlayerCharacter::HandleReload(const FInputActionValue& Value) {}
+void ASDSPlayerCharacter::HandleFireStarted(const FInputActionValue& Value)
+{
+	if (WeaponEquipmentComponent)
+	{
+		WeaponEquipmentComponent->StartFire();
+	}
+}
+
+void ASDSPlayerCharacter::HandleFireCompleted(const FInputActionValue& Value)
+{
+	if (WeaponEquipmentComponent)
+	{
+		WeaponEquipmentComponent->StopFire();
+	}
+}
+
+void ASDSPlayerCharacter::HandleReload(const FInputActionValue& Value)
+{
+	if (WeaponEquipmentComponent)
+	{
+		WeaponEquipmentComponent->StartReload();
+	}
+}
 void ASDSPlayerCharacter::HandleInteract(const FInputActionValue& Value) {}
 void ASDSPlayerCharacter::HandleMelee(const FInputActionValue& Value) {}
 void ASDSPlayerCharacter::HandleSwitchWeapon(const FInputActionValue& Value) {}

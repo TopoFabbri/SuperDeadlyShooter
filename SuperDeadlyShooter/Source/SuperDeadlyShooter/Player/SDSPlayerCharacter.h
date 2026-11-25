@@ -8,6 +8,7 @@
 class UInputAction;
 class UInputMappingContext;
 class USDSCameraComponent;
+class USDSWeaponEquipmentComponent;
 class USpringArmComponent;
 
 /**
@@ -35,6 +36,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Camera")
 	USpringArmComponent* GetCameraBoom() const { return CameraBoom; }
 
+	UFUNCTION(BlueprintPure, Category = "Combat|Weapon")
+	USDSWeaponEquipmentComponent* GetWeaponEquipmentComponent() const { return WeaponEquipmentComponent; }
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -44,6 +48,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USDSCameraComponent> FirstPersonCamera;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Weapon")
+	TObjectPtr<USDSWeaponEquipmentComponent> WeaponEquipmentComponent;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputMappingContext> DefaultMappingContext;

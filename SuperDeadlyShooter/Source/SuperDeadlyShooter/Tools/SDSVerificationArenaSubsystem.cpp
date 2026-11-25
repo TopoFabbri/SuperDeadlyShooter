@@ -13,6 +13,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "SuperDeadlyShooter.h"
+#include "Tools/SDSAmmoReadoutActor.h"
 #include "Tools/SDSArchetypePadActor.h"
 #include "Tools/SDSDamageTriggerPadActor.h"
 #include "Tools/SDSStatReadoutWallActor.h"
@@ -206,6 +207,54 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		DamagePad->SetTargetActor(Dummy);
 	}
+
+	// =========================================================================
+	// Station 05: Modular Weapon & Hitscan Firing Line
+	// =========================================================================
+	const FVector S05Origin = GroundOrigin + RightDir * 550.f + ForwardDir * 150.f;
+	FActorSpawnParameters S05Params;
+	S05Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	if (ASDSVerificationMarker* FiringLineMarker = InWorld.SpawnActor<ASDSVerificationMarker>(
+		S05Origin,
+		FRotator::ZeroRotator,
+		S05Params))
+	{
+		FText Station05Title = FText::FromString(TEXT("STATION 05: FIRING LINE"));
+		FText Station05Instr = FText::FromString(TEXT("LMB: Shoot 50HP Targets | R: Reload"));
+		FLinearColor YellowColor(1.0f, 0.85f, 0.0f, 1.0f);
+		FString* LabelPtr = nullptr;
+		FString* InstrPtr = nullptr;
+		FLinearColor* ColorPtr = nullptr;
+		(void)LabelPtr;
+		(void)InstrPtr;
+		(void)ColorPtr;
+		FProperty* LabelProp = ASDSVerificationMarker::StaticClass()->FindPropertyByName(TEXT("LabelText"));
+		FProperty* InstrProp = ASDSVerificationMarker::StaticClass()->FindPropertyByName(TEXT("InstructionText"));
+		FProperty* ColorProp = ASDSVerificationMarker::StaticClass()->FindPropertyByName(TEXT("PadColor"));
+		if (LabelProp) { *LabelProp->ContainerPtrToValuePtr<FText>(FiringLineMarker) = Station05Title; }
+		if (InstrProp) { *InstrProp->ContainerPtrToValuePtr<FText>(FiringLineMarker) = Station05Instr; }
+		if (ColorProp) { *ColorProp->ContainerPtrToValuePtr<FLinearColor>(FiringLineMarker) = YellowColor; }
+		FiringLineMarker->RerunConstructionScripts();
+	}
+
+	const float TargetOffsets[3] = { -180.f, 0.f, 180.f };
+	for (int32 i = 0; i < 3; ++i)
+	{
+		const FVector TargetLoc = S05Origin + ForwardDir * 500.f + RightDir * TargetOffsets[i];
+		if (ASDSTargetDummyActor* Target = InWorld.SpawnActor<ASDSTargetDummyActor>(
+			TargetLoc,
+			(-ForwardDir).Rotation(),
+			S05Params))
+		{
+			Target->ConfigureTarget(50.f, FLinearColor(0.85f, 0.12f, 0.12f, 1.0f), FString::Printf(TEXT("TARGET %d"), i + 1));
+		}
+	}
+
+	InWorld.SpawnActor<ASDSAmmoReadoutActor>(
+		S05Origin + RightDir * 220.f + ForwardDir * 120.f + FVector(0.f, 0.f, 140.f),
+		(-ForwardDir).Rotation(),
+		S05Params);
 }
 
 FTransform USDSVerificationArenaSubsystem::ResolveSpawnTransform(UWorld& InWorld) const
