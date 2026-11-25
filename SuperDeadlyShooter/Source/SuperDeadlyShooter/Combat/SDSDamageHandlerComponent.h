@@ -78,7 +78,7 @@ public:
 	float DestroyDelaySeconds = 3.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Feedback", meta = (ClampMin = "0.01"))
-	float HitFlashDuration = 0.15f;
+	float HitFlashDuration = 0.25f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Feedback")
 	FLinearColor HitFlashColor = FLinearColor::Red;
@@ -114,6 +114,9 @@ protected:
 
 	UPROPERTY(Transient)
 	TArray<FLinearColor> OriginalMaterialColors;
+
+	UPROPERTY(Transient)
+	TArray<FName> CachedMaterialParamNames;
 
 	FTimerHandle HitFlashTimerHandle;
 	FTimerHandle DestroyTimerHandle;

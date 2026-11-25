@@ -1,6 +1,9 @@
 #include "Tools/SDSDamagePopupActor.h"
 
+#include "Camera/PlayerCameraManager.h"
 #include "Components/TextRenderComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetMathLibrary.h"
 
 ASDSDamagePopupActor::ASDSDamagePopupActor()
 {
@@ -24,6 +27,12 @@ void ASDSDamagePopupActor::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	AddActorWorldOffset(FVector(0.0f, 0.0f, FloatSpeed * DeltaTime));
+
+	if (APlayerCameraManager* CamMgr = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	{
+		const FVector CamLoc = CamMgr->GetCameraLocation();
+		SetActorRotation(UKismetMathLibrary::FindLookAtRotation(GetActorLocation(), CamLoc));
+	}
 }
 
 void ASDSDamagePopupActor::InitDamagePopup(float DamageAmount, FLinearColor Color)

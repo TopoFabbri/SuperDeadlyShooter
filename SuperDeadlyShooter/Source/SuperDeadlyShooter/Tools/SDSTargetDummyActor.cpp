@@ -3,6 +3,7 @@
 #include "Combat/SDSDamageHandlerComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 
 ASDSTargetDummyActor::ASDSTargetDummyActor()
@@ -21,6 +22,12 @@ ASDSTargetDummyActor::ASDSTargetDummyActor()
 	if (CylinderFinder.Succeeded())
 	{
 		BodyMesh->SetStaticMesh(CylinderFinder.Object);
+	}
+
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> BasicShapeMatFinder(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	if (BasicShapeMatFinder.Succeeded())
+	{
+		BodyMesh->SetMaterial(0, BasicShapeMatFinder.Object);
 	}
 
 	OverheadHealthText = CreateDefaultSubobject<UTextRenderComponent>(TEXT("OverheadHealthText"));

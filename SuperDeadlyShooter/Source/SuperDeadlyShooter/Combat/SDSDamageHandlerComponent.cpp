@@ -65,7 +65,7 @@ bool USDSDamageHandlerComponent::ApplyDamage(
 	{
 		const FVector PopupLocation = HitResult.bBlockingHit
 			? FVector(HitResult.ImpactPoint)
-			: Owner->GetActorLocation() + FVector(0.0f, 0.0f, 90.0f);
+			: Owner->GetActorLocation() + FVector(0.0f, 0.0f, 195.0f);
 		SpawnDamagePopup(DamageAmount, PopupLocation);
 	}
 
@@ -146,20 +146,40 @@ void USDSDamageHandlerComponent::TriggerHitFlash()
 				UMaterialInstanceDynamic* MID = MeshComp->CreateAndSetMaterialInstanceDynamic(i);
 				if (MID)
 				{
+					const TArray<FName> CandidateParams = {
+						HitFlashMaterialParamName,
+						FName(TEXT("BaseColor")),
+						FName(TEXT("Tint")),
+						FName(TEXT("EmissiveColor"))
+					};
+
+					FName MatchedParam = HitFlashMaterialParamName;
 					FLinearColor OriginalColor = FLinearColor::White;
-					MID->GetVectorParameterValue(HitFlashMaterialParamName, OriginalColor);
+					for (const FName& Candidate : CandidateParams)
+					{
+						if (MID->GetVectorParameterValue(Candidate, OriginalColor))
+						{
+							MatchedParam = Candidate;
+							break;
+						}
+					}
+
 					CachedDynamicMaterials.Add(MID);
 					OriginalMaterialColors.Add(OriginalColor);
+					CachedMaterialParamNames.Add(MatchedParam);
 				}
 			}
 		}
 	}
 
-	for (UMaterialInstanceDynamic* MID : CachedDynamicMaterials)
+	for (int32 i = 0; i < CachedDynamicMaterials.Num(); ++i)
 	{
-		if (MID)
+		if (UMaterialInstanceDynamic* MID = CachedDynamicMaterials[i])
 		{
-			MID->SetVectorParameterValue(HitFlashMaterialParamName, HitFlashColor);
+			const FName ParamName = CachedMaterialParamNames.IsValidIndex(i)
+				? CachedMaterialParamNames[i]
+				: HitFlashMaterialParamName;
+			MID->SetVectorParameterValue(ParamName, HitFlashColor);
 		}
 	}
 
@@ -185,7 +205,10 @@ void USDSDamageHandlerComponent::ClearHitFlash()
 			const FLinearColor RestoreColor = OriginalMaterialColors.IsValidIndex(i)
 				? OriginalMaterialColors[i]
 				: FLinearColor::White;
-			MID->SetVectorParameterValue(HitFlashMaterialParamName, RestoreColor);
+			const FName ParamName = CachedMaterialParamNames.IsValidIndex(i)
+				? CachedMaterialParamNames[i]
+				: HitFlashMaterialParamName;
+			MID->SetVectorParameterValue(ParamName, RestoreColor);
 		}
 	}
 }
