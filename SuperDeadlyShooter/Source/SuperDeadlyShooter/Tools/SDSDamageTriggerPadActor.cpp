@@ -42,6 +42,16 @@ ASDSDamageTriggerPadActor::ASDSDamageTriggerPadActor()
 	LabelText->SetText(FText::FromString(TEXT("DEAL 35 DAMAGE TO DUMMY")));
 }
 
+void ASDSDamageTriggerPadActor::ConfigurePad(float InDamageAmount, const FString& InLabel, bool bInDamageOverlappingActor)
+{
+	DamageAmount = FMath::Max(1.0f, InDamageAmount);
+	bDamageOverlappingActor = bInDamageOverlappingActor;
+	if (LabelText)
+	{
+		LabelText->SetText(FText::FromString(InLabel));
+	}
+}
+
 void ASDSDamageTriggerPadActor::BeginPlay()
 {
 	Super::BeginPlay();
@@ -86,10 +96,11 @@ void ASDSDamageTriggerPadActor::OnTriggerBeginOverlap(
 	}
 	LastTriggerTimeSeconds = CurrentTime;
 
-	if (TargetActor && TargetActor->GetClass()->ImplementsInterface(USDSDamageableInterface::StaticClass()))
+	AActor* Victim = bDamageOverlappingActor ? OtherActor : TargetActor.Get();
+	if (Victim && Victim->GetClass()->ImplementsInterface(USDSDamageableInterface::StaticClass()))
 	{
 		ISDSDamageableInterface::Execute_ReceiveDamage(
-			TargetActor,
+			Victim,
 			DamageAmount,
 			SDSGameplayTags::Damage_Type_Ranged_Trace,
 			OtherActor,

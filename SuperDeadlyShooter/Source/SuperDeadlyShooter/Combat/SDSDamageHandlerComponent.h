@@ -49,6 +49,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Combat|Damage")
 	bool ApplyDamage(float DamageAmount, FGameplayTag DamageTypeTag, AActor* InstigatorActor, const FHitResult& HitResult);
 
+	/** Restores health up to MaxHealth (no-op when dead). Returns the actual amount of health restored. */
+	UFUNCTION(BlueprintCallable, Category = "Combat|Damage")
+	float ApplyHealing(float HealAmount);
+
 	UFUNCTION(BlueprintPure, Category = "Combat|Damage")
 	bool IsDead() const { return bIsDead; }
 

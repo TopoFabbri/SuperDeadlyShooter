@@ -50,8 +50,10 @@ bool USDSDamageHandlerComponent::ApplyDamage(
 	if (USDSAttributeSet* AttrSet = ResolveAttributeSet())
 	{
 		const float ClampedMax = FMath::Max(1.0f, AttrSet->GetMaxHealth());
-		NewHealth = FMath::Clamp(AttrSet->GetHealth() - DamageAmount, 0.0f, ClampedMax);
+		const float OldHealth = AttrSet->GetHealth();
+		NewHealth = FMath::Clamp(OldHealth - DamageAmount, 0.0f, ClampedMax);
 		AttrSet->SetHealth(NewHealth);
+		AttrSet->OnHealthChanged.Broadcast(OldHealth, NewHealth, ClampedMax);
 	}
 	else
 	{
@@ -77,6 +79,33 @@ bool USDSDamageHandlerComponent::ApplyDamage(
 	}
 
 	return true;
+}
+
+float USDSDamageHandlerComponent::ApplyHealing(float HealAmount)
+{
+	AActor* Owner = GetOwner();
+	if (!Owner || bIsDead || HealAmount <= 0.0f)
+	{
+		return 0.0f;
+	}
+
+	if (USDSAttributeSet* AttrSet = ResolveAttributeSet())
+	{
+		const float ClampedMax = FMath::Max(1.0f, AttrSet->GetMaxHealth());
+		const float OldHealth = AttrSet->GetHealth();
+		const float NewHealth = FMath::Clamp(OldHealth + HealAmount, 0.0f, ClampedMax);
+		const float ActualHealed = FMath::Max(0.0f, NewHealth - OldHealth);
+		if (ActualHealed > 0.0f)
+		{
+			AttrSet->SetHealth(NewHealth);
+			AttrSet->OnHealthChanged.Broadcast(OldHealth, NewHealth, ClampedMax);
+		}
+		return ActualHealed;
+	}
+
+	const float OldHealth = FallbackHealth;
+	FallbackHealth = FMath::Clamp(FallbackHealth + HealAmount, 0.0f, FallbackMaxHealth);
+	return FMath::Max(0.0f, FallbackHealth - OldHealth);
 }
 
 float USDSDamageHandlerComponent::GetCurrentHealth() const

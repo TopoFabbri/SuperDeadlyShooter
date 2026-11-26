@@ -23,8 +23,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Verification Arena|Combat")
 	void SetTargetActor(AActor* NewTarget) { TargetActor = NewTarget; }
 
+	UFUNCTION(BlueprintCallable, Category = "Verification Arena|Combat")
+	void ConfigurePad(float InDamageAmount, const FString& InLabel, bool bInDamageOverlappingActor = false);
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Verification Arena|Combat")
 	TObjectPtr<AActor> TargetActor;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Verification Arena|Combat")
+	bool bDamageOverlappingActor = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Verification Arena|Combat", meta = (ClampMin = "1.0"))
 	float DamageAmount = 35.0f;

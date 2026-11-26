@@ -12,6 +12,10 @@
 #include "GameFramework/PlayerStart.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Pickups/SDSLootDropComponent.h"
+#include "Pickups/SDSLootTableDataAsset.h"
+#include "Pickups/SDSPickupActor.h"
+#include "Pickups/SDSPickupDataAsset.h"
 #include "SuperDeadlyShooter.h"
 #include "Tools/SDSAmmoReadoutActor.h"
 #include "Tools/SDSArchetypePadActor.h"
@@ -290,6 +294,73 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		Lever->ConfigureAsSecurityLever();
 	}
+
+	// -------------------------------------------------------------------------
+	// Station 07: Proximity Auto-Pickup & Weighted Loot Drop Table
+	// -------------------------------------------------------------------------
+	const FVector S07Origin = S06Origin + ForwardDir * 650.f;
+	FActorSpawnParameters S07Params;
+	S07Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	if (ASDSVerificationMarker* S07Marker = InWorld.SpawnActor<ASDSVerificationMarker>(
+		S07Origin,
+		(-ForwardDir).Rotation(),
+		S07Params))
+	{
+		S07Marker->ConfigureMarker(
+			FLinearColor(0.15f, 0.9f, 0.35f, 1.0f),
+			FText::FromString(TEXT("STATION 07: PICKUPS & LOOT")),
+			FText::FromString(TEXT("Step on -40HP Pad -> Collect Pickups -> Destroy Loot Dummy")));
+	}
+
+	if (ASDSDamageTriggerPadActor* SelfDamagePad = InWorld.SpawnActor<ASDSDamageTriggerPadActor>(
+		S07Origin - RightDir * 180.f,
+		FRotator::ZeroRotator,
+		S07Params))
+	{
+		SelfDamagePad->ConfigurePad(40.0f, TEXT("-40 HP TEST PAD"), true);
+	}
+
+	USDSPickupDataAsset* HealthPackPreset = USDSPickupDataAsset::CreateDefaultHealthPackPreset(&InWorld);
+	USDSPickupDataAsset* MainAmmoPreset = USDSPickupDataAsset::CreateDefaultMainArmAmmoPreset(&InWorld);
+
+	if (ASDSPickupActor* HealthPickup = InWorld.SpawnActor<ASDSPickupActor>(
+		S07Origin + ForwardDir * 160.f - RightDir * 80.f,
+		(-ForwardDir).Rotation(),
+		S07Params))
+	{
+		HealthPickup->InitializeFromData(HealthPackPreset);
+	}
+
+	if (ASDSPickupActor* AmmoPickup = InWorld.SpawnActor<ASDSPickupActor>(
+		S07Origin + ForwardDir * 160.f + RightDir * 80.f,
+		(-ForwardDir).Rotation(),
+		S07Params))
+	{
+		AmmoPickup->InitializeFromData(MainAmmoPreset);
+	}
+
+	if (ASDSTargetDummyActor* LootDummy = InWorld.SpawnActor<ASDSTargetDummyActor>(
+		S07Origin + ForwardDir * 350.f + RightDir * 180.f,
+		(-ForwardDir).Rotation(),
+		S07Params))
+	{
+		LootDummy->ConfigureTarget(50.0f, FLinearColor(0.2f, 0.85f, 0.45f, 1.0f), TEXT("LOOT DUMMY (100% DROP)"));
+
+		USDSLootDropComponent* LootDropper = NewObject<USDSLootDropComponent>(LootDummy, TEXT("LootDropComponent"));
+		LootDropper->SetLootTable(USDSLootTableDataAsset::CreateGuaranteedLootTablePreset(&InWorld, HealthPackPreset));
+		LootDropper->RegisterComponent();
+	}
+
+	InWorld.SpawnActor<ASDSStatReadoutWallActor>(
+		S07Origin - RightDir * 350.f + ForwardDir * 150.f,
+		(-ForwardDir).Rotation(),
+		S07Params);
+
+	InWorld.SpawnActor<ASDSAmmoReadoutActor>(
+		S07Origin + RightDir * 350.f + ForwardDir * 120.f + FVector(0.f, 0.f, 140.f),
+		(-ForwardDir).Rotation(),
+		S07Params);
 }
 
 FTransform USDSVerificationArenaSubsystem::ResolveSpawnTransform(UWorld& InWorld) const
