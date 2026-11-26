@@ -8,6 +8,7 @@
 class UInputAction;
 class UInputMappingContext;
 class USDSCameraComponent;
+class USDSInteractionScannerComponent;
 class USDSWeaponEquipmentComponent;
 class USpringArmComponent;
 
@@ -39,6 +40,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Combat|Weapon")
 	USDSWeaponEquipmentComponent* GetWeaponEquipmentComponent() const { return WeaponEquipmentComponent; }
 
+	UFUNCTION(BlueprintPure, Category = "Interaction")
+	USDSInteractionScannerComponent* GetInteractionScannerComponent() const { return InteractionScannerComponent; }
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -51,6 +55,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Weapon")
 	TObjectPtr<USDSWeaponEquipmentComponent> WeaponEquipmentComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction")
+	TObjectPtr<USDSInteractionScannerComponent> InteractionScannerComponent;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputMappingContext> DefaultMappingContext;

@@ -4,6 +4,8 @@
 #include "GameFramework/PlayerController.h"
 #include "SDSPlayerController.generated.h"
 
+class USDSCrosshairInteractionWidget;
+
 /**
  * PlayerController for SuperDeadlyShooter.
  * Automatically registers the Enhanced Input Mapping Context and applies
@@ -21,6 +23,13 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void OnPossess(APawn* InPawn) override;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI")
+	TSubclassOf<USDSCrosshairInteractionWidget> CrosshairWidgetClass;
+
 private:
 	void RegisterPlayerInputContext();
+	void EnsureCrosshairWidget(APawn* InPawn);
+
+	UPROPERTY()
+	TObjectPtr<USDSCrosshairInteractionWidget> CrosshairWidget;
 };

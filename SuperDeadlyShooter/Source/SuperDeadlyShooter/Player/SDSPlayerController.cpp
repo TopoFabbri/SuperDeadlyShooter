@@ -3,10 +3,12 @@
 #include "Camera/SDSCameraComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Player/SDSPlayerCharacter.h"
+#include "UI/SDSCrosshairInteractionWidget.h"
 
 ASDSPlayerController::ASDSPlayerController()
 {
 	bShowMouseCursor = false;
+	CrosshairWidgetClass = USDSCrosshairInteractionWidget::StaticClass();
 }
 
 void ASDSPlayerController::BeginPlay()
@@ -30,6 +32,33 @@ void ASDSPlayerController::OnPossess(APawn* InPawn)
 		if (USDSCameraComponent* Cam = SDSChar->GetSDSCameraComponent())
 		{
 			Cam->ApplyCameraProfile();
+		}
+	}
+
+	EnsureCrosshairWidget(InPawn);
+}
+
+void ASDSPlayerController::EnsureCrosshairWidget(APawn* InPawn)
+{
+	if (!IsLocalController())
+	{
+		return;
+	}
+
+	if (!CrosshairWidget && CrosshairWidgetClass)
+	{
+		CrosshairWidget = CreateWidget<USDSCrosshairInteractionWidget>(this, CrosshairWidgetClass);
+		if (CrosshairWidget)
+		{
+			CrosshairWidget->AddToViewport();
+		}
+	}
+
+	if (CrosshairWidget)
+	{
+		if (const ASDSPlayerCharacter* SDSChar = Cast<ASDSPlayerCharacter>(InPawn))
+		{
+			CrosshairWidget->BindToScanner(SDSChar->GetInteractionScannerComponent());
 		}
 	}
 }

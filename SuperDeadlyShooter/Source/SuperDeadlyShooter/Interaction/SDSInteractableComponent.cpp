@@ -1,0 +1,114 @@
+#include "Interaction/SDSInteractableComponent.h"
+
+#include "Core/SDSGameplayTags.h"
+
+USDSInteractableComponent::USDSInteractableComponent()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bStartWithTickEnabled = false;
+}
+
+void USDSInteractableComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	CaptureInitialTransform();
+}
+
+void USDSInteractableComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	if (!TargetComponentToMove)
+	{
+		SetComponentTickEnabled(false);
+		return;
+	}
+
+	const FVector TargetLocation = bIsActivated
+		? InitialRelativeLocation + ActivatedRelativeLocationOffset
+		: InitialRelativeLocation;
+	const FRotator TargetRotation = bIsActivated
+		? InitialRelativeRotation + ActivatedRelativeRotationOffset
+		: InitialRelativeRotation;
+
+	const FVector CurrentLocation = TargetComponentToMove->GetRelativeLocation();
+	const FRotator CurrentRotation = TargetComponentToMove->GetRelativeRotation();
+
+	const FVector NewLocation = FMath::VInterpTo(CurrentLocation, TargetLocation, DeltaTime, InterpSpeed);
+	const FRotator NewRotation = FMath::RInterpTo(CurrentRotation, TargetRotation, DeltaTime, InterpSpeed);
+
+	TargetComponentToMove->SetRelativeLocationAndRotation(NewLocation, NewRotation);
+
+	const bool bLocationDone = NewLocation.Equals(TargetLocation, 0.05f);
+	const bool bRotationDone = NewRotation.Equals(TargetRotation, 0.05f);
+	if (bLocationDone && bRotationDone)
+	{
+		TargetComponentToMove->SetRelativeLocationAndRotation(TargetLocation, TargetRotation);
+		SetComponentTickEnabled(false);
+	}
+}
+
+bool USDSInteractableComponent::CanInteract_Implementation(AActor* Instigator, FGameplayTag& OutFailReason) const
+{
+	if (RequiredEquippedItemTag.IsValid())
+	{
+		OutFailReason = SDSGameplayTags::Interaction_Fail_MissingItem;
+		return false;
+	}
+
+	OutFailReason = FGameplayTag::EmptyTag;
+	return true;
+}
+
+void USDSInteractableComponent::Interact_Implementation(AActor* Instigator)
+{
+	if (!bCanToggleOnOff && bIsActivated)
+	{
+		return;
+	}
+
+	if (!bHasCapturedInitialTransform)
+	{
+		CaptureInitialTransform();
+	}
+
+	bIsActivated = bCanToggleOnOff ? !bIsActivated : true;
+
+	if (TargetComponentToMove)
+	{
+		SetComponentTickEnabled(true);
+	}
+
+	OnInteracted.Broadcast(Instigator, bIsActivated);
+}
+
+FText USDSInteractableComponent::GetInteractableDisplayName_Implementation() const
+{
+	return InteractableDisplayName;
+}
+
+FText USDSInteractableComponent::GetActionPromptText_Implementation() const
+{
+	if (bCanToggleOnOff && bIsActivated && !ActivatedActionPromptText.IsEmpty())
+	{
+		return ActivatedActionPromptText;
+	}
+	return ActionPromptText;
+}
+
+void USDSInteractableComponent::SetTargetComponentToMove(USceneComponent* InTarget)
+{
+	TargetComponentToMove = InTarget;
+	bHasCapturedInitialTransform = false;
+	CaptureInitialTransform();
+}
+
+void USDSInteractableComponent::CaptureInitialTransform()
+{
+	if (TargetComponentToMove && !bHasCapturedInitialTransform)
+	{
+		InitialRelativeLocation = TargetComponentToMove->GetRelativeLocation();
+		InitialRelativeRotation = TargetComponentToMove->GetRelativeRotation();
+		bHasCapturedInitialTransform = true;
+	}
+}

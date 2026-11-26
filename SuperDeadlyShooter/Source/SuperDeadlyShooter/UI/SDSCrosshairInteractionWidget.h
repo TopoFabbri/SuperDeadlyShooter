@@ -1,0 +1,42 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "SDSCrosshairInteractionWidget.generated.h"
+
+class UBorder;
+class USDSInteractionScannerComponent;
+class UTextBlock;
+
+/**
+ * Renders the center crosshair reticle and dynamically shows/hides the upper-right
+ * interactable object name and [E] action hint.
+ */
+UCLASS(Blueprintable)
+class SUPERDEADLYSHOOTER_API USDSCrosshairInteractionWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+public:
+	UFUNCTION(BlueprintCallable, Category = "Interaction|UI")
+	void BindToScanner(USDSInteractionScannerComponent* InScanner);
+
+	UFUNCTION(BlueprintCallable, Category = "Interaction|UI")
+	void UpdateInteractionPrompt(bool bHasTarget, const FText& DisplayName, const FText& ActionPrompt);
+
+protected:
+	virtual TSharedRef<SWidget> RebuildWidget() override;
+	virtual void NativeDestruct() override;
+
+private:
+	UFUNCTION()
+	void HandleFocusedInteractableChanged(bool bHasTarget, const FText& DisplayName, const FText& ActionPrompt);
+
+	UPROPERTY()
+	TObjectPtr<UBorder> CrosshairReticle;
+
+	UPROPERTY()
+	TObjectPtr<UTextBlock> InteractionPromptText;
+
+	TWeakObjectPtr<USDSInteractionScannerComponent> BoundScanner;
+};

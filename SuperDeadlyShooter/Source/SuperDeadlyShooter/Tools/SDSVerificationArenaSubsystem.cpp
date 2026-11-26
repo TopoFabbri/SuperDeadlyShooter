@@ -16,6 +16,7 @@
 #include "Tools/SDSAmmoReadoutActor.h"
 #include "Tools/SDSArchetypePadActor.h"
 #include "Tools/SDSDamageTriggerPadActor.h"
+#include "Tools/SDSInteractablePropActor.h"
 #include "Tools/SDSStatReadoutWallActor.h"
 #include "Tools/SDSTargetDummyActor.h"
 #include "Tools/SDSStatusBoardActor.h"
@@ -255,6 +256,40 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		S05Origin + RightDir * 220.f + ForwardDir * 120.f + FVector(0.f, 0.f, 140.f),
 		(-ForwardDir).Rotation(),
 		S05Params);
+
+	// -------------------------------------------------------------------------
+	// Station 06: Manual Interaction (Supply Drawer + Security Lever)
+	// -------------------------------------------------------------------------
+	const FVector S06Origin = S05Origin + ForwardDir * 650.f;
+	FActorSpawnParameters S06Params;
+	S06Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	if (ASDSVerificationMarker* S06Marker = InWorld.SpawnActor<ASDSVerificationMarker>(
+		S06Origin,
+		(-ForwardDir).Rotation(),
+		S06Params))
+	{
+		S06Marker->ConfigureMarker(
+			FLinearColor(0.2f, 0.75f, 0.95f, 1.0f),
+			FText::FromString(TEXT("STATION 06: MANUAL INTERACTION")),
+			FText::FromString(TEXT("Aim at Drawer/Lever & Press [E]")));
+	}
+
+	if (ASDSInteractablePropActor* Drawer = InWorld.SpawnActor<ASDSInteractablePropActor>(
+		S06Origin + ForwardDir * 150.f - RightDir * 110.f,
+		(-ForwardDir).Rotation(),
+		S06Params))
+	{
+		Drawer->ConfigureAsSupplyDrawer();
+	}
+
+	if (ASDSInteractablePropActor* Lever = InWorld.SpawnActor<ASDSInteractablePropActor>(
+		S06Origin + ForwardDir * 150.f + RightDir * 110.f,
+		(-ForwardDir).Rotation(),
+		S06Params))
+	{
+		Lever->ConfigureAsSecurityLever();
+	}
 }
 
 FTransform USDSVerificationArenaSubsystem::ResolveSpawnTransform(UWorld& InWorld) const

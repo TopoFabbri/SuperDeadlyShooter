@@ -1,6 +1,7 @@
 #include "Player/SDSPlayerCharacter.h"
 
 #include "Camera/SDSCameraComponent.h"
+#include "Interaction/SDSInteractionScannerComponent.h"
 #include "Weapons/SDSWeaponEquipmentComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "EnhancedInputComponent.h"
@@ -63,6 +64,8 @@ ASDSPlayerCharacter::ASDSPlayerCharacter()
 	FirstPersonCamera = CreateDefaultSubobject<USDSCameraComponent>(TEXT("FirstPersonCamera"));
 	FirstPersonCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FirstPersonCamera->bUsePawnControlRotation = true;
+
+	InteractionScannerComponent = CreateDefaultSubobject<USDSInteractionScannerComponent>(TEXT("InteractionScannerComponent"));
 
 	WeaponEquipmentComponent = CreateDefaultSubobject<USDSWeaponEquipmentComponent>(TEXT("WeaponEquipmentComponent"));
 }
@@ -205,7 +208,13 @@ void ASDSPlayerCharacter::HandleReload(const FInputActionValue& Value)
 		WeaponEquipmentComponent->StartReload();
 	}
 }
-void ASDSPlayerCharacter::HandleInteract(const FInputActionValue& Value) {}
+void ASDSPlayerCharacter::HandleInteract(const FInputActionValue& Value)
+{
+	if (InteractionScannerComponent)
+	{
+		InteractionScannerComponent->TryInteract();
+	}
+}
 void ASDSPlayerCharacter::HandleMelee(const FInputActionValue& Value) {}
 void ASDSPlayerCharacter::HandleSwitchWeapon(const FInputActionValue& Value) {}
 void ASDSPlayerCharacter::HandleEquipItem(const FInputActionValue& Value) {}
