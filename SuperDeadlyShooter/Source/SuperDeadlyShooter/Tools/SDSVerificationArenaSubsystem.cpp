@@ -1,5 +1,8 @@
 #include "Tools/SDSVerificationArenaSubsystem.h"
 
+#include "AI/SDSEnemyAIComponent.h"
+#include "AI/SDSEnemyArchetypeDataAsset.h"
+#include "AI/SDSEnemyCharacter.h"
 #include "Character/SDSCharacterArchetypeDataAsset.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -20,6 +23,7 @@
 #include "Tools/SDSAmmoReadoutActor.h"
 #include "Tools/SDSArchetypePadActor.h"
 #include "Tools/SDSDamageTriggerPadActor.h"
+#include "Tools/SDSEnemyAggroLineActor.h"
 #include "Tools/SDSInteractablePropActor.h"
 #include "Tools/SDSStatReadoutWallActor.h"
 #include "Tools/SDSTargetDummyActor.h"
@@ -361,6 +365,91 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		S07Origin + RightDir * 350.f + ForwardDir * 120.f + FVector(0.f, 0.f, 140.f),
 		(-ForwardDir).Rotation(),
 		S07Params);
+
+	// -------------------------------------------------------------------------
+	// Station 08: Enemy Archetype & AI Perception / Navigation Chase Tool
+	// -------------------------------------------------------------------------
+	const FVector S08Origin = S07Origin + ForwardDir * 700.f;
+	FActorSpawnParameters S08Params;
+	S08Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	if (ASDSVerificationMarker* S08Marker = InWorld.SpawnActor<ASDSVerificationMarker>(
+		S08Origin,
+		(-ForwardDir).Rotation(),
+		S08Params))
+	{
+		S08Marker->ConfigureMarker(
+			FLinearColor(1.0f, 0.85f, 0.1f, 1.0f),
+			FText::FromString(TEXT("STATION 08: AI AGGRO ZONE")),
+			FText::FromString(TEXT("Cross yellow Aggro Line -> Verify 550 vs 280 Chase Speed -> Shoot to Kill")));
+	}
+
+	ASDSEnemyAggroLineActor* AggroLine = InWorld.SpawnActor<ASDSEnemyAggroLineActor>(
+		S08Origin + ForwardDir * 120.f + FVector(0.f, 0.f, 95.f),
+		ForwardDir.Rotation(),
+		S08Params);
+
+	USDSEnemyArchetypeDataAsset* FastGhoulPreset = USDSEnemyArchetypeDataAsset::CreateRuntimeEnemyPreset(
+		&InWorld,
+		FText::FromString(TEXT("Fast Ghoul")),
+		50.f,
+		550.f,
+		15.f,
+		0.f,
+		FLinearColor(1.0f, 0.3f, 0.1f, 1.0f),
+		1500.f,
+		160.f);
+	if (FastGhoulPreset)
+	{
+		FastGhoulPreset->VisualScale = FVector(0.85f, 0.85f, 0.9f);
+	}
+
+	USDSEnemyArchetypeDataAsset* SlowBrutePreset = USDSEnemyArchetypeDataAsset::CreateRuntimeEnemyPreset(
+		&InWorld,
+		FText::FromString(TEXT("Slow Brute")),
+		100.f,
+		280.f,
+		25.f,
+		0.f,
+		FLinearColor(0.6f, 0.15f, 0.95f, 1.0f),
+		1500.f,
+		160.f);
+	if (SlowBrutePreset)
+	{
+		SlowBrutePreset->VisualScale = FVector(1.35f, 1.35f, 1.25f);
+	}
+
+	if (ASDSEnemyCharacter* FastGhoul = InWorld.SpawnActor<ASDSEnemyCharacter>(
+		S08Origin + ForwardDir * 520.f - RightDir * 160.f + FVector(0.f, 0.f, 90.f),
+		(-ForwardDir).Rotation(),
+		S08Params))
+	{
+		FastGhoul->ApplyArchetype(FastGhoulPreset);
+		if (FastGhoul->GetEnemyAIComponent())
+		{
+			FastGhoul->GetEnemyAIComponent()->SetAutoAggroByRadius(false);
+		}
+		if (AggroLine)
+		{
+			AggroLine->LinkedEnemies.Add(FastGhoul);
+		}
+	}
+
+	if (ASDSEnemyCharacter* SlowBrute = InWorld.SpawnActor<ASDSEnemyCharacter>(
+		S08Origin + ForwardDir * 520.f + RightDir * 160.f + FVector(0.f, 0.f, 90.f),
+		(-ForwardDir).Rotation(),
+		S08Params))
+	{
+		SlowBrute->ApplyArchetype(SlowBrutePreset);
+		if (SlowBrute->GetEnemyAIComponent())
+		{
+			SlowBrute->GetEnemyAIComponent()->SetAutoAggroByRadius(false);
+		}
+		if (AggroLine)
+		{
+			AggroLine->LinkedEnemies.Add(SlowBrute);
+		}
+	}
 }
 
 FTransform USDSVerificationArenaSubsystem::ResolveSpawnTransform(UWorld& InWorld) const
