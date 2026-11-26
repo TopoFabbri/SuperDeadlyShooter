@@ -18,6 +18,11 @@ ASDSEnemyCharacter::ASDSEnemyCharacter()
 	AIControllerClass = ASDSEnemyAIController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 
+	if (UCapsuleComponent* Capsule = GetCapsuleComponent())
+	{
+		Capsule->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	}
+
 	EnemyAIComponent = CreateDefaultSubobject<USDSEnemyAIComponent>(TEXT("EnemyAIComponent"));
 	LootDropComponent = CreateDefaultSubobject<USDSLootDropComponent>(TEXT("LootDropComponent"));
 
@@ -25,7 +30,9 @@ ASDSEnemyCharacter::ASDSEnemyCharacter()
 	BodyMesh->SetupAttachment(GetCapsuleComponent());
 	BodyMesh->SetRelativeLocation(FVector(0.f, 0.f, -10.f));
 	BodyMesh->SetRelativeScale3D(FVector(0.7f, 0.7f, 1.5f));
-	BodyMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	BodyMesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	BodyMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+	BodyMesh->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	if (CylinderMesh.Succeeded())
@@ -184,6 +191,7 @@ void ASDSEnemyCharacter::HandleEnemyDied(AActor* Victim, AActor* Killer, FGamepl
 
 	if (BodyMesh)
 	{
+		BodyMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		BodyMesh->SetRelativeScale3D(FVector(1.0f, 1.0f, 0.12f));
 		BodyMesh->SetRelativeLocation(FVector(0.f, 0.f, -80.f));
 	}
