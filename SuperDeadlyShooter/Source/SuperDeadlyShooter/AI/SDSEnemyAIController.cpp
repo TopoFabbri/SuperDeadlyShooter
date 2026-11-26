@@ -1,6 +1,7 @@
 #include "AI/SDSEnemyAIController.h"
 #include "AI/SDSEnemyCharacter.h"
 #include "Navigation/PathFollowingComponent.h"
+#include "SuperDeadlyShooter.h"
 
 ASDSEnemyAIController::ASDSEnemyAIController()
 {
@@ -60,7 +61,17 @@ void ASDSEnemyAIController::UpdateMovementForState(ESDSEnemyAIState State)
 		if (AActor* Target = CachedAIComponent->GetTargetActor())
 		{
 			const float AcceptanceRadius = FMath::Max(30.f, CachedAIComponent->GetAttackRange() - 25.f);
-			MoveToActor(Target, AcceptanceRadius, true, true, false, nullptr, true);
+			const EPathFollowingRequestResult::Type MoveResult = MoveToActor(Target, AcceptanceRadius, true, true, false, nullptr, true);
+			if (MoveResult == EPathFollowingRequestResult::Failed)
+			{
+				static bool bLoggedNavFallback = false;
+				if (!bLoggedNavFallback)
+				{
+					bLoggedNavFallback = true;
+					SDS_LOG(Warning, TEXT("ASDSEnemyAIController: NavMesh MoveToActor failed for %s; falling back to direct movement (bUsePathfinding=false)."), *GetNameSafe(GetPawn()));
+				}
+				MoveToActor(Target, AcceptanceRadius, true, false, false, nullptr, true);
+			}
 		}
 	}
 	else

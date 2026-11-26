@@ -4,6 +4,7 @@
 #include "AI/SDSEnemyArchetypeDataAsset.h"
 #include "AI/SDSEnemyCharacter.h"
 #include "Character/SDSCharacterArchetypeDataAsset.h"
+#include "Components/BrushComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Core/SDSDeveloperSettings.h"
@@ -15,6 +16,9 @@
 #include "GameFramework/PlayerStart.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Model.h"
+#include "NavMesh/NavMeshBoundsVolume.h"
+#include "NavigationSystem.h"
 #include "Pickups/SDSLootDropComponent.h"
 #include "Pickups/SDSLootTableDataAsset.h"
 #include "Pickups/SDSPickupActor.h"
@@ -369,6 +373,41 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	// -------------------------------------------------------------------------
 	// Station 08: Enemy Archetype & AI Perception / Navigation Chase Tool
 	// -------------------------------------------------------------------------
+	bool bHasNavBounds = false;
+	for (TActorIterator<ANavMeshBoundsVolume> It(&InWorld); It; ++It)
+	{
+		bHasNavBounds = true;
+		break;
+	}
+
+	if (!bHasNavBounds)
+	{
+		FActorSpawnParameters NavParams;
+		NavParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		if (ANavMeshBoundsVolume* NavVolume = InWorld.SpawnActor<ANavMeshBoundsVolume>(
+			GroundOrigin + ForwardDir * 1000.f,
+			FRotator::ZeroRotator,
+			NavParams))
+		{
+			UModel* BrushModel = NewObject<UModel>(NavVolume);
+			BrushModel->Initialize(nullptr, true);
+			BrushModel->Bounds = FBoxSphereBounds(FBox(FVector(-6000.f, -6000.f, -500.f), FVector(6000.f, 6000.f, 1500.f)));
+			NavVolume->Brush = BrushModel;
+
+			if (UBrushComponent* BrushComp = NavVolume->GetBrushComponent())
+			{
+				BrushComp->Brush = BrushModel;
+				BrushComp->UpdateBounds();
+			}
+
+			if (UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(&InWorld))
+			{
+				NavSys->OnNavigationBoundsUpdated(NavVolume);
+				NavSys->Build();
+			}
+		}
+	}
+
 	const FVector S08Origin = S07Origin + ForwardDir * 700.f;
 	FActorSpawnParameters S08Params;
 	S08Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
