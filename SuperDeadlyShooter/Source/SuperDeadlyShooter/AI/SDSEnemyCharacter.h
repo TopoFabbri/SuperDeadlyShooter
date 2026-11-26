@@ -29,8 +29,28 @@ public:
 
 	virtual void ApplyArchetype(USDSCharacterArchetypeDataAsset* NewArchetype) override;
 
+	UFUNCTION(BlueprintCallable, Category = "Enemy|Visuals")
+	void PlayMeleeTelegraph();
+
+	UFUNCTION(BlueprintCallable, Category = "Enemy|Visuals")
+	void PlayMeleeStrikeFeedback();
+
+	UFUNCTION(BlueprintCallable, Category = "Enemy|Visuals")
+	void ResetBodyVisuals();
+
 protected:
 	virtual void BeginPlay() override;
+
+	UFUNCTION()
+	void HandleEnemyHealthChanged(float OldHealth, float NewHealth, float MaxHealth);
+
+	UFUNCTION()
+	void HandleEnemyDied(AActor* Victim, AActor* Killer, FGameplayTag DamageTypeTag);
+
+	FVector BaseBodyScale = FVector(0.7f, 0.7f, 1.5f);
+	FLinearColor BaseBodyColor = FLinearColor::Red;
+	FText CachedArchetypeName = FText::FromString(TEXT("ENEMY"));
+	FTimerHandle StrikeFeedbackTimerHandle;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Enemy|AI")
 	TObjectPtr<USDSEnemyAIComponent> EnemyAIComponent;

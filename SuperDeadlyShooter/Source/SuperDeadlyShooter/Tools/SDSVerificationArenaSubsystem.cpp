@@ -3,6 +3,7 @@
 #include "AI/SDSEnemyAIComponent.h"
 #include "AI/SDSEnemyArchetypeDataAsset.h"
 #include "AI/SDSEnemyCharacter.h"
+#include "AI/SDSEnemyMeleeAttackBehavior.h"
 #include "Character/SDSCharacterArchetypeDataAsset.h"
 #include "Components/BrushComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -28,6 +29,7 @@
 #include "Tools/SDSArchetypePadActor.h"
 #include "Tools/SDSDamageTriggerPadActor.h"
 #include "Tools/SDSEnemyAggroLineActor.h"
+#include "Tools/SDSEnemySpawnerPad.h"
 #include "Tools/SDSInteractablePropActor.h"
 #include "Tools/SDSStatReadoutWallActor.h"
 #include "Tools/SDSTargetDummyActor.h"
@@ -489,6 +491,72 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			AggroLine->LinkedEnemies.Add(SlowBrute);
 		}
 	}
+
+	// ------------------------------------------------------------------------
+	// Station 09: Enemy Combat Execution Tool (Melee Attack + Loot Drop)
+	// ------------------------------------------------------------------------
+	const FVector S09Origin = S08Origin + ForwardDir * 700.f;
+	FActorSpawnParameters S09Params;
+	S09Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	if (ASDSVerificationMarker* S09Marker = InWorld.SpawnActor<ASDSVerificationMarker>(
+		S09Origin + FVector(0.f, 0.f, 10.f),
+		(-ForwardDir).Rotation(),
+		S09Params))
+	{
+		S09Marker->ConfigureMarker(
+			FLinearColor(0.15f, 0.85f, 0.3f, 1.0f),
+			FText::FromString(TEXT("STATION 09: MELEE COMBAT & LOOT")),
+			FText::FromString(TEXT("Step on Spawner Pad -> Melee Stalker attacks (100 -> 85 HP), kill to drop loot")));
+	}
+
+	USDSEnemyArchetypeDataAsset* MeleeStalkerPreset = NewObject<USDSEnemyArchetypeDataAsset>(&InWorld, TEXT("S09_MeleeStalkerArchetype"));
+	MeleeStalkerPreset->ArchetypeName = FText::FromString(TEXT("Melee Stalker"));
+	MeleeStalkerPreset->MaxHealth = 50.f;
+	MeleeStalkerPreset->MoveSpeed = 420.f;
+	MeleeStalkerPreset->BaseMeleeDamage = 15.f;
+	MeleeStalkerPreset->AttackRange = 160.f;
+	MeleeStalkerPreset->AttackCooldown = 1.2f;
+	MeleeStalkerPreset->DebugColor = FLinearColor(0.95f, 0.25f, 0.1f);
+
+	USDSEnemyMeleeAttackBehavior* MeleeBehavior = NewObject<USDSEnemyMeleeAttackBehavior>(MeleeStalkerPreset);
+	MeleeBehavior->AttackRange = 160.f;
+	MeleeBehavior->AttackCooldown = 1.2f;
+	MeleeBehavior->FallbackDamage = 15.f;
+	MeleeStalkerPreset->AttackBehavior = MeleeBehavior;
+
+	USDSLootTableDataAsset* S09LootTable = NewObject<USDSLootTableDataAsset>(&InWorld, TEXT("S09_MeleeStalkerLootTable"));
+	S09LootTable->OverallDropChance = 1.0f;
+	{
+		FSDSLootTableEntry HealthEntry;
+		HealthEntry.PickupData = USDSPickupDataAsset::CreateDefaultHealthPackPreset(&InWorld);
+		HealthEntry.Weight = 1.0f;
+		S09LootTable->Entries.Add(HealthEntry);
+
+		FSDSLootTableEntry AmmoEntry;
+		AmmoEntry.PickupData = USDSPickupDataAsset::CreateDefaultMainArmAmmoPreset(&InWorld);
+		AmmoEntry.Weight = 1.0f;
+		S09LootTable->Entries.Add(AmmoEntry);
+	}
+	MeleeStalkerPreset->LootTable = S09LootTable;
+
+	if (ASDSEnemySpawnerPad* SpawnerPad = InWorld.SpawnActor<ASDSEnemySpawnerPad>(
+		S09Origin + ForwardDir * 120.f + FVector(0.f, 0.f, 52.f),
+		ForwardDir.Rotation(),
+		S09Params))
+	{
+		SpawnerPad->EnemyArchetype = MeleeStalkerPreset;
+		SpawnerPad->SpawnCount = 1;
+		SpawnerPad->MaxActiveEnemies = 1;
+		SpawnerPad->SpawnOffset = FVector(350.f, 0.f, 90.f);
+		SpawnerPad->bAutoAggroPlayerOnSpawn = true;
+		SpawnerPad->SetPadLabel(TEXT("SPAWN MELEE STALKER"));
+	}
+
+	InWorld.SpawnActor<ASDSStatReadoutWallActor>(
+		S09Origin + RightDir * 240.f + FVector(0.f, 0.f, 120.f),
+		(-RightDir).Rotation(),
+		S09Params);
 }
 
 FTransform USDSVerificationArenaSubsystem::ResolveSpawnTransform(UWorld& InWorld) const

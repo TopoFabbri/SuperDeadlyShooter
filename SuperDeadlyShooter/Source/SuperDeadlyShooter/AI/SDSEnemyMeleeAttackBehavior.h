@@ -1,0 +1,41 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "AI/SDSEnemyAttackBehavior.h"
+#include "SDSEnemyMeleeAttackBehavior.generated.h"
+
+class ASDSEnemyCharacter;
+
+/**
+ * Melee attack behavior with windup telegraph, yaw-only facing, sphere overlap,
+ * and ISDSDamageableInterface::Execute_ReceiveDamage with Damage.Type.Melee.
+ */
+UCLASS(Blueprintable, EditInlineNew, DefaultToInstanced)
+class SUPERDEADLYSHOOTER_API USDSEnemyMeleeAttackBehavior : public USDSEnemyAttackBehavior
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Melee")
+	float WindupDuration = 0.35f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Melee")
+	float MeleeRadius = 100.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Melee")
+	float MeleeForwardOffset = 90.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Melee")
+	float FallbackDamage = 15.f;
+
+	virtual bool CanAttack_Implementation(ASDSEnemyCharacter* Enemy, AActor* Target) const override;
+	virtual void ExecuteAttack_Implementation(ASDSEnemyCharacter* Enemy, AActor* Target) override;
+
+	UFUNCTION(BlueprintCallable, Category = "Enemy|Combat|Melee")
+	void CancelWindupForEnemy(ASDSEnemyCharacter* Enemy);
+
+protected:
+	void PerformMeleeStrike(TWeakObjectPtr<ASDSEnemyCharacter> EnemyWeak, TWeakObjectPtr<AActor> TargetWeak);
+
+	TMap<TWeakObjectPtr<ASDSEnemyCharacter>, FTimerHandle> ActiveWindupTimers;
+};

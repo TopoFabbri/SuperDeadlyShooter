@@ -1,12 +1,16 @@
 #include "AI/SDSEnemyCharacter.h"
+#include "AbilitySystem/SDSAttributeSet.h"
 #include "AI/SDSEnemyAIController.h"
 #include "AI/SDSEnemyAIComponent.h"
 #include "AI/SDSEnemyArchetypeDataAsset.h"
+#include "AI/SDSEnemyMeleeAttackBehavior.h"
+#include "Combat/SDSDamageHandlerComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Pickups/SDSLootDropComponent.h"
+#include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 
 ASDSEnemyCharacter::ASDSEnemyCharacter()
@@ -42,6 +46,15 @@ ASDSEnemyCharacter::ASDSEnemyCharacter()
 void ASDSEnemyCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (USDSAttributeSet* AttrSet = GetAttributeSet())
+	{
+		AttrSet->OnHealthChanged.AddDynamic(this, &ASDSEnemyCharacter::HandleEnemyHealthChanged);
+	}
+	if (USDSDamageHandlerComponent* DamageHandler = GetDamageHandlerComponent())
+	{
+		DamageHandler->OnCharacterDied.AddDynamic(this, &ASDSEnemyCharacter::HandleEnemyDied);
+	}
 }
 
 void ASDSEnemyCharacter::ApplyArchetype(USDSCharacterArchetypeDataAsset* NewArchetype)
@@ -61,22 +74,117 @@ void ASDSEnemyCharacter::ApplyArchetype(USDSCharacterArchetypeDataAsset* NewArch
 		}
 	}
 
+	BaseBodyScale = FVector(0.7f, 0.7f, 1.5f) * NewArchetype->VisualScale;
+	BaseBodyColor = NewArchetype->DebugColor;
+	CachedArchetypeName = NewArchetype->ArchetypeName;
+
 	if (BodyMesh)
 	{
-		BodyMesh->SetRelativeScale3D(FVector(0.7f, 0.7f, 1.5f) * NewArchetype->VisualScale);
+		BodyMesh->SetRelativeScale3D(BaseBodyScale);
 		if (UMaterialInstanceDynamic* DynMat = BodyMesh->CreateAndSetMaterialInstanceDynamic(0))
 		{
-			DynMat->SetVectorParameterValue(TEXT("Color"), NewArchetype->DebugColor);
-			DynMat->SetVectorParameterValue(TEXT("BaseColor"), NewArchetype->DebugColor);
+			DynMat->SetVectorParameterValue(TEXT("Color"), BaseBodyColor);
+			DynMat->SetVectorParameterValue(TEXT("BaseColor"), BaseBodyColor);
 		}
 	}
 
 	if (OverheadLabel)
 	{
 		OverheadLabel->SetText(FText::FromString(FString::Printf(
-			TEXT("%s\nSPD %.0f | HP %.0f"),
-			*NewArchetype->ArchetypeName.ToString(),
-			NewArchetype->MoveSpeed,
+			TEXT("%s\nHP %.0f / %.0f"),
+			*CachedArchetypeName.ToString(),
+			NewArchetype->MaxHealth,
 			NewArchetype->MaxHealth)));
+	}
+}
+
+void ASDSEnemyCharacter::PlayMeleeTelegraph()
+{
+	if (!BodyMesh)
+	{
+		return;
+	}
+
+	BodyMesh->SetRelativeScale3D(BaseBodyScale * FVector(1.15f, 1.15f, 1.1f));
+	if (UMaterialInstanceDynamic* DynMat = Cast<UMaterialInstanceDynamic>(BodyMesh->GetMaterial(0)))
+	{
+		DynMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.65f, 0.0f));
+		DynMat->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(1.0f, 0.65f, 0.0f));
+	}
+}
+
+void ASDSEnemyCharacter::PlayMeleeStrikeFeedback()
+{
+	if (!BodyMesh)
+	{
+		return;
+	}
+
+	BodyMesh->SetRelativeScale3D(BaseBodyScale * FVector(1.3f, 1.3f, 0.9f));
+	if (UMaterialInstanceDynamic* DynMat = Cast<UMaterialInstanceDynamic>(BodyMesh->GetMaterial(0)))
+	{
+		DynMat->SetVectorParameterValue(TEXT("Color"), FLinearColor::White);
+		DynMat->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor::White);
+	}
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(StrikeFeedbackTimerHandle);
+		World->GetTimerManager().SetTimer(StrikeFeedbackTimerHandle, this, &ASDSEnemyCharacter::ResetBodyVisuals, 0.15f, false);
+	}
+}
+
+void ASDSEnemyCharacter::ResetBodyVisuals()
+{
+	if (!BodyMesh)
+	{
+		return;
+	}
+
+	BodyMesh->SetRelativeScale3D(BaseBodyScale);
+	if (UMaterialInstanceDynamic* DynMat = Cast<UMaterialInstanceDynamic>(BodyMesh->GetMaterial(0)))
+	{
+		DynMat->SetVectorParameterValue(TEXT("Color"), BaseBodyColor);
+		DynMat->SetVectorParameterValue(TEXT("BaseColor"), BaseBodyColor);
+	}
+}
+
+void ASDSEnemyCharacter::HandleEnemyHealthChanged(float OldHealth, float NewHealth, float MaxHealth)
+{
+	if (OverheadLabel && !ISDSDamageableInterface::Execute_IsDead(this))
+	{
+		OverheadLabel->SetText(FText::FromString(FString::Printf(
+			TEXT("%s\nHP %.0f / %.0f"),
+			*CachedArchetypeName.ToString(),
+			FMath::Max(0.f, NewHealth),
+			MaxHealth)));
+	}
+}
+
+void ASDSEnemyCharacter::HandleEnemyDied(AActor* Victim, AActor* Killer, FGameplayTag DamageTypeTag)
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(StrikeFeedbackTimerHandle);
+	}
+
+	if (const USDSEnemyArchetypeDataAsset* EnemyArch = Cast<USDSEnemyArchetypeDataAsset>(GetActiveArchetype()))
+	{
+		if (USDSEnemyMeleeAttackBehavior* MeleeBehavior = Cast<USDSEnemyMeleeAttackBehavior>(EnemyArch->AttackBehavior))
+		{
+			MeleeBehavior->CancelWindupForEnemy(this);
+		}
+	}
+
+	if (OverheadLabel)
+	{
+		OverheadLabel->SetText(FText::FromString(TEXT("DEAD")));
+		OverheadLabel->SetTextRenderColor(FColor::Red);
+	}
+
+	if (BodyMesh)
+	{
+		BodyMesh->SetRelativeScale3D(FVector(1.0f, 1.0f, 0.12f));
+		BodyMesh->SetRelativeLocation(FVector(0.f, 0.f, -80.f));
 	}
 }
