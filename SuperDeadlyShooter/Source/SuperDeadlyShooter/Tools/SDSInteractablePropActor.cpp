@@ -138,6 +138,8 @@ void ASDSInteractablePropActor::ConfigureAsGlassCage()
 	InteractableComponent->ActionPromptText = NSLOCTEXT("SDSInteraction", "GlassCageLocked", "Locked");
 	InteractableComponent->ActivatedActionPromptText = NSLOCTEXT("SDSInteraction", "GlassCageOpen", "Open");
 	InteractableComponent->bCanToggleOnOff = false;
+	InteractableComponent->bRequiresExternalActivation = true;
+	InteractableComponent->WrongCombinationText = NSLOCTEXT("SDSInteraction", "GlassCageLockedMessage", "Locked: Activate Power Box to open");
 	InteractableComponent->ActivatedRelativeLocationOffset = FVector(0.0f, 0.0f, 160.0f);
 	InteractableComponent->ActivatedRelativeRotationOffset = FRotator::ZeroRotator;
 	InteractableComponent->InterpSpeed = 6.0f;

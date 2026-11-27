@@ -52,6 +52,12 @@ void USDSInteractableComponent::TickComponent(float DeltaTime, ELevelTick TickTy
 
 bool USDSInteractableComponent::CanInteract_Implementation(AActor* Instigator, FGameplayTag& OutFailReason) const
 {
+	if (bRequiresExternalActivation)
+	{
+		OutFailReason = SDSGameplayTags::Interaction_Fail_Locked;
+		return false;
+	}
+
 	if (RequiredEquippedItemTag.IsValid())
 	{
 		const USDSInventoryComponent* InventoryComp = Instigator ? Instigator->FindComponentByClass<USDSInventoryComponent>() : nullptr;

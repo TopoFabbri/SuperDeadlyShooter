@@ -75,6 +75,9 @@ public:
 	bool bConsumeEquippedItemOnSuccess = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction|Puzzle")
+	bool bRequiresExternalActivation = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction|Puzzle")
 	TArray<TObjectPtr<AActor>> LinkedTargetActorsToActivate;
 
 	UFUNCTION(BlueprintCallable, Category = "Interaction|Puzzle")
