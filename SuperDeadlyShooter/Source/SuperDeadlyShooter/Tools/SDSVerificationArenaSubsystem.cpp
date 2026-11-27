@@ -664,8 +664,9 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 	// =========================================================================
 	// Station 15: Physics Projectile, Weapon Rack & Ricochet Bounce Test
+	// Dedicated left-lane station forward of Station 04 (no overlap with S03/S04)
 	// =========================================================================
-	const FVector S15Origin = GroundOrigin - RightDir * 550.f + ForwardDir * 150.f;
+	const FVector S15Origin = GroundOrigin - RightDir * 550.f + ForwardDir * 1450.f;
 	FActorSpawnParameters S15Params;
 	S15Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
@@ -681,11 +682,11 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 
 	// Weapon Rack (3 pedestals: Grenade Launcher, Shotgun, Assault Rifle)
-	const FVector RackBase = S15Origin + RightDir * 220.f - ForwardDir * 40.f;
-	const FRotator RackRot = (-ForwardDir).Rotation();
+	const FVector RackBase = S15Origin + RightDir * 260.f;
+	const FRotator RackRot = (-RightDir).Rotation();
 
 	if (ASDSWeaponPickupActor* LauncherPickup = InWorld.SpawnActor<ASDSWeaponPickupActor>(
-		RackBase - ForwardDir * 120.f,
+		RackBase - ForwardDir * 140.f,
 		RackRot,
 		S15Params))
 	{
@@ -705,7 +706,7 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 
 	if (ASDSWeaponPickupActor* RiflePickup = InWorld.SpawnActor<ASDSWeaponPickupActor>(
-		RackBase + ForwardDir * 120.f,
+		RackBase + ForwardDir * 140.f,
 		RackRot,
 		S15Params))
 	{
