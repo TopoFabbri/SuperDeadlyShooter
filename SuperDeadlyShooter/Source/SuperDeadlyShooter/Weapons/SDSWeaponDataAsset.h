@@ -64,4 +64,8 @@ public:
 	/** Creates a runtime preset configured as the Purgatory Shotgun (multi-pellet). */
 	UFUNCTION(BlueprintCallable, Category = "Weapon|Presets")
 	static USDSWeaponDataAsset* CreateDefaultShotgunPreset(UObject* Outer);
+
+	/** Creates a runtime preset configured as the Purgatory Sidearm Pistol (Weapon.Slot.SideArm). */
+	UFUNCTION(BlueprintCallable, Category = "Weapon|Presets")
+	static USDSWeaponDataAsset* CreateDefaultSideArmPistolPreset(UObject* Outer);
 };

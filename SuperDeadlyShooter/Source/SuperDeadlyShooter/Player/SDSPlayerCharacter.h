@@ -9,6 +9,7 @@ class UInputAction;
 class UInputMappingContext;
 class USDSCameraComponent;
 class USDSInteractionScannerComponent;
+class USDSPlayerMeleeComponent;
 class USDSWeaponEquipmentComponent;
 class USpringArmComponent;
 
@@ -43,6 +44,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Interaction")
 	USDSInteractionScannerComponent* GetInteractionScannerComponent() const { return InteractionScannerComponent; }
 
+	UFUNCTION(BlueprintPure, Category = "Combat|Melee")
+	USDSPlayerMeleeComponent* GetMeleeComponent() const { return MeleeComponent; }
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -58,6 +62,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction")
 	TObjectPtr<USDSInteractionScannerComponent> InteractionScannerComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Melee")
+	TObjectPtr<USDSPlayerMeleeComponent> MeleeComponent;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputMappingContext> DefaultMappingContext;

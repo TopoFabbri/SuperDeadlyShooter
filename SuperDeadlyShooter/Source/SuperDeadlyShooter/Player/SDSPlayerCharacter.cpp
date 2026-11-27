@@ -1,6 +1,8 @@
 #include "Player/SDSPlayerCharacter.h"
 
 #include "Camera/SDSCameraComponent.h"
+#include "Combat/SDSPlayerMeleeComponent.h"
+#include "Core/SDSGameplayTags.h"
 #include "Interaction/SDSInteractionScannerComponent.h"
 #include "Weapons/SDSWeaponEquipmentComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -68,6 +70,8 @@ ASDSPlayerCharacter::ASDSPlayerCharacter()
 	InteractionScannerComponent = CreateDefaultSubobject<USDSInteractionScannerComponent>(TEXT("InteractionScannerComponent"));
 
 	WeaponEquipmentComponent = CreateDefaultSubobject<USDSWeaponEquipmentComponent>(TEXT("WeaponEquipmentComponent"));
+
+	MeleeComponent = CreateDefaultSubobject<USDSPlayerMeleeComponent>(TEXT("MeleeComponent"));
 }
 
 void ASDSPlayerCharacter::BeginPlay()
@@ -215,8 +219,31 @@ void ASDSPlayerCharacter::HandleInteract(const FInputActionValue& Value)
 		InteractionScannerComponent->TryInteract();
 	}
 }
-void ASDSPlayerCharacter::HandleMelee(const FInputActionValue& Value) {}
-void ASDSPlayerCharacter::HandleSwitchWeapon(const FInputActionValue& Value) {}
+void ASDSPlayerCharacter::HandleMelee(const FInputActionValue& Value)
+{
+	if (MeleeComponent)
+	{
+		MeleeComponent->TryPerformMelee();
+	}
+}
+
+void ASDSPlayerCharacter::HandleSwitchWeapon(const FInputActionValue& Value)
+{
+	if (!WeaponEquipmentComponent)
+	{
+		return;
+	}
+
+	const float AxisValue = Value.Get<float>();
+	if (AxisValue > 0.f)
+	{
+		WeaponEquipmentComponent->SwitchToSlot(SDSGameplayTags::Weapon_Slot_MainArm);
+	}
+	else if (AxisValue < 0.f)
+	{
+		WeaponEquipmentComponent->SwitchToSlot(SDSGameplayTags::Weapon_Slot_SideArm);
+	}
+}
 void ASDSPlayerCharacter::HandleEquipItem(const FInputActionValue& Value) {}
 
 void ASDSPlayerCharacter::HandleToggleCamera(const FInputActionValue& Value)

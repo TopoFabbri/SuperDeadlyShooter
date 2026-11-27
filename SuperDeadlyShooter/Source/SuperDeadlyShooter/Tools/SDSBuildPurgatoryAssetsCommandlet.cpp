@@ -248,6 +248,20 @@ int32 USDSBuildPurgatoryAssetsCommandlet::Main(const FString& Params)
 		SaveAssetPackage(AmmoPickupData, TEXT("/Game/Pickups/DA_Pickup_MainArmAmmo"));
 	}
 
+	USDSPickupDataAsset* SideArmAmmoData = CreateOrReplaceAsset<USDSPickupDataAsset>(TEXT("/Game/Pickups/DA_Pickup_SideArmAmmo"), bCreated);
+	if (SideArmAmmoData)
+	{
+		SideArmAmmoData->PickupName = FText::FromString(TEXT("Side Arm Ammo"));
+		SideArmAmmoData->PickupTypeTag = SDSGameplayTags::Pickup_Type_Ammo_SideArm;
+		SideArmAmmoData->Value = 16.0f;
+		SideArmAmmoData->DropProbability = 0.7f;
+		SideArmAmmoData->ProximityRadius = 140.0f;
+		SideArmAmmoData->DisplayMesh = CubeMesh;
+		SideArmAmmoData->TintColor = FLinearColor(1.0f, 0.85f, 0.15f, 1.0f);
+		SideArmAmmoData->MeshScale = FVector(0.38f, 0.28f, 0.28f);
+		SaveAssetPackage(SideArmAmmoData, TEXT("/Game/Pickups/DA_Pickup_SideArmAmmo"));
+	}
+
 	USDSLootTableDataAsset* DefaultLootTable = CreateOrReplaceAsset<USDSLootTableDataAsset>(TEXT("/Game/Pickups/DA_LootTable_PurgatoryDefault"), bCreated);
 	if (DefaultLootTable)
 	{
@@ -339,6 +353,29 @@ int32 USDSBuildPurgatoryAssetsCommandlet::Main(const FString& Params)
 		MainRifle->bAutoReloadOnEmpty = true;
 		MainRifle->FireBehavior = NewObject<USDSHitscanFireBehavior>(MainRifle);
 		SaveAssetPackage(MainRifle, TEXT("/Game/Weapons/DA_Weapon_MainRifle"));
+	}
+
+	USDSWeaponDataAsset* SideArmPistol = CreateOrReplaceAsset<USDSWeaponDataAsset>(TEXT("/Game/Weapons/DA_Weapon_SideArmPistol"), bCreated);
+	if (SideArmPistol)
+	{
+		SideArmPistol->WeaponName = FText::FromString(TEXT("Purgatory Sidearm Pistol"));
+		SideArmPistol->SlotTag = SDSGameplayTags::Weapon_Slot_SideArm;
+		SideArmPistol->DamageTypeTag = SDSGameplayTags::Damage_Type_Ranged_Trace;
+		SideArmPistol->Damage = 18.0f;
+		SideArmPistol->ClipSize = 8;
+		SideArmPistol->AmmoCapacity = 48;
+		SideArmPistol->FireRate = 4.0f;
+		SideArmPistol->bAutomaticFire = false;
+		SideArmPistol->ReloadDuration = 1.2f;
+		SideArmPistol->bAutoReloadOnEmpty = true;
+		USDSHitscanFireBehavior* PistolFire = NewObject<USDSHitscanFireBehavior>(SideArmPistol);
+		if (PistolFire)
+		{
+			PistolFire->MaxRange = 6000.0f;
+			PistolFire->TracerColor = FColor(255, 215, 60);
+		}
+		SideArmPistol->FireBehavior = PistolFire;
+		SaveAssetPackage(SideArmPistol, TEXT("/Game/Weapons/DA_Weapon_SideArmPistol"));
 	}
 
 	// 6. Core DataAssets (/Game/Data)
@@ -857,6 +894,31 @@ int32 USDSBuildPurgatoryAssetsCommandlet::Main(const FString& Params)
 			{
 				Board->SetFolderPath(F01);
 				Board->SetActorLabel(TEXT("S01_StatusBoard"));
+			}
+
+			// =================================================================
+			// Station 16: Side Arm Pistol & Player Melee (500, -850)
+			// =================================================================
+			const FName F16(TEXT("Station_16_SideArmAndMelee"));
+			const FVector S16Origin(500.f, -850.f, 5.f);
+			SpawnBayPad(S16Origin + FVector(120.f, 0.f, 0.f), FVector(9.f, 8.f, 0.05f), F16, TEXT("S16_BayPad"));
+			if (ASDSVerificationMarker* S16Marker = World->SpawnActor<ASDSVerificationMarker>(S16Origin, FRotator::ZeroRotator, SpawnParams))
+			{
+				S16Marker->SetFolderPath(F16);
+				S16Marker->SetActorLabel(TEXT("S16_Marker"));
+				S16Marker->ConfigureMarker(FLinearColor(1.0f, 0.85f, 0.15f, 1.0f), FText::FromString(TEXT("STATION 16: SIDE ARM & MELEE")), FText::FromString(TEXT("[2/Scroll] Pistol | Yellow Ammo | [V] Melee Dummy")));
+			}
+			if (ASDSPickupActor* S16SideArmAmmo = World->SpawnActor<ASDSPickupActor>(S16Origin + FVector(160.f, -140.f, 0.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				S16SideArmAmmo->SetFolderPath(F16);
+				S16SideArmAmmo->SetActorLabel(TEXT("S16_SideArmAmmoPickup"));
+				S16SideArmAmmo->InitializeFromData(SideArmAmmoData);
+			}
+			if (ASDSTargetDummyActor* S16MeleeDummy = World->SpawnActor<ASDSTargetDummyActor>(S16Origin + FVector(280.f, 140.f, 0.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				S16MeleeDummy->SetFolderPath(F16);
+				S16MeleeDummy->SetActorLabel(TEXT("S16_MeleeDummy"));
+				S16MeleeDummy->ConfigureTarget(100.f, FLinearColor(0.95f, 0.55f, 0.15f, 1.0f), TEXT("MELEE TEST DUMMY"));
 			}
 
 			// =================================================================

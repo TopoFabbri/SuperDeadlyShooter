@@ -23,6 +23,14 @@ void USDSWeaponEquipmentComponent::BeginPlay()
 
 	if (bAutoEquipDefaultOnBeginPlay)
 	{
+		USDSWeaponDataAsset* SideArmToEquip = DefaultSideArmWeapon
+			? DefaultSideArmWeapon.Get()
+			: USDSWeaponDataAsset::CreateDefaultSideArmPistolPreset(this);
+		if (SideArmToEquip)
+		{
+			EquipWeapon(SideArmToEquip, false);
+		}
+
 		USDSWeaponDataAsset* WeaponToEquip = DefaultMainArmWeapon
 			? DefaultMainArmWeapon.Get()
 			: USDSWeaponDataAsset::CreateDefaultMainRiflePreset(this);
@@ -464,4 +472,14 @@ FSDSWeaponSlotState* USDSWeaponEquipmentComponent::GetActiveSlotState()
 const FSDSWeaponSlotState* USDSWeaponEquipmentComponent::GetActiveSlotState() const
 {
 	return ActiveSlotTag.IsValid() ? WeaponSlots.Find(ActiveSlotTag) : nullptr;
+}
+
+bool USDSWeaponEquipmentComponent::GetSlotState(FGameplayTag SlotTag, FSDSWeaponSlotState& OutState) const
+{
+	if (const FSDSWeaponSlotState* Found = WeaponSlots.Find(SlotTag))
+	{
+		OutState = *Found;
+		return Found->WeaponData != nullptr;
+	}
+	return false;
 }

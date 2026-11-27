@@ -275,6 +275,7 @@ void USDSMasterHUDWidget::BindToPlayer(ASDSPlayerCharacter* InPlayer)
 			}
 		}
 		UpdateAmmoDisplay(WeaponComp->GetCurrentClipAmmo(), WeaponComp->GetCurrentReserveAmmo());
+		UpdateWeaponSlotDisplays();
 		HandleReloadStateChanged(WeaponComp->IsReloading(), 0.0f);
 	}
 
@@ -301,14 +302,12 @@ void USDSMasterHUDWidget::HandleAmmoChanged(FGameplayTag SlotTag, int32 CurrentC
 	{
 		UpdateAmmoDisplay(CurrentClip, CurrentReserve);
 	}
+	UpdateWeaponSlotDisplays();
 }
 
 void USDSMasterHUDWidget::HandleActiveWeaponChanged(FGameplayTag NewSlotTag, USDSWeaponDataAsset* NewWeaponData)
 {
-	if (WeaponNameText)
-	{
-		WeaponNameText->SetText(NewWeaponData ? NewWeaponData->WeaponName : FText::FromString(TEXT("UNARMED")));
-	}
+	UpdateWeaponSlotDisplays();
 
 	if (BoundWeaponComp.IsValid())
 	{
@@ -362,6 +361,54 @@ void USDSMasterHUDWidget::UpdateAmmoDisplay(int32 CurrentClip, int32 CurrentRese
 	if (AmmoCountText)
 	{
 		AmmoCountText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), CurrentClip, CurrentReserve)));
+	}
+}
+
+void USDSMasterHUDWidget::UpdateWeaponSlotDisplays()
+{
+	if (!BoundWeaponComp.IsValid())
+	{
+		return;
+	}
+
+	const FGameplayTag ActiveSlot = BoundWeaponComp->GetActiveSlotTag();
+	const bool bIsSideArmActive = (ActiveSlot == SDSGameplayTags::Weapon_Slot_SideArm);
+
+	if (WeaponNameText)
+	{
+		if (const USDSWeaponDataAsset* ActiveWeapon = BoundWeaponComp->GetActiveWeaponData())
+		{
+			const TCHAR* SlotPrefix = bIsSideArmActive ? TEXT("[2]") : TEXT("[1]");
+			WeaponNameText->SetText(FText::FromString(FString::Printf(TEXT("%s %s"), SlotPrefix, *ActiveWeapon->WeaponName.ToString())));
+		}
+		else
+		{
+			WeaponNameText->SetText(FText::FromString(TEXT("UNARMED")));
+		}
+	}
+
+	if (SideArmSlotHookText)
+	{
+		const FGameplayTag SecondarySlot = bIsSideArmActive
+			? SDSGameplayTags::Weapon_Slot_MainArm
+			: SDSGameplayTags::Weapon_Slot_SideArm;
+		FSDSWeaponSlotState SecondaryState;
+		if (BoundWeaponComp->GetSlotState(SecondarySlot, SecondaryState) && SecondaryState.WeaponData)
+		{
+			const TCHAR* SecondaryPrefix = bIsSideArmActive ? TEXT("[1]") : TEXT("[2]");
+			SideArmSlotHookText->SetText(FText::FromString(FString::Printf(
+				TEXT("%s %s: %d / %d"),
+				SecondaryPrefix,
+				*SecondaryState.WeaponData->WeaponName.ToString(),
+				SecondaryState.CurrentClipAmmo,
+				SecondaryState.CurrentReserveAmmo)));
+			SideArmSlotHookText->SetColorAndOpacity(FSlateColor(FLinearColor(0.75f, 0.85f, 0.95f)));
+			SideArmSlotHookText->SetVisibility(ESlateVisibility::HitTestInvisible);
+		}
+		else
+		{
+			SideArmSlotHookText->SetVisibility(ESlateVisibility::Collapsed);
+		}
 	}
 }
 

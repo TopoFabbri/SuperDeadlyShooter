@@ -84,3 +84,31 @@ USDSWeaponDataAsset* USDSWeaponDataAsset::CreateDefaultShotgunPreset(UObject* Ou
 	}
 	return Preset;
 }
+
+USDSWeaponDataAsset* USDSWeaponDataAsset::CreateDefaultSideArmPistolPreset(UObject* Outer)
+{
+	UObject* EffectiveOuter = Outer ? Outer : GetTransientPackage();
+	USDSWeaponDataAsset* Preset = NewObject<USDSWeaponDataAsset>(EffectiveOuter);
+	if (Preset)
+	{
+		Preset->WeaponName = FText::FromString(TEXT("Purgatory Sidearm Pistol"));
+		Preset->Damage = 18.f;
+		Preset->ClipSize = 8;
+		Preset->AmmoCapacity = 48;
+		Preset->FireRate = 4.f;
+		Preset->bAutomaticFire = false;
+		Preset->ReloadDuration = 1.2f;
+		Preset->bAutoReloadOnEmpty = true;
+		Preset->SlotTag = SDSGameplayTags::Weapon_Slot_SideArm;
+		Preset->DamageTypeTag = SDSGameplayTags::Damage_Type_Ranged_Trace;
+
+		USDSHitscanFireBehavior* PistolFire = NewObject<USDSHitscanFireBehavior>(Preset);
+		if (PistolFire)
+		{
+			PistolFire->MaxRange = 6000.f;
+			PistolFire->TracerColor = FColor(255, 215, 60);
+		}
+		Preset->FireBehavior = PistolFire;
+	}
+	return Preset;
+}

@@ -71,6 +71,9 @@ public:
 	TObjectPtr<USDSWeaponDataAsset> DefaultMainArmWeapon;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Defaults")
+	TObjectPtr<USDSWeaponDataAsset> DefaultSideArmWeapon;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Defaults")
 	bool bAutoEquipDefaultOnBeginPlay = true;
 
 	UPROPERTY(BlueprintAssignable, Category = "Weapon|Events")
@@ -126,6 +129,10 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Weapon|State")
 	bool IsReloading() const { return bIsReloading; }
+
+	/** Looks up the equipped state for a specific weapon slot tag. */
+	UFUNCTION(BlueprintPure, Category = "Weapon|State")
+	bool GetSlotState(FGameplayTag SlotTag, FSDSWeaponSlotState& OutState) const;
 
 protected:
 	virtual void BeginPlay() override;

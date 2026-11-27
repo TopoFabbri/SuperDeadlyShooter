@@ -57,6 +57,7 @@ private:
 
 	void UpdateHealthDisplay(float CurrentHealth, float MaxHealth);
 	void UpdateAmmoDisplay(int32 CurrentClip, int32 CurrentReserve);
+	void UpdateWeaponSlotDisplays();
 	void UpdateObjectiveDisplay(bool bHasKey);
 	void UpdateKillCounterDisplay(int32 KillCount);
 
