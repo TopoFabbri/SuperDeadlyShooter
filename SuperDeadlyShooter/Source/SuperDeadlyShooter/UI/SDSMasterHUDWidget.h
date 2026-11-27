@@ -1,0 +1,109 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "GameplayTagContainer.h"
+#include "SDSMasterHUDWidget.generated.h"
+
+class ASDSPlayerCharacter;
+class ASuperDeadlyShooterGameModeBase;
+class UAbilitySystemComponent;
+class UProgressBar;
+class USDSAttributeSet;
+class USDSCrosshairInteractionWidget;
+class USDSWeaponDataAsset;
+class USDSWeaponEquipmentComponent;
+class UTextBlock;
+
+/**
+ * Programmatic Master HUD Widget for SuperDeadlyShooter.
+ * Displays Health (bottom-left), Weapon/Ammo/Reload (bottom-right),
+ * Objective/Key status (top-left), Kill Counter (top-right),
+ * embedded Crosshair/Interaction widget (center), plus collapsed extensibility hooks.
+ */
+UCLASS(Blueprintable)
+class SUPERDEADLYSHOOTER_API USDSMasterHUDWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+public:
+	UFUNCTION(BlueprintCallable, Category = "HUD")
+	void BindToPlayer(ASDSPlayerCharacter* InPlayer);
+
+	UFUNCTION(BlueprintPure, Category = "HUD")
+	USDSCrosshairInteractionWidget* GetCrosshairWidget() const { return CrosshairWidget; }
+
+protected:
+	virtual TSharedRef<SWidget> RebuildWidget() override;
+	virtual void NativeDestruct() override;
+
+private:
+	UFUNCTION()
+	void HandleHealthChanged(float OldValue, float NewValue, float MaxHealth);
+
+	UFUNCTION()
+	void HandleAmmoChanged(FGameplayTag SlotTag, int32 CurrentClip, int32 CurrentReserve, int32 ClipSize);
+
+	UFUNCTION()
+	void HandleActiveWeaponChanged(FGameplayTag NewSlotTag, USDSWeaponDataAsset* NewWeaponData);
+
+	UFUNCTION()
+	void HandleReloadStateChanged(bool bIsReloading, float ReloadDuration);
+
+	UFUNCTION()
+	void HandleKillCountChanged(int32 NewKillCount);
+
+	void HandleKeyTagChanged(const FGameplayTag Tag, int32 NewCount);
+
+	void UpdateHealthDisplay(float CurrentHealth, float MaxHealth);
+	void UpdateAmmoDisplay(int32 CurrentClip, int32 CurrentReserve);
+	void UpdateObjectiveDisplay(bool bHasKey);
+	void UpdateKillCounterDisplay(int32 KillCount);
+
+	UPROPERTY()
+	TObjectPtr<USDSCrosshairInteractionWidget> CrosshairWidget;
+
+	// Bottom-Left: Health
+	UPROPERTY()
+	TObjectPtr<UProgressBar> HealthProgressBar;
+
+	UPROPERTY()
+	TObjectPtr<UTextBlock> HealthValueText;
+
+	// Bottom-Right: Weapon & Ammo
+	UPROPERTY()
+	TObjectPtr<UTextBlock> WeaponNameText;
+
+	UPROPERTY()
+	TObjectPtr<UTextBlock> AmmoCountText;
+
+	UPROPERTY()
+	TObjectPtr<UTextBlock> ReloadStateText;
+
+	// Top-Left: Objective / Key
+	UPROPERTY()
+	TObjectPtr<UTextBlock> ObjectiveStatusText;
+
+	// Top-Right: Kill Counter
+	UPROPERTY()
+	TObjectPtr<UTextBlock> KillCounterText;
+
+	// Collapsed-by-default extensibility hooks
+	UPROPERTY()
+	TObjectPtr<UTextBlock> SideArmSlotHookText;
+
+	UPROPERTY()
+	TObjectPtr<UTextBlock> InventoryItemSlotHookText;
+
+	UPROPERTY()
+	TObjectPtr<UTextBlock> AlertToastHookText;
+
+	UPROPERTY()
+	TObjectPtr<UTextBlock> SurvivalTimerHookText;
+
+	TWeakObjectPtr<USDSAttributeSet> BoundAttributeSet;
+	TWeakObjectPtr<USDSWeaponEquipmentComponent> BoundWeaponComp;
+	TWeakObjectPtr<ASuperDeadlyShooterGameModeBase> BoundGameMode;
+	TWeakObjectPtr<UAbilitySystemComponent> BoundASC;
+	FDelegateHandle KeyTagDelegateHandle;
+};

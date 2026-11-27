@@ -2,13 +2,18 @@
 
 #include "Camera/SDSCameraComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "Kismet/GameplayStatics.h"
 #include "Player/SDSPlayerCharacter.h"
-#include "UI/SDSCrosshairInteractionWidget.h"
+#include "SuperDeadlyShooterGameModeBase.h"
+#include "UI/SDSEndingScreenWidget.h"
+#include "UI/SDSMasterHUDWidget.h"
+#include "Weapons/SDSWeaponEquipmentComponent.h"
 
 ASDSPlayerController::ASDSPlayerController()
 {
 	bShowMouseCursor = false;
-	CrosshairWidgetClass = USDSCrosshairInteractionWidget::StaticClass();
+	MasterHUDWidgetClass = USDSMasterHUDWidget::StaticClass();
+	EndingScreenWidgetClass = USDSEndingScreenWidget::StaticClass();
 }
 
 void ASDSPlayerController::BeginPlay()
@@ -20,6 +25,7 @@ void ASDSPlayerController::BeginPlay()
 	bShowMouseCursor = false;
 
 	RegisterPlayerInputContext();
+	BindGameModeDelegates();
 }
 
 void ASDSPlayerController::OnPossess(APawn* InPawn)
@@ -35,31 +41,110 @@ void ASDSPlayerController::OnPossess(APawn* InPawn)
 		}
 	}
 
-	EnsureCrosshairWidget(InPawn);
+	EnsureMasterHUDWidget(InPawn);
 }
 
-void ASDSPlayerController::EnsureCrosshairWidget(APawn* InPawn)
+void ASDSPlayerController::EnsureMasterHUDWidget(APawn* InPawn)
 {
 	if (!IsLocalController())
 	{
 		return;
 	}
 
-	if (!CrosshairWidget && CrosshairWidgetClass)
+	if (!MasterHUDWidget && MasterHUDWidgetClass)
 	{
-		CrosshairWidget = CreateWidget<USDSCrosshairInteractionWidget>(this, CrosshairWidgetClass);
-		if (CrosshairWidget)
+		MasterHUDWidget = CreateWidget<USDSMasterHUDWidget>(this, MasterHUDWidgetClass);
+		if (MasterHUDWidget)
 		{
-			CrosshairWidget->AddToViewport();
+			MasterHUDWidget->AddToViewport(0);
 		}
 	}
 
-	if (CrosshairWidget)
+	if (MasterHUDWidget)
 	{
-		if (const ASDSPlayerCharacter* SDSChar = Cast<ASDSPlayerCharacter>(InPawn))
+		if (ASDSPlayerCharacter* SDSChar = Cast<ASDSPlayerCharacter>(InPawn))
 		{
-			CrosshairWidget->BindToScanner(SDSChar->GetInteractionScannerComponent());
+			MasterHUDWidget->BindToPlayer(SDSChar);
 		}
+	}
+}
+
+void ASDSPlayerController::BindGameModeDelegates()
+{
+	if (!IsLocalController())
+	{
+		return;
+	}
+
+	if (UWorld* World = GetWorld())
+	{
+		if (ASuperDeadlyShooterGameModeBase* GM = World->GetAuthGameMode<ASuperDeadlyShooterGameModeBase>())
+		{
+			GM->OnEndingEvaluated.RemoveDynamic(this, &ASDSPlayerController::HandleEndingEvaluated);
+			GM->OnEndingEvaluated.AddDynamic(this, &ASDSPlayerController::HandleEndingEvaluated);
+		}
+	}
+}
+
+void ASDSPlayerController::HandleEndingEvaluated(const FSDSEndingTier& EvaluatedEnding, int32 FinalKillCount)
+{
+	if (!IsLocalController())
+	{
+		return;
+	}
+
+	if (MasterHUDWidget)
+	{
+		MasterHUDWidget->SetVisibility(ESlateVisibility::Collapsed);
+	}
+
+	if (ASDSPlayerCharacter* SDSChar = Cast<ASDSPlayerCharacter>(GetPawn()))
+	{
+		if (USDSWeaponEquipmentComponent* WeaponComp = SDSChar->GetWeaponEquipmentComponent())
+		{
+			WeaponComp->StopFire();
+		}
+	}
+
+	SetIgnoreMoveInput(true);
+	SetIgnoreLookInput(true);
+
+	if (!EndingScreenWidget && EndingScreenWidgetClass)
+	{
+		EndingScreenWidget = CreateWidget<USDSEndingScreenWidget>(this, EndingScreenWidgetClass);
+		if (EndingScreenWidget)
+		{
+			EndingScreenWidget->OnRestartRunRequested.AddDynamic(this, &ASDSPlayerController::RestartCurrentRun);
+			EndingScreenWidget->AddToViewport(10);
+		}
+	}
+
+	if (EndingScreenWidget)
+	{
+		EndingScreenWidget->SetEndingData(EvaluatedEnding, FinalKillCount);
+		EndingScreenWidget->SetVisibility(ESlateVisibility::Visible);
+
+		FInputModeUIOnly InputMode;
+		InputMode.SetWidgetToFocus(EndingScreenWidget->TakeWidget());
+		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		SetInputMode(InputMode);
+		bShowMouseCursor = true;
+	}
+}
+
+void ASDSPlayerController::RestartCurrentRun()
+{
+	SetIgnoreMoveInput(false);
+	SetIgnoreLookInput(false);
+
+	FInputModeGameOnly InputMode;
+	SetInputMode(InputMode);
+	bShowMouseCursor = false;
+
+	const FString LevelName = UGameplayStatics::GetCurrentLevelName(this, true);
+	if (!LevelName.IsEmpty())
+	{
+		UGameplayStatics::OpenLevel(this, FName(*LevelName));
 	}
 }
 

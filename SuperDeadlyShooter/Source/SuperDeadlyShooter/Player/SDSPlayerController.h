@@ -1,10 +1,12 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Endings/SDSEndingConfigurationDataAsset.h"
 #include "GameFramework/PlayerController.h"
 #include "SDSPlayerController.generated.h"
 
-class USDSCrosshairInteractionWidget;
+class USDSEndingScreenWidget;
+class USDSMasterHUDWidget;
 
 /**
  * PlayerController for SuperDeadlyShooter.
@@ -19,17 +21,30 @@ class SUPERDEADLYSHOOTER_API ASDSPlayerController : public APlayerController
 public:
 	ASDSPlayerController();
 
+	UFUNCTION(BlueprintCallable, Category = "UI|Ending")
+	void RestartCurrentRun();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void OnPossess(APawn* InPawn) override;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI")
-	TSubclassOf<USDSCrosshairInteractionWidget> CrosshairWidgetClass;
+	TSubclassOf<USDSMasterHUDWidget> MasterHUDWidgetClass;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI")
+	TSubclassOf<USDSEndingScreenWidget> EndingScreenWidgetClass;
 
 private:
 	void RegisterPlayerInputContext();
-	void EnsureCrosshairWidget(APawn* InPawn);
+	void EnsureMasterHUDWidget(APawn* InPawn);
+	void BindGameModeDelegates();
+
+	UFUNCTION()
+	void HandleEndingEvaluated(const FSDSEndingTier& EvaluatedEnding, int32 FinalKillCount);
 
 	UPROPERTY()
-	TObjectPtr<USDSCrosshairInteractionWidget> CrosshairWidget;
+	TObjectPtr<USDSMasterHUDWidget> MasterHUDWidget;
+
+	UPROPERTY()
+	TObjectPtr<USDSEndingScreenWidget> EndingScreenWidget;
 };

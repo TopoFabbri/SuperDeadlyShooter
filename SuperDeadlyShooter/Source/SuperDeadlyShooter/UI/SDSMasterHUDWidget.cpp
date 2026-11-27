@@ -1,0 +1,391 @@
+#include "UI/SDSMasterHUDWidget.h"
+
+#include "AbilitySystemComponent.h"
+#include "AbilitySystem/SDSAttributeSet.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/Border.h"
+#include "Components/CanvasPanel.h"
+#include "Components/CanvasPanelSlot.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
+#include "Components/ProgressBar.h"
+#include "Components/TextBlock.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
+#include "Core/SDSGameplayTags.h"
+#include "Player/SDSPlayerCharacter.h"
+#include "SuperDeadlyShooterGameModeBase.h"
+#include "UI/SDSCrosshairInteractionWidget.h"
+#include "Weapons/SDSWeaponDataAsset.h"
+#include "Weapons/SDSWeaponEquipmentComponent.h"
+
+namespace
+{
+	UTextBlock* CreateHUDText(
+		UWidgetTree* Tree,
+		const FName& Name,
+		int32 FontSize,
+		const FLinearColor& Color = FLinearColor::White,
+		ESlateVisibility InitialVisibility = ESlateVisibility::HitTestInvisible)
+	{
+		UTextBlock* TextBlock = Tree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), Name);
+		TextBlock->SetColorAndOpacity(FSlateColor(Color));
+		TextBlock->SetShadowOffset(FVector2D(1.0f, 1.0f));
+		TextBlock->SetShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.85f));
+		TextBlock->SetVisibility(InitialVisibility);
+
+		FSlateFontInfo FontInfo = TextBlock->GetFont();
+		FontInfo.Size = FontSize;
+		TextBlock->SetFont(FontInfo);
+		return TextBlock;
+	}
+}
+
+TSharedRef<SWidget> USDSMasterHUDWidget::RebuildWidget()
+{
+	SetVisibility(ESlateVisibility::HitTestInvisible);
+
+	if (WidgetTree && !WidgetTree->RootWidget)
+	{
+		UCanvasPanel* RootCanvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("HUDRootCanvas"));
+		RootCanvas->SetVisibility(ESlateVisibility::HitTestInvisible);
+		WidgetTree->RootWidget = RootCanvas;
+
+		// 1. Center: Embedded Crosshair & Interaction Widget
+		CrosshairWidget = WidgetTree->ConstructWidget<USDSCrosshairInteractionWidget>(
+			USDSCrosshairInteractionWidget::StaticClass(),
+			TEXT("EmbeddedCrosshairWidget"));
+		CrosshairWidget->SetVisibility(ESlateVisibility::HitTestInvisible);
+		if (UCanvasPanelSlot* CrosshairSlot = RootCanvas->AddChildToCanvas(CrosshairWidget))
+		{
+			CrosshairSlot->SetAnchors(FAnchors(0.0f, 0.0f, 1.0f, 1.0f));
+			CrosshairSlot->SetOffsets(FMargin(0.0f));
+		}
+
+		// 2. Top-Left: Objective / Key Status
+		ObjectiveStatusText = CreateHUDText(WidgetTree, TEXT("ObjectiveStatusText"), 18, FLinearColor(0.95f, 0.85f, 0.35f));
+		ObjectiveStatusText->SetText(FText::FromString(TEXT("OBJECTIVE: FIND PURGATORY KEY [0/1]")));
+		if (UCanvasPanelSlot* ObjSlot = RootCanvas->AddChildToCanvas(ObjectiveStatusText))
+		{
+			ObjSlot->SetAnchors(FAnchors(0.0f, 0.0f));
+			ObjSlot->SetAlignment(FVector2D(0.0f, 0.0f));
+			ObjSlot->SetPosition(FVector2D(32.0f, 28.0f));
+			ObjSlot->SetAutoSize(true);
+		}
+
+		// 3. Top-Right: Kill Counter
+		KillCounterText = CreateHUDText(WidgetTree, TEXT("KillCounterText"), 20, FLinearColor(1.0f, 0.35f, 0.35f));
+		KillCounterText->SetText(FText::FromString(TEXT("KILLS: 0")));
+		if (UCanvasPanelSlot* KillSlot = RootCanvas->AddChildToCanvas(KillCounterText))
+		{
+			KillSlot->SetAnchors(FAnchors(1.0f, 0.0f));
+			KillSlot->SetAlignment(FVector2D(1.0f, 0.0f));
+			KillSlot->SetPosition(FVector2D(-32.0f, 28.0f));
+			KillSlot->SetAutoSize(true);
+		}
+
+		// 4. Bottom-Left: Health Bar + Numeric Value
+		UVerticalBox* HealthBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("HealthBox"));
+		if (UCanvasPanelSlot* HealthSlot = RootCanvas->AddChildToCanvas(HealthBox))
+		{
+			HealthSlot->SetAnchors(FAnchors(0.0f, 1.0f));
+			HealthSlot->SetAlignment(FVector2D(0.0f, 1.0f));
+			HealthSlot->SetPosition(FVector2D(32.0f, -32.0f));
+			HealthSlot->SetAutoSize(true);
+		}
+
+		HealthValueText = CreateHUDText(WidgetTree, TEXT("HealthValueText"), 20, FLinearColor::White);
+		HealthValueText->SetText(FText::FromString(TEXT("HP 100 / 100")));
+		HealthBox->AddChildToVerticalBox(HealthValueText);
+
+		HealthProgressBar = WidgetTree->ConstructWidget<UProgressBar>(UProgressBar::StaticClass(), TEXT("HealthProgressBar"));
+		HealthProgressBar->SetPercent(1.0f);
+		HealthProgressBar->SetFillColorAndOpacity(FLinearColor(0.18f, 0.85f, 0.32f, 1.0f));
+		if (UVerticalBoxSlot* BarSlot = HealthBox->AddChildToVerticalBox(HealthProgressBar))
+		{
+			BarSlot->SetPadding(FMargin(0.0f, 6.0f, 0.0f, 0.0f));
+		}
+
+		// 5. Bottom-Right: Weapon Name + Clip/Reserve + Reload State
+		UVerticalBox* WeaponBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("WeaponBox"));
+		if (UCanvasPanelSlot* WeaponSlot = RootCanvas->AddChildToCanvas(WeaponBox))
+		{
+			WeaponSlot->SetAnchors(FAnchors(1.0f, 1.0f));
+			WeaponSlot->SetAlignment(FVector2D(1.0f, 1.0f));
+			WeaponSlot->SetPosition(FVector2D(-32.0f, -32.0f));
+			WeaponSlot->SetAutoSize(true);
+		}
+
+		WeaponNameText = CreateHUDText(WidgetTree, TEXT("WeaponNameText"), 16, FLinearColor(0.8f, 0.85f, 0.9f));
+		WeaponNameText->SetText(FText::FromString(TEXT("UNARMED")));
+		WeaponNameText->SetJustification(ETextJustify::Right);
+		WeaponBox->AddChildToVerticalBox(WeaponNameText);
+
+		AmmoCountText = CreateHUDText(WidgetTree, TEXT("AmmoCountText"), 28, FLinearColor::White);
+		AmmoCountText->SetText(FText::FromString(TEXT("0 / 0")));
+		AmmoCountText->SetJustification(ETextJustify::Right);
+		WeaponBox->AddChildToVerticalBox(AmmoCountText);
+
+		ReloadStateText = CreateHUDText(WidgetTree, TEXT("ReloadStateText"), 15, FLinearColor(1.0f, 0.75f, 0.2f), ESlateVisibility::Collapsed);
+		ReloadStateText->SetText(FText::FromString(TEXT("RELOADING...")));
+		ReloadStateText->SetJustification(ETextJustify::Right);
+		WeaponBox->AddChildToVerticalBox(ReloadStateText);
+
+		// 6. Collapsed-by-default extensibility hooks
+		SideArmSlotHookText = CreateHUDText(WidgetTree, TEXT("SideArmSlotHookText"), 14, FLinearColor::White, ESlateVisibility::Collapsed);
+		if (UCanvasPanelSlot* SideArmSlot = RootCanvas->AddChildToCanvas(SideArmSlotHookText))
+		{
+			SideArmSlot->SetAnchors(FAnchors(1.0f, 1.0f));
+			SideArmSlot->SetAlignment(FVector2D(1.0f, 1.0f));
+			SideArmSlot->SetPosition(FVector2D(-32.0f, -120.0f));
+			SideArmSlot->SetAutoSize(true);
+		}
+
+		InventoryItemSlotHookText = CreateHUDText(WidgetTree, TEXT("InventoryItemSlotHookText"), 14, FLinearColor::White, ESlateVisibility::Collapsed);
+		if (UCanvasPanelSlot* InvSlot = RootCanvas->AddChildToCanvas(InventoryItemSlotHookText))
+		{
+			InvSlot->SetAnchors(FAnchors(0.0f, 1.0f));
+			InvSlot->SetAlignment(FVector2D(0.0f, 1.0f));
+			InvSlot->SetPosition(FVector2D(32.0f, -100.0f));
+			InvSlot->SetAutoSize(true);
+		}
+
+		AlertToastHookText = CreateHUDText(WidgetTree, TEXT("AlertToastHookText"), 18, FLinearColor(1.0f, 0.85f, 0.2f), ESlateVisibility::Collapsed);
+		if (UCanvasPanelSlot* ToastSlot = RootCanvas->AddChildToCanvas(AlertToastHookText))
+		{
+			ToastSlot->SetAnchors(FAnchors(0.5f, 0.15f));
+			ToastSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+			ToastSlot->SetPosition(FVector2D::ZeroVector);
+			ToastSlot->SetAutoSize(true);
+		}
+
+		SurvivalTimerHookText = CreateHUDText(WidgetTree, TEXT("SurvivalTimerHookText"), 18, FLinearColor::White, ESlateVisibility::Collapsed);
+		if (UCanvasPanelSlot* TimerSlot = RootCanvas->AddChildToCanvas(SurvivalTimerHookText))
+		{
+			TimerSlot->SetAnchors(FAnchors(0.5f, 0.0f));
+			TimerSlot->SetAlignment(FVector2D(0.5f, 0.0f));
+			TimerSlot->SetPosition(FVector2D(0.0f, 28.0f));
+			TimerSlot->SetAutoSize(true);
+		}
+	}
+
+	return Super::RebuildWidget();
+}
+
+void USDSMasterHUDWidget::NativeDestruct()
+{
+	if (BoundAttributeSet.IsValid())
+	{
+		BoundAttributeSet->OnHealthChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleHealthChanged);
+	}
+
+	if (BoundWeaponComp.IsValid())
+	{
+		BoundWeaponComp->OnAmmoChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleAmmoChanged);
+		BoundWeaponComp->OnActiveWeaponChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleActiveWeaponChanged);
+		BoundWeaponComp->OnReloadStateChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleReloadStateChanged);
+	}
+
+	if (BoundGameMode.IsValid())
+	{
+		BoundGameMode->OnKillCountChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleKillCountChanged);
+	}
+
+	if (BoundASC.IsValid() && KeyTagDelegateHandle.IsValid())
+	{
+		BoundASC->RegisterGameplayTagEvent(SDSGameplayTags::Item_Key_0001, EGameplayTagEventType::NewOrRemoved)
+			.Remove(KeyTagDelegateHandle);
+		KeyTagDelegateHandle.Reset();
+	}
+
+	Super::NativeDestruct();
+}
+
+void USDSMasterHUDWidget::BindToPlayer(ASDSPlayerCharacter* InPlayer)
+{
+	// Unbind previous
+	if (BoundAttributeSet.IsValid())
+	{
+		BoundAttributeSet->OnHealthChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleHealthChanged);
+		BoundAttributeSet.Reset();
+	}
+	if (BoundWeaponComp.IsValid())
+	{
+		BoundWeaponComp->OnAmmoChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleAmmoChanged);
+		BoundWeaponComp->OnActiveWeaponChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleActiveWeaponChanged);
+		BoundWeaponComp->OnReloadStateChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleReloadStateChanged);
+		BoundWeaponComp.Reset();
+	}
+	if (BoundGameMode.IsValid())
+	{
+		BoundGameMode->OnKillCountChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleKillCountChanged);
+		BoundGameMode.Reset();
+	}
+	if (BoundASC.IsValid() && KeyTagDelegateHandle.IsValid())
+	{
+		BoundASC->RegisterGameplayTagEvent(SDSGameplayTags::Item_Key_0001, EGameplayTagEventType::NewOrRemoved)
+			.Remove(KeyTagDelegateHandle);
+		KeyTagDelegateHandle.Reset();
+		BoundASC.Reset();
+	}
+
+	if (!InPlayer)
+	{
+		return;
+	}
+
+	if (CrosshairWidget)
+	{
+		CrosshairWidget->BindToScanner(InPlayer->GetInteractionScannerComponent());
+	}
+
+	// Bind Health & Key tag via ASC / AttributeSet
+	if (UAbilitySystemComponent* ASC = InPlayer->GetAbilitySystemComponent())
+	{
+		BoundASC = ASC;
+
+		if (USDSAttributeSet* AttrSet = const_cast<USDSAttributeSet*>(ASC->GetSet<USDSAttributeSet>()))
+		{
+			BoundAttributeSet = AttrSet;
+			AttrSet->OnHealthChanged.AddDynamic(this, &USDSMasterHUDWidget::HandleHealthChanged);
+			UpdateHealthDisplay(AttrSet->GetHealth(), AttrSet->GetMaxHealth());
+		}
+
+		KeyTagDelegateHandle = ASC->RegisterGameplayTagEvent(
+			SDSGameplayTags::Item_Key_0001,
+			EGameplayTagEventType::NewOrRemoved
+		).AddUObject(this, &USDSMasterHUDWidget::HandleKeyTagChanged);
+
+		UpdateObjectiveDisplay(ASC->HasMatchingGameplayTag(SDSGameplayTags::Item_Key_0001));
+	}
+
+	// Bind Weapon Equipment
+	if (USDSWeaponEquipmentComponent* WeaponComp = InPlayer->GetWeaponEquipmentComponent())
+	{
+		BoundWeaponComp = WeaponComp;
+		WeaponComp->OnAmmoChanged.AddDynamic(this, &USDSMasterHUDWidget::HandleAmmoChanged);
+		WeaponComp->OnActiveWeaponChanged.AddDynamic(this, &USDSMasterHUDWidget::HandleActiveWeaponChanged);
+		WeaponComp->OnReloadStateChanged.AddDynamic(this, &USDSMasterHUDWidget::HandleReloadStateChanged);
+
+		if (USDSWeaponDataAsset* ActiveWeapon = WeaponComp->GetActiveWeaponData())
+		{
+			if (WeaponNameText)
+			{
+				WeaponNameText->SetText(ActiveWeapon->WeaponName);
+			}
+		}
+		UpdateAmmoDisplay(WeaponComp->GetCurrentClipAmmo(), WeaponComp->GetCurrentReserveAmmo());
+		HandleReloadStateChanged(WeaponComp->IsReloading(), 0.0f);
+	}
+
+	// Bind GameMode Kill Counter
+	if (UWorld* World = GetWorld())
+	{
+		if (ASuperDeadlyShooterGameModeBase* GM = World->GetAuthGameMode<ASuperDeadlyShooterGameModeBase>())
+		{
+			BoundGameMode = GM;
+			GM->OnKillCountChanged.AddDynamic(this, &USDSMasterHUDWidget::HandleKillCountChanged);
+			UpdateKillCounterDisplay(GM->GetEnemyKillCount());
+		}
+	}
+}
+
+void USDSMasterHUDWidget::HandleHealthChanged(float OldValue, float NewValue, float MaxHealth)
+{
+	UpdateHealthDisplay(NewValue, MaxHealth);
+}
+
+void USDSMasterHUDWidget::HandleAmmoChanged(FGameplayTag SlotTag, int32 CurrentClip, int32 CurrentReserve, int32 ClipSize)
+{
+	if (BoundWeaponComp.IsValid() && SlotTag == BoundWeaponComp->GetActiveSlotTag())
+	{
+		UpdateAmmoDisplay(CurrentClip, CurrentReserve);
+	}
+}
+
+void USDSMasterHUDWidget::HandleActiveWeaponChanged(FGameplayTag NewSlotTag, USDSWeaponDataAsset* NewWeaponData)
+{
+	if (WeaponNameText)
+	{
+		WeaponNameText->SetText(NewWeaponData ? NewWeaponData->WeaponName : FText::FromString(TEXT("UNARMED")));
+	}
+
+	if (BoundWeaponComp.IsValid())
+	{
+		UpdateAmmoDisplay(BoundWeaponComp->GetCurrentClipAmmo(), BoundWeaponComp->GetCurrentReserveAmmo());
+	}
+}
+
+void USDSMasterHUDWidget::HandleReloadStateChanged(bool bIsReloading, float ReloadDuration)
+{
+	if (ReloadStateText)
+	{
+		ReloadStateText->SetVisibility(bIsReloading ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
+}
+
+void USDSMasterHUDWidget::HandleKillCountChanged(int32 NewKillCount)
+{
+	UpdateKillCounterDisplay(NewKillCount);
+}
+
+void USDSMasterHUDWidget::HandleKeyTagChanged(const FGameplayTag Tag, int32 NewCount)
+{
+	UpdateObjectiveDisplay(NewCount > 0);
+}
+
+void USDSMasterHUDWidget::UpdateHealthDisplay(float CurrentHealth, float MaxHealth)
+{
+	const float SafeMax = FMath::Max(1.0f, MaxHealth);
+	const float Percent = FMath::Clamp(CurrentHealth / SafeMax, 0.0f, 1.0f);
+
+	if (HealthProgressBar)
+	{
+		HealthProgressBar->SetPercent(Percent);
+		const FLinearColor BarColor = Percent > 0.35f
+			? FLinearColor(0.18f, 0.85f, 0.32f, 1.0f)
+			: FLinearColor(0.95f, 0.22f, 0.22f, 1.0f);
+		HealthProgressBar->SetFillColorAndOpacity(BarColor);
+	}
+
+	if (HealthValueText)
+	{
+		HealthValueText->SetText(FText::FromString(FString::Printf(
+			TEXT("HP %d / %d"),
+			FMath::RoundToInt(CurrentHealth),
+			FMath::RoundToInt(SafeMax))));
+	}
+}
+
+void USDSMasterHUDWidget::UpdateAmmoDisplay(int32 CurrentClip, int32 CurrentReserve)
+{
+	if (AmmoCountText)
+	{
+		AmmoCountText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), CurrentClip, CurrentReserve)));
+	}
+}
+
+void USDSMasterHUDWidget::UpdateObjectiveDisplay(bool bHasKey)
+{
+	if (ObjectiveStatusText)
+	{
+		if (bHasKey)
+		{
+			ObjectiveStatusText->SetText(FText::FromString(TEXT("OBJECTIVE: ESCAPE THROUGH DESTINY DOOR [KEY 1/1]")));
+			ObjectiveStatusText->SetColorAndOpacity(FSlateColor(FLinearColor(0.35f, 1.0f, 0.45f)));
+		}
+		else
+		{
+			ObjectiveStatusText->SetText(FText::FromString(TEXT("OBJECTIVE: FIND PURGATORY KEY [0/1]")));
+			ObjectiveStatusText->SetColorAndOpacity(FSlateColor(FLinearColor(0.95f, 0.85f, 0.35f)));
+		}
+	}
+}
+
+void USDSMasterHUDWidget::UpdateKillCounterDisplay(int32 KillCount)
+{
+	if (KillCounterText)
+	{
+		KillCounterText->SetText(FText::FromString(FString::Printf(TEXT("KILLS: %d"), KillCount)));
+	}
+}

@@ -136,7 +136,10 @@ void USDSDamageHandlerComponent::ResetHealth()
 	bIsDead = false;
 	if (USDSAttributeSet* AttrSet = ResolveAttributeSet())
 	{
-		AttrSet->SetHealth(AttrSet->GetMaxHealth());
+		const float OldHealth = AttrSet->GetHealth();
+		const float ClampedMax = FMath::Max(1.0f, AttrSet->GetMaxHealth());
+		AttrSet->SetHealth(ClampedMax);
+		AttrSet->OnHealthChanged.Broadcast(OldHealth, ClampedMax, ClampedMax);
 	}
 	else
 	{
