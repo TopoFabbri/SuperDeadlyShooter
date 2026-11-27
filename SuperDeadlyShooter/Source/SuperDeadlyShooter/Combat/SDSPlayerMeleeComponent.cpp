@@ -33,19 +33,22 @@ bool USDSPlayerMeleeComponent::TryPerformMelee()
 	}
 	LastMeleeTimeSeconds = CurrentTime;
 
-	FVector ViewLocation = OwnerActor->GetActorLocation() + FVector(0.f, 0.f, 64.f);
+	FVector PlayerOrigin = OwnerActor->GetActorLocation() + FVector(0.f, 0.f, 64.f);
 	FRotator ViewRotation = OwnerActor->GetActorRotation();
+	OwnerActor->GetActorEyesViewPoint(PlayerOrigin, ViewRotation);
+
 	if (const APawn* OwnerPawn = Cast<APawn>(OwnerActor))
 	{
 		if (const AController* Controller = OwnerPawn->GetController())
 		{
-			Controller->GetPlayerViewPoint(ViewLocation, ViewRotation);
+			FVector UnusedCameraLocation;
+			Controller->GetPlayerViewPoint(UnusedCameraLocation, ViewRotation);
 		}
 	}
 
 	const FVector ForwardDir = ViewRotation.Vector();
-	const FVector TraceStart = ViewLocation + ForwardDir * 25.f;
-	const FVector TraceEnd = ViewLocation + ForwardDir * MeleeRange;
+	const FVector TraceStart = PlayerOrigin + ForwardDir * 25.f;
+	const FVector TraceEnd = PlayerOrigin + ForwardDir * MeleeRange;
 
 	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(SDSPlayerMeleeSweep), false, OwnerActor);
 	QueryParams.AddIgnoredActor(OwnerActor);
