@@ -43,6 +43,25 @@ TSharedRef<SWidget> USDSCrosshairInteractionWidget::RebuildWidget()
 			PromptSlot->SetPosition(FVector2D(16.0f, -18.0f));
 			PromptSlot->SetAutoSize(true);
 		}
+
+		// Temporary interaction feedback text below crosshair
+		InteractionFeedbackText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("InteractionFeedbackText"));
+		InteractionFeedbackText->SetColorAndOpacity(FSlateColor(FLinearColor(1.0f, 0.35f, 0.35f)));
+		InteractionFeedbackText->SetShadowOffset(FVector2D(1.0f, 1.0f));
+		InteractionFeedbackText->SetShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.85f));
+		InteractionFeedbackText->SetVisibility(ESlateVisibility::Collapsed);
+
+		FSlateFontInfo FeedbackFontInfo = InteractionFeedbackText->GetFont();
+		FeedbackFontInfo.Size = 15;
+		InteractionFeedbackText->SetFont(FeedbackFontInfo);
+
+		if (UCanvasPanelSlot* FeedbackSlot = RootCanvas->AddChildToCanvas(InteractionFeedbackText))
+		{
+			FeedbackSlot->SetAnchors(FAnchors(0.5f, 0.5f));
+			FeedbackSlot->SetAlignment(FVector2D(0.5f, 0.0f));
+			FeedbackSlot->SetPosition(FVector2D(0.0f, 28.0f));
+			FeedbackSlot->SetAutoSize(true);
+		}
 	}
 
 	return Super::RebuildWidget();
@@ -50,9 +69,15 @@ TSharedRef<SWidget> USDSCrosshairInteractionWidget::RebuildWidget()
 
 void USDSCrosshairInteractionWidget::NativeDestruct()
 {
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(FeedbackClearTimerHandle);
+	}
+
 	if (BoundScanner.IsValid())
 	{
 		BoundScanner->OnFocusedInteractableChanged.RemoveDynamic(this, &USDSCrosshairInteractionWidget::HandleFocusedInteractableChanged);
+		BoundScanner->OnInteractionFeedback.RemoveDynamic(this, &USDSCrosshairInteractionWidget::HandleInteractionFeedback);
 		BoundScanner.Reset();
 	}
 
@@ -64,6 +89,7 @@ void USDSCrosshairInteractionWidget::BindToScanner(USDSInteractionScannerCompone
 	if (BoundScanner.IsValid())
 	{
 		BoundScanner->OnFocusedInteractableChanged.RemoveDynamic(this, &USDSCrosshairInteractionWidget::HandleFocusedInteractableChanged);
+		BoundScanner->OnInteractionFeedback.RemoveDynamic(this, &USDSCrosshairInteractionWidget::HandleInteractionFeedback);
 	}
 
 	BoundScanner = InScanner;
@@ -71,6 +97,7 @@ void USDSCrosshairInteractionWidget::BindToScanner(USDSInteractionScannerCompone
 	if (BoundScanner.IsValid())
 	{
 		BoundScanner->OnFocusedInteractableChanged.AddUniqueDynamic(this, &USDSCrosshairInteractionWidget::HandleFocusedInteractableChanged);
+		BoundScanner->OnInteractionFeedback.AddUniqueDynamic(this, &USDSCrosshairInteractionWidget::HandleInteractionFeedback);
 	}
 
 	UpdateInteractionPrompt(false, FText::GetEmpty(), FText::GetEmpty());
@@ -102,4 +129,38 @@ void USDSCrosshairInteractionWidget::UpdateInteractionPrompt(bool bHasTarget, co
 void USDSCrosshairInteractionWidget::HandleFocusedInteractableChanged(bool bHasTarget, const FText& DisplayName, const FText& ActionPrompt)
 {
 	UpdateInteractionPrompt(bHasTarget, DisplayName, ActionPrompt);
+}
+
+void USDSCrosshairInteractionWidget::HandleInteractionFeedback(const FText& FeedbackText)
+{
+	if (!InteractionFeedbackText)
+	{
+		return;
+	}
+
+	InteractionFeedbackText->SetText(FeedbackText);
+	InteractionFeedbackText->SetVisibility(FeedbackText.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(FeedbackClearTimerHandle);
+		if (!FeedbackText.IsEmpty())
+		{
+			World->GetTimerManager().SetTimer(
+				FeedbackClearTimerHandle,
+				this,
+				&USDSCrosshairInteractionWidget::ClearInteractionFeedback,
+				2.5f,
+				false);
+		}
+	}
+}
+
+void USDSCrosshairInteractionWidget::ClearInteractionFeedback()
+{
+	if (InteractionFeedbackText)
+	{
+		InteractionFeedbackText->SetText(FText::GetEmpty());
+		InteractionFeedbackText->SetVisibility(ESlateVisibility::Collapsed);
+	}
 }

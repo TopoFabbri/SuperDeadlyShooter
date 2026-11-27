@@ -1,5 +1,8 @@
 #include "Tools/SDSVerificationArenaSubsystem.h"
 
+#include "Quest/SDSDestinyDoor.h"
+#include "Quest/SDSKeyPickupActor.h"
+
 #include "AI/SDSEnemyAIComponent.h"
 #include "AI/SDSEnemyArchetypeDataAsset.h"
 #include "AI/SDSEnemyCharacter.h"
@@ -557,6 +560,32 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		S09Origin + RightDir * 240.f + FVector(0.f, 0.f, 120.f),
 		(-RightDir).Rotation(),
 		S09Params);
+
+	// Station 10: Destiny Door & Key_asset_0001
+	const FVector S10Origin = S09Origin + ForwardDir * 700.f;
+	FActorSpawnParameters S10Params;
+	S10Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	if (ASDSVerificationMarker* S10Marker = InWorld.SpawnActor<ASDSVerificationMarker>(
+		S10Origin + FVector(0.f, 0.f, 10.f),
+		(-ForwardDir).Rotation(),
+		S10Params))
+	{
+		S10Marker->ConfigureMarker(
+			FLinearColor(1.0f, 0.8f, 0.15f, 1.0f),
+			FText::FromString(TEXT("STATION 10: THE DESTINY DOOR")),
+			FText::FromString(TEXT("Try Door (Locked) -> Pick up Key_asset_0001 -> Open Door (Green)")));
+	}
+
+	InWorld.SpawnActor<ASDSDestinyDoor>(
+		S10Origin + ForwardDir * 220.f,
+		ForwardDir.Rotation(),
+		S10Params);
+
+	InWorld.SpawnActor<ASDSKeyPickupActor>(
+		S10Origin - RightDir * 220.f,
+		ForwardDir.Rotation(),
+		S10Params);
 }
 
 FTransform USDSVerificationArenaSubsystem::ResolveSpawnTransform(UWorld& InWorld) const

@@ -112,3 +112,8 @@ void USDSInteractableComponent::CaptureInitialTransform()
 		bHasCapturedInitialTransform = true;
 	}
 }
+
+FText USDSInteractableComponent::GetInteractionFailMessage_Implementation(AActor* Instigator, FGameplayTag FailReason) const
+{
+	return WrongCombinationText;
+}

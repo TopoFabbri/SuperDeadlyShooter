@@ -73,9 +73,10 @@ bool USDSInteractionScannerComponent::TryInteract()
 	FGameplayTag FailReason;
 	if (!ISDSInteractableInterface::Execute_CanInteract(Target, GetOwner(), FailReason))
 	{
-		if (const USDSInteractableComponent* Comp = Cast<USDSInteractableComponent>(Target))
+		const FText FailMsg = ISDSInteractableInterface::Execute_GetInteractionFailMessage(Target, GetOwner(), FailReason);
+		if (!FailMsg.IsEmpty())
 		{
-			OnInteractionFeedback.Broadcast(Comp->WrongCombinationText);
+			OnInteractionFeedback.Broadcast(FailMsg);
 		}
 		return false;
 	}

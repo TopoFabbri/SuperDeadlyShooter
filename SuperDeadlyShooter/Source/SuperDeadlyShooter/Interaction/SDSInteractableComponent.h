@@ -28,6 +28,7 @@ public:
 	virtual void Interact_Implementation(AActor* Instigator) override;
 	virtual FText GetInteractableDisplayName_Implementation() const override;
 	virtual FText GetActionPromptText_Implementation() const override;
+	virtual FText GetInteractionFailMessage_Implementation(AActor* Instigator, FGameplayTag FailReason) const override;
 	// ~End ISDSInteractableInterface
 
 	UFUNCTION(BlueprintCallable, Category = "Interaction")

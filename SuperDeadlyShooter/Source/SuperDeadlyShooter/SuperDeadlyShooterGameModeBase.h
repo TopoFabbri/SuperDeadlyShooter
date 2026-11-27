@@ -14,6 +14,11 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(
 	FGameplayTag, DamageTypeTag
 );
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
+	FSDSGameModePlayerEscapedSignature,
+	AActor*, EscapingPlayer
+);
+
 /**
  * 
  */
@@ -29,6 +34,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Combat|Death")
 	void NotifyActorDied(AActor* Victim, AActor* Killer, FGameplayTag DamageTypeTag);
 
+	/** Called by ASDSDestinyDoor when the player escapes Purgatory. */
+	UFUNCTION(BlueprintCallable, Category = "Quest|Escape")
+	void NotifyPlayerEscapedPurgatory(AActor* EscapingPlayer);
+
 	UPROPERTY(BlueprintAssignable, Category = "Combat|Death")
 	FSDSGameModeCharacterDiedSignature OnCharacterDied;
+
+	UPROPERTY(BlueprintAssignable, Category = "Quest|Escape")
+	FSDSGameModePlayerEscapedSignature OnPlayerEscapedPurgatory;
 };

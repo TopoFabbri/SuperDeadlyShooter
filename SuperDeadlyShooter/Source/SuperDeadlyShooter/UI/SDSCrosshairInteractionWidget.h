@@ -32,11 +32,21 @@ private:
 	UFUNCTION()
 	void HandleFocusedInteractableChanged(bool bHasTarget, const FText& DisplayName, const FText& ActionPrompt);
 
+	UFUNCTION()
+	void HandleInteractionFeedback(const FText& FeedbackText);
+
+	void ClearInteractionFeedback();
+
 	UPROPERTY()
 	TObjectPtr<UBorder> CrosshairReticle;
 
 	UPROPERTY()
 	TObjectPtr<UTextBlock> InteractionPromptText;
+
+	UPROPERTY()
+	TObjectPtr<UTextBlock> InteractionFeedbackText;
+
+	FTimerHandle FeedbackClearTimerHandle;
 
 	TWeakObjectPtr<USDSInteractionScannerComponent> BoundScanner;
 };

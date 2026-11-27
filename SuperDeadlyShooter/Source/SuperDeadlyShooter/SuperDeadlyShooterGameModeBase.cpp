@@ -13,3 +13,8 @@ void ASuperDeadlyShooterGameModeBase::NotifyActorDied(AActor* Victim, AActor* Ki
 {
 	OnCharacterDied.Broadcast(Victim, Killer, DamageTypeTag);
 }
+
+void ASuperDeadlyShooterGameModeBase::NotifyPlayerEscapedPurgatory(AActor* EscapingPlayer)
+{
+	OnPlayerEscapedPurgatory.Broadcast(EscapingPlayer);
+}
