@@ -203,22 +203,44 @@ void USDSWeaponEquipmentComponent::TryFireOnce()
 	APawn* OwnerPawn = Cast<APawn>(OwnerActor);
 	AController* OwnerController = OwnerPawn ? OwnerPawn->GetController() : nullptr;
 
-	FVector AimOrigin = FVector::ZeroVector;
-	FRotator AimRotation = FRotator::ZeroRotator;
+	FVector ViewLocation = FVector::ZeroVector;
+	FRotator ViewRotation = FRotator::ZeroRotator;
 	if (OwnerController)
 	{
-		OwnerController->GetPlayerViewPoint(AimOrigin, AimRotation);
+		OwnerController->GetPlayerViewPoint(ViewLocation, ViewRotation);
 	}
 	else if (OwnerActor)
 	{
-		OwnerActor->GetActorEyesViewPoint(AimOrigin, AimRotation);
+		OwnerActor->GetActorEyesViewPoint(ViewLocation, ViewRotation);
 	}
 
-	const FVector AimDirection = AimRotation.Vector();
-	const FRotationMatrix AimMatrix(AimRotation);
+	FVector PlayerEyesLocation = ViewLocation;
+	FRotator PlayerEyesRotation = ViewRotation;
+	if (OwnerActor)
+	{
+		OwnerActor->GetActorEyesViewPoint(PlayerEyesLocation, PlayerEyesRotation);
+	}
+
+	const FVector ViewDir = ViewRotation.Vector();
+	const FRotationMatrix AimMatrix(ViewRotation);
 	const FVector RightDir = AimMatrix.GetUnitAxis(EAxis::Y);
 	const FVector UpDir = AimMatrix.GetUnitAxis(EAxis::Z);
-	const FVector MuzzleLocation = AimOrigin + (AimDirection * 40.f) + (RightDir * 14.f) - (UpDir * 10.f);
+	const FVector MuzzleLocation = PlayerEyesLocation + (ViewDir * 40.f) + (RightDir * 14.f) - (UpDir * 10.f);
+
+	const float StartOffset = FMath::Max(0.f, FVector::DotProduct(MuzzleLocation - ViewLocation, ViewDir));
+	const FVector CamTraceStart = ViewLocation + (ViewDir * StartOffset);
+	const FVector CamTraceEnd = CamTraceStart + (ViewDir * 10000.f);
+
+	FCollisionQueryParams AimQueryParams(SCENE_QUERY_STAT(SDSWeaponAimTrace), false);
+	if (OwnerActor)
+	{
+		AimQueryParams.AddIgnoredActor(OwnerActor);
+	}
+
+	FHitResult AimHit;
+	const bool bAimHit = World->LineTraceSingleByChannel(AimHit, CamTraceStart, CamTraceEnd, ECC_Visibility, AimQueryParams);
+	const FVector AimPoint = bAimHit ? AimHit.ImpactPoint : CamTraceEnd;
+	const FVector AimDirection = (AimPoint - MuzzleLocation).GetSafeNormal();
 
 	FSDSWeaponFireContext FireContext;
 	FireContext.World = World;
@@ -226,8 +248,8 @@ void USDSWeaponEquipmentComponent::TryFireOnce()
 	FireContext.InstigatorController = OwnerController;
 	FireContext.WeaponData = WeaponData;
 	FireContext.MuzzleLocation = MuzzleLocation;
-	FireContext.AimOrigin = AimOrigin;
-	FireContext.AimDirection = AimDirection;
+	FireContext.AimOrigin = MuzzleLocation;
+	FireContext.AimDirection = AimDirection.IsNearlyZero() ? ViewDir : AimDirection;
 
 	FSDSWeaponFireResult FireResult;
 	WeaponData->FireBehavior->ExecuteFire(FireContext, FireResult);

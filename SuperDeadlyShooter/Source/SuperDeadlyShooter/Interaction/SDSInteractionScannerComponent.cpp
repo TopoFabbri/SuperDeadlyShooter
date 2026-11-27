@@ -35,11 +35,14 @@ void USDSInteractionScannerComponent::UpdateFocusFromTrace()
 		}
 	}
 
-	const FVector TraceEnd = ViewLocation + ViewRotation.Vector() * InteractionDistance;
+	const FVector ViewDir = ViewRotation.Vector();
+	const float StartOffset = FMath::Max(0.f, FVector::DotProduct(OwnerActor->GetActorLocation() - ViewLocation, ViewDir));
+	const FVector TraceStart = ViewLocation + ViewDir * StartOffset;
+	const FVector TraceEnd = TraceStart + ViewDir * InteractionDistance;
 	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(SDSInteractionTrace), false, OwnerActor);
 
 	FHitResult HitResult;
-	const bool bHit = GetWorld()->LineTraceSingleByChannel(HitResult, ViewLocation, TraceEnd, TraceChannel, QueryParams);
+	const bool bHit = GetWorld()->LineTraceSingleByChannel(HitResult, TraceStart, TraceEnd, TraceChannel, QueryParams);
 
 	UObject* NewTarget = bHit ? ResolveInteractableFromActor(HitResult.GetActor()) : nullptr;
 

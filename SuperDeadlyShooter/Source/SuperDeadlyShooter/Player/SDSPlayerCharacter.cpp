@@ -59,7 +59,7 @@ ASDSPlayerCharacter::ASDSPlayerCharacter()
 	CameraBoom->SetupAttachment(GetCapsuleComponent());
 	CameraBoom->TargetArmLength = 0.f;
 	CameraBoom->bUsePawnControlRotation = true;
-	CameraBoom->bDoCollisionTest = false;
+	CameraBoom->bDoCollisionTest = true;
 
 	FirstPersonCamera = CreateDefaultSubobject<USDSCameraComponent>(TEXT("FirstPersonCamera"));
 	FirstPersonCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
