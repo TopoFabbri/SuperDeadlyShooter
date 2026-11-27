@@ -1,4 +1,6 @@
 #include "UI/SDSMasterHUDWidget.h"
+#include "Inventory/SDSInventoryComponent.h"
+#include "Inventory/SDSInventoryItemDataAsset.h"
 
 #include "AbilitySystemComponent.h"
 #include "AbilitySystem/SDSAttributeSet.h"
@@ -279,6 +281,26 @@ void USDSMasterHUDWidget::BindToPlayer(ASDSPlayerCharacter* InPlayer)
 		HandleReloadStateChanged(WeaponComp->IsReloading(), 0.0f);
 	}
 
+	// Bind Inventory Component
+	if (BoundInventoryComp.IsValid())
+	{
+		BoundInventoryComp->OnCurrentObjectChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleCurrentObjectChanged);
+		BoundInventoryComp.Reset();
+	}
+	if (USDSInventoryComponent* InvComp = InPlayer->GetInventoryComponent())
+	{
+		BoundInventoryComp = InvComp;
+		InvComp->OnCurrentObjectChanged.AddDynamic(this, &USDSMasterHUDWidget::HandleCurrentObjectChanged);
+		UpdateCurrentObjectDisplay(
+			InvComp->GetCurrentEquippedObject(),
+			InvComp->GetCurrentEquippedIndex(),
+			InvComp->GetStoredItems().Num());
+	}
+	else
+	{
+		UpdateCurrentObjectDisplay(nullptr, INDEX_NONE, 0);
+	}
+
 	// Bind GameMode Kill Counter
 	if (UWorld* World = GetWorld())
 	{
@@ -331,6 +353,34 @@ void USDSMasterHUDWidget::HandleKillCountChanged(int32 NewKillCount)
 void USDSMasterHUDWidget::HandleKeyTagChanged(const FGameplayTag Tag, int32 NewCount)
 {
 	UpdateObjectiveDisplay(NewCount > 0);
+}
+
+void USDSMasterHUDWidget::HandleCurrentObjectChanged(USDSInventoryItemDataAsset* NewItem, int32 NewIndex, int32 TotalCount)
+{
+	UpdateCurrentObjectDisplay(NewItem, NewIndex, TotalCount);
+}
+
+void USDSMasterHUDWidget::UpdateCurrentObjectDisplay(USDSInventoryItemDataAsset* NewItem, int32 NewIndex, int32 TotalCount)
+{
+	if (!InventoryItemSlotHookText)
+	{
+		return;
+	}
+
+	InventoryItemSlotHookText->SetVisibility(ESlateVisibility::HitTestInvisible);
+
+	if (NewItem && TotalCount > 0 && NewIndex >= 0)
+	{
+		InventoryItemSlotHookText->SetText(FText::FromString(FString::Printf(
+			TEXT("[Q] OBJECT: %s (%d/%d)"),
+			*NewItem->ItemName.ToString(),
+			NewIndex + 1,
+			TotalCount)));
+	}
+	else
+	{
+		InventoryItemSlotHookText->SetText(FText::FromString(TEXT("[Q] OBJECT: NONE")));
+	}
 }
 
 void USDSMasterHUDWidget::UpdateHealthDisplay(float CurrentHealth, float MaxHealth)

@@ -4,6 +4,7 @@
 #include "Combat/SDSPlayerMeleeComponent.h"
 #include "Core/SDSGameplayTags.h"
 #include "Interaction/SDSInteractionScannerComponent.h"
+#include "Inventory/SDSInventoryComponent.h"
 #include "Weapons/SDSWeaponEquipmentComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "EnhancedInputComponent.h"
@@ -72,6 +73,8 @@ ASDSPlayerCharacter::ASDSPlayerCharacter()
 	WeaponEquipmentComponent = CreateDefaultSubobject<USDSWeaponEquipmentComponent>(TEXT("WeaponEquipmentComponent"));
 
 	MeleeComponent = CreateDefaultSubobject<USDSPlayerMeleeComponent>(TEXT("MeleeComponent"));
+
+	InventoryComponent = CreateDefaultSubobject<USDSInventoryComponent>(TEXT("InventoryComponent"));
 }
 
 void ASDSPlayerCharacter::BeginPlay()
@@ -244,7 +247,13 @@ void ASDSPlayerCharacter::HandleSwitchWeapon(const FInputActionValue& Value)
 		WeaponEquipmentComponent->SwitchToSlot(SDSGameplayTags::Weapon_Slot_SideArm);
 	}
 }
-void ASDSPlayerCharacter::HandleEquipItem(const FInputActionValue& Value) {}
+void ASDSPlayerCharacter::HandleEquipItem(const FInputActionValue& Value)
+{
+	if (InventoryComponent)
+	{
+		InventoryComponent->CycleCurrentObject();
+	}
+}
 
 void ASDSPlayerCharacter::HandleToggleCamera(const FInputActionValue& Value)
 {

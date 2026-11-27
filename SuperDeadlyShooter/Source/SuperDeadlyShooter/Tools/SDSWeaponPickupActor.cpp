@@ -92,7 +92,20 @@ void ASDSWeaponPickupActor::Interact_Implementation(AActor* InteractingActor)
 
 	if (USDSWeaponEquipmentComponent* Equipment = InteractingActor->FindComponentByClass<USDSWeaponEquipmentComponent>())
 	{
-		Equipment->EquipWeapon(WeaponData, true);
+		USDSWeaponDataAsset* NewWeapon = WeaponData;
+		USDSWeaponDataAsset* PreviousWeapon = nullptr;
+
+		if (bSwapWithEquippedWeapon && NewWeapon)
+		{
+			PreviousWeapon = Equipment->GetWeaponInSlot(NewWeapon->SlotTag);
+		}
+
+		Equipment->EquipWeapon(NewWeapon, true);
+
+		if (bSwapWithEquippedWeapon && PreviousWeapon && PreviousWeapon != NewWeapon)
+		{
+			ConfigureWeaponPickup(PreviousWeapon, AccentColor);
+		}
 	}
 }
 

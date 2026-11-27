@@ -11,6 +11,8 @@ class UAbilitySystemComponent;
 class UProgressBar;
 class USDSAttributeSet;
 class USDSCrosshairInteractionWidget;
+class USDSInventoryComponent;
+class USDSInventoryItemDataAsset;
 class USDSWeaponDataAsset;
 class USDSWeaponEquipmentComponent;
 class UTextBlock;
@@ -55,11 +57,15 @@ private:
 
 	void HandleKeyTagChanged(const FGameplayTag Tag, int32 NewCount);
 
+	UFUNCTION()
+	void HandleCurrentObjectChanged(USDSInventoryItemDataAsset* NewItem, int32 NewIndex, int32 TotalCount);
+
 	void UpdateHealthDisplay(float CurrentHealth, float MaxHealth);
 	void UpdateAmmoDisplay(int32 CurrentClip, int32 CurrentReserve);
 	void UpdateWeaponSlotDisplays();
 	void UpdateObjectiveDisplay(bool bHasKey);
 	void UpdateKillCounterDisplay(int32 KillCount);
+	void UpdateCurrentObjectDisplay(USDSInventoryItemDataAsset* NewItem, int32 NewIndex, int32 TotalCount);
 
 	UPROPERTY()
 	TObjectPtr<USDSCrosshairInteractionWidget> CrosshairWidget;
@@ -104,6 +110,7 @@ private:
 
 	TWeakObjectPtr<USDSAttributeSet> BoundAttributeSet;
 	TWeakObjectPtr<USDSWeaponEquipmentComponent> BoundWeaponComp;
+	TWeakObjectPtr<USDSInventoryComponent> BoundInventoryComp;
 	TWeakObjectPtr<ASuperDeadlyShooterGameModeBase> BoundGameMode;
 	TWeakObjectPtr<UAbilitySystemComponent> BoundASC;
 	FDelegateHandle KeyTagDelegateHandle;

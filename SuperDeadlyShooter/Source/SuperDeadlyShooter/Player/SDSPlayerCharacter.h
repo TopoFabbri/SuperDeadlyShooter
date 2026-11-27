@@ -9,6 +9,7 @@ class UInputAction;
 class UInputMappingContext;
 class USDSCameraComponent;
 class USDSInteractionScannerComponent;
+class USDSInventoryComponent;
 class USDSPlayerMeleeComponent;
 class USDSWeaponEquipmentComponent;
 class USpringArmComponent;
@@ -47,6 +48,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Combat|Melee")
 	USDSPlayerMeleeComponent* GetMeleeComponent() const { return MeleeComponent; }
 
+	UFUNCTION(BlueprintPure, Category = "Inventory")
+	USDSInventoryComponent* GetInventoryComponent() const { return InventoryComponent; }
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -65,6 +69,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Melee")
 	TObjectPtr<USDSPlayerMeleeComponent> MeleeComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory")
+	TObjectPtr<USDSInventoryComponent> InventoryComponent;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputMappingContext> DefaultMappingContext;

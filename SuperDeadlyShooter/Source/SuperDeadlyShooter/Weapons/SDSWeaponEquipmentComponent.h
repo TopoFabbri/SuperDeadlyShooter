@@ -134,6 +134,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Weapon|State")
 	bool GetSlotState(FGameplayTag SlotTag, FSDSWeaponSlotState& OutState) const;
 
+	/** Returns the weapon data equipped in the specified slot tag, or nullptr if empty. */
+	UFUNCTION(BlueprintPure, Category = "Weapon|State")
+	USDSWeaponDataAsset* GetWeaponInSlot(FGameplayTag SlotTag) const;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;

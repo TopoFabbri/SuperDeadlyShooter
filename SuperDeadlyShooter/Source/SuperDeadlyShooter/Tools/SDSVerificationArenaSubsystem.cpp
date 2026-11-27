@@ -40,6 +40,8 @@
 #include "Tools/SDSTargetDummyActor.h"
 #include "Tools/SDSStatusBoardActor.h"
 #include "Tools/SDSVerificationMarker.h"
+#include "Inventory/SDSInventoryItemDataAsset.h"
+#include "Inventory/SDSInventoryItemPickupActor.h"
 #include "Tools/SDSWeaponPickupActor.h"
 #include "Weapons/SDSWeaponDataAsset.h"
 
@@ -769,6 +771,29 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		{
 			CornerDummy->ConfigureTarget(100.f, FLinearColor(0.9f, 0.2f, 0.1f, 1.0f), FString::Printf(TEXT("CORNER DUMMY %d"), i + 1));
 		}
+	}
+
+	// Station 17: 2-Weapon Swap & Quest Item Inventory
+	const FVector S17Origin(500.f, -1250.f, 5.f);
+	if (ASDSVerificationMarker* S17Marker = InWorld.SpawnActor<ASDSVerificationMarker>(S17Origin + FVector(0.f, 0.f, 120.f), FRotator::ZeroRotator, S15Params))
+	{
+		S17Marker->ConfigureMarker(FLinearColor(0.25f, 0.9f, 0.65f, 1.0f), FText::FromString(TEXT("STATION 17: 2-WEAPON SWAP & INVENTORY")), FText::FromString(TEXT("[E] Pick Up Items | [Q] Cycle Object | [E] Swap Shotgun")));
+	}
+	auto SpawnS17Item = [&](const FVector& Offset, USDSInventoryItemDataAsset* ItemAsset)
+	{
+		if (ASDSInventoryItemPickupActor* Pickup = InWorld.SpawnActor<ASDSInventoryItemPickupActor>(S17Origin + Offset, FRotator::ZeroRotator, S15Params))
+		{
+			Pickup->ConfigureItemPickup(ItemAsset);
+		}
+	};
+	SpawnS17Item(FVector(140.f, -180.f, 0.f), USDSInventoryItemDataAsset::CreateDefaultRustyCogPreset(&InWorld));
+	SpawnS17Item(FVector(140.f, -60.f, 0.f), USDSInventoryItemDataAsset::CreateDefaultAncientFusePreset(&InWorld));
+	SpawnS17Item(FVector(140.f, 60.f, 0.f), USDSInventoryItemDataAsset::CreateDefaultKey0001Preset(&InWorld));
+
+	if (ASDSWeaponPickupActor* S17SwapPedestal = InWorld.SpawnActor<ASDSWeaponPickupActor>(S17Origin + FVector(140.f, 180.f, 0.f), FRotator(0.f, 180.f, 0.f), S15Params))
+	{
+		S17SwapPedestal->bSwapWithEquippedWeapon = true;
+		S17SwapPedestal->ConfigureWeaponPickup(USDSWeaponDataAsset::CreateDefaultShotgunPreset(&InWorld), FLinearColor(0.95f, 0.35f, 0.2f, 1.0f));
 	}
 }
 

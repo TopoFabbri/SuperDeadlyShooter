@@ -52,4 +52,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Pickup")
 	FLinearColor AccentColor = FLinearColor(0.2f, 0.8f, 1.0f, 1.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Pickup")
+	bool bSwapWithEquippedWeapon = false;
 };

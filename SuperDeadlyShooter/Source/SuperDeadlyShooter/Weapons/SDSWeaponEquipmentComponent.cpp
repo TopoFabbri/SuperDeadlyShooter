@@ -60,9 +60,15 @@ void USDSWeaponEquipmentComponent::EquipWeapon(USDSWeaponDataAsset* WeaponData, 
 		return;
 	}
 
-	const FGameplayTag TargetSlotTag = WeaponData->SlotTag.IsValid()
+	FGameplayTag TargetSlotTag = WeaponData->SlotTag.IsValid()
 		? WeaponData->SlotTag
 		: SDSGameplayTags::Weapon_Slot_MainArm;
+
+	// Enforce 2-slot limit (MainArm and SideArm only).
+	if (TargetSlotTag != SDSGameplayTags::Weapon_Slot_MainArm && TargetSlotTag != SDSGameplayTags::Weapon_Slot_SideArm)
+	{
+		TargetSlotTag = SDSGameplayTags::Weapon_Slot_MainArm;
+	}
 
 	const bool bReplacingActiveSlot = (ActiveSlotTag == TargetSlotTag);
 	if (bReplacingActiveSlot)
@@ -482,4 +488,10 @@ bool USDSWeaponEquipmentComponent::GetSlotState(FGameplayTag SlotTag, FSDSWeapon
 		return Found->WeaponData != nullptr;
 	}
 	return false;
+}
+
+USDSWeaponDataAsset* USDSWeaponEquipmentComponent::GetWeaponInSlot(FGameplayTag SlotTag) const
+{
+	const FSDSWeaponSlotState* Found = WeaponSlots.Find(SlotTag);
+	return Found ? Found->WeaponData.Get() : nullptr;
 }

@@ -32,6 +32,8 @@
 #include "Tools/SDSStatusBoardActor.h"
 #include "Tools/SDSTargetDummyActor.h"
 #include "Tools/SDSVerificationMarker.h"
+#include "Inventory/SDSInventoryItemDataAsset.h"
+#include "Inventory/SDSInventoryItemPickupActor.h"
 #include "Tools/SDSWeaponPickupActor.h"
 #include "Weapons/SDSHitscanFireBehavior.h"
 #include "Weapons/SDSWeaponDataAsset.h"
@@ -771,6 +773,21 @@ int32 USDSBuildPurgatoryAssetsCommandlet::Main(const FString& Params)
 			}
 		}
 
+		auto CreateItemAsset = [&](const FString& Path, USDSInventoryItemDataAsset* Template) -> USDSInventoryItemDataAsset*
+		{
+			USDSInventoryItemDataAsset* ItemDA = CreateOrReplaceAsset<USDSInventoryItemDataAsset>(Path, bCreated);
+			if (ItemDA && Template)
+			{
+				UEngine::CopyPropertiesForUnrelatedObjects(Template, ItemDA);
+				SaveAssetPackage(ItemDA, Path);
+			}
+			return ItemDA;
+		};
+
+		USDSInventoryItemDataAsset* RustyCogDA = CreateItemAsset(TEXT("/Game/Data/Items/DA_Item_RustyCog"), USDSInventoryItemDataAsset::CreateDefaultRustyCogPreset(GetTransientPackage()));
+		USDSInventoryItemDataAsset* AncientFuseDA = CreateItemAsset(TEXT("/Game/Data/Items/DA_Item_AncientFuse"), USDSInventoryItemDataAsset::CreateDefaultAncientFusePreset(GetTransientPackage()));
+		USDSInventoryItemDataAsset* Key0001DA = CreateItemAsset(TEXT("/Game/Data/Items/DA_Item_Key0001"), USDSInventoryItemDataAsset::CreateDefaultKey0001Preset(GetTransientPackage()));
+
 		USDSEnemyArchetypeDataAsset* FastGhoulDA = LoadObject<USDSEnemyArchetypeDataAsset>(nullptr, TEXT("/Game/Characters/Enemies/DA_Enemy_FastGhoul.DA_Enemy_FastGhoul"));
 		USDSEnemyArchetypeDataAsset* SlowBruteDA = LoadObject<USDSEnemyArchetypeDataAsset>(nullptr, TEXT("/Game/Characters/Enemies/DA_Enemy_SlowBrute.DA_Enemy_SlowBrute"));
 		USDSEnemyArchetypeDataAsset* MeleeStalkerDA = LoadObject<USDSEnemyArchetypeDataAsset>(nullptr, TEXT("/Game/Characters/Enemies/DA_Enemy_MeleeStalker.DA_Enemy_MeleeStalker"));
@@ -919,6 +936,39 @@ int32 USDSBuildPurgatoryAssetsCommandlet::Main(const FString& Params)
 				S16MeleeDummy->SetFolderPath(F16);
 				S16MeleeDummy->SetActorLabel(TEXT("S16_MeleeDummy"));
 				S16MeleeDummy->ConfigureTarget(100.f, FLinearColor(0.95f, 0.55f, 0.15f, 1.0f), TEXT("MELEE TEST DUMMY"));
+			}
+
+			// =================================================================
+			// Station 17: 2-Weapon Swap & Quest Item Inventory (500, -1250, 5)
+			// =================================================================
+			const FName F17(TEXT("Station_17_InventoryAndSwap"));
+			const FVector S17Origin(500.f, -1250.f, 5.f);
+			SpawnBayPad(S17Origin + FVector(120.f, 0.f, 0.f), FVector(9.f, 8.f, 0.05f), F17, TEXT("S17_BayPad"));
+			if (ASDSVerificationMarker* S17Marker = World->SpawnActor<ASDSVerificationMarker>(S17Origin + FVector(0.f, 0.f, 120.f), FRotator::ZeroRotator, SpawnParams))
+			{
+				S17Marker->SetFolderPath(F17);
+				S17Marker->SetActorLabel(TEXT("S17_Marker"));
+				S17Marker->ConfigureMarker(FLinearColor(0.25f, 0.9f, 0.65f, 1.0f), FText::FromString(TEXT("STATION 17: 2-WEAPON SWAP & INVENTORY")), FText::FromString(TEXT("[E] Pick Up Items | [Q] Cycle Object | [E] Swap Shotgun")));
+			}
+			auto SpawnS17Item = [&](const FVector& Offset, USDSInventoryItemDataAsset* ItemAsset, const FString& Label)
+			{
+				if (ASDSInventoryItemPickupActor* Pickup = World->SpawnActor<ASDSInventoryItemPickupActor>(S17Origin + Offset, FRotator::ZeroRotator, SpawnParams))
+				{
+					Pickup->SetFolderPath(F17);
+					Pickup->SetActorLabel(Label);
+					Pickup->ConfigureItemPickup(ItemAsset);
+				}
+			};
+			SpawnS17Item(FVector(140.f, -180.f, 0.f), RustyCogDA, TEXT("S17_Item_RustyCog"));
+			SpawnS17Item(FVector(140.f, -60.f, 0.f), AncientFuseDA, TEXT("S17_Item_AncientFuse"));
+			SpawnS17Item(FVector(140.f, 60.f, 0.f), Key0001DA, TEXT("S17_Item_Key0001"));
+
+			if (ASDSWeaponPickupActor* S17SwapPedestal = World->SpawnActor<ASDSWeaponPickupActor>(S17Origin + FVector(140.f, 180.f, 0.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				S17SwapPedestal->SetFolderPath(F17);
+				S17SwapPedestal->SetActorLabel(TEXT("S17_ShotgunSwapPedestal"));
+				S17SwapPedestal->bSwapWithEquippedWeapon = true;
+				S17SwapPedestal->ConfigureWeaponPickup(ShotgunDA, FLinearColor(0.95f, 0.35f, 0.2f, 1.0f));
 			}
 
 			// =================================================================
