@@ -7,6 +7,7 @@
 class USDSCameraProfileDataAsset;
 class USDSCharacterArchetypeDataAsset;
 class USDSEndingConfigurationDataAsset;
+class USDSWaveConfigDataAsset;
 
 /**
  * Global designer-configurable settings for SuperDeadlyShooter.
@@ -27,9 +28,9 @@ public:
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena")
 	bool bAutoBuildVerificationArena = true;
 
-	/** Allow the Verification Arena subsystem to build in any loaded map (useful before L_VerificationArena is saved). */
+	/** Allow the Verification Arena subsystem to build in any loaded map (false isolates it to L_VerificationArena). */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena")
-	bool bBuildInAnyMap = true;
+	bool bBuildInAnyMap = false;
 
 	/** Target map name when bBuildInAnyMap is false. */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena")
@@ -39,9 +40,13 @@ public:
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena", meta = (AllowedClasses = "/Script/Engine.World"))
 	FSoftObjectPath DefaultVerificationMap = FSoftObjectPath(TEXT("/Game/Maps/L_VerificationArena"));
 
+	/** Soft path to the Main Purgatory playable level. */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Maps", meta = (AllowedClasses = "/Script/Engine.World"))
+	FSoftObjectPath DefaultMainMap = FSoftObjectPath(TEXT("/Game/Maps/L_Purgatory_Main"));
+
 	/** Project milestone/version label displayed on the 3D Status Board. */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena")
-	FString ProjectVersionLabel = TEXT("0.12.0-S12");
+	FString ProjectVersionLabel = TEXT("0.13.0-S13");
 
 	/** Default pad color for Station 01 Verification Marker. */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena")
@@ -58,4 +63,8 @@ public:
 	/** Optional Ending Configuration DataAsset override (falls back to runtime Final A/B/C/Z defaults if unset). */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Ending")
 	TSoftObjectPtr<USDSEndingConfigurationDataAsset> DefaultEndingConfig;
+
+	/** Optional Wave Config DataAsset override for ASDSEncounterDirector. */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadWrite, Category = "Encounter")
+	TSoftObjectPtr<USDSWaveConfigDataAsset> DefaultWaveConfig;
 };
