@@ -72,6 +72,10 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Quest|Events")
 	FSDSOnPlayerEscapedPurgatorySignature OnPlayerEscapedPurgatory;
 
+	/** Resets the door back to closed state so it can be re-tested in the same PIE session. */
+	UFUNCTION(BlueprintCallable, Category = "Quest|Door")
+	void ResetDoorState();
+
 private:
 	bool EvaluateConditions(const AActor* InteractingActor, FText* OutFirstFailure = nullptr) const;
 	void UpdateLockVisuals(bool bUnlocked);

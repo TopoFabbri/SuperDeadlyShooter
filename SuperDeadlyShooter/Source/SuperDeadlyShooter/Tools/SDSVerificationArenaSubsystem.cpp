@@ -31,8 +31,10 @@
 #include "Tools/SDSAmmoReadoutActor.h"
 #include "Tools/SDSArchetypePadActor.h"
 #include "Tools/SDSDamageTriggerPadActor.h"
+#include "Tools/SDSEndingReadoutActor.h"
 #include "Tools/SDSEnemyAggroLineActor.h"
 #include "Tools/SDSEnemySpawnerPad.h"
+#include "Tools/SDSKillScoreButtonActor.h"
 #include "Tools/SDSInteractablePropActor.h"
 #include "Tools/SDSStatReadoutWallActor.h"
 #include "Tools/SDSTargetDummyActor.h"
@@ -577,7 +579,7 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			FText::FromString(TEXT("Try Door (Locked) -> Pick up Key_asset_0001 -> Open Door (Green)")));
 	}
 
-	InWorld.SpawnActor<ASDSDestinyDoor>(
+	ASDSDestinyDoor* DestinyDoor = InWorld.SpawnActor<ASDSDestinyDoor>(
 		S10Origin + ForwardDir * 220.f,
 		ForwardDir.Rotation(),
 		S10Params);
@@ -586,6 +588,89 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		S10Origin - RightDir * 220.f,
 		ForwardDir.Rotation(),
 		S10Params);
+
+	// -------------------------------------------------------------------------
+	// Station 11: Kill Counter & Dynamic Ending Evaluator (Endings A, B, C, Z)
+	// -------------------------------------------------------------------------
+	const FVector S11Origin = S10Origin + RightDir * 380.f;
+	FActorSpawnParameters S11Params;
+	S11Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	if (ASDSVerificationMarker* S11Marker = InWorld.SpawnActor<ASDSVerificationMarker>(
+		S11Origin + FVector(0.f, 0.f, 10.f),
+		(-ForwardDir).Rotation(),
+		S11Params))
+	{
+		S11Marker->ConfigureMarker(
+			FLinearColor(0.25f, 0.85f, 1.0f, 1.0f),
+			FText::FromString(TEXT("STATION 11: KILL COUNTER & ENDING EVALUATOR")),
+			FText::FromString(TEXT("Pick up Key -> Press [E] Set Kills -> Open Destiny Door | Or step on Hazard Pad [Final Z]")));
+	}
+
+	if (ASDSKillScoreButtonActor* BtnFinalA = InWorld.SpawnActor<ASDSKillScoreButtonActor>(
+		S11Origin + ForwardDir * 140.f - RightDir * 180.f,
+		(-ForwardDir).Rotation(),
+		S11Params))
+	{
+		BtnFinalA->ConfigureButton(
+			ESDSKillScoreButtonMode::SetKills,
+			5,
+			FText::FromString(TEXT("Set Kills = 5 [Final A]")),
+			FLinearColor(0.15f, 0.85f, 1.0f, 1.0f),
+			DestinyDoor);
+	}
+
+	if (ASDSKillScoreButtonActor* BtnFinalB = InWorld.SpawnActor<ASDSKillScoreButtonActor>(
+		S11Origin + ForwardDir * 140.f - RightDir * 60.f,
+		(-ForwardDir).Rotation(),
+		S11Params))
+	{
+		BtnFinalB->ConfigureButton(
+			ESDSKillScoreButtonMode::SetKills,
+			35,
+			FText::FromString(TEXT("Set Kills = 35 [Final B]")),
+			FLinearColor(1.0f, 0.75f, 0.15f, 1.0f),
+			DestinyDoor);
+	}
+
+	if (ASDSKillScoreButtonActor* BtnFinalC = InWorld.SpawnActor<ASDSKillScoreButtonActor>(
+		S11Origin + ForwardDir * 140.f + RightDir * 60.f,
+		(-ForwardDir).Rotation(),
+		S11Params))
+	{
+		BtnFinalC->ConfigureButton(
+			ESDSKillScoreButtonMode::SetKills,
+			105,
+			FText::FromString(TEXT("Set Kills = 105 [Final C]")),
+			FLinearColor(0.25f, 1.0f, 0.45f, 1.0f),
+			DestinyDoor);
+	}
+
+	if (ASDSKillScoreButtonActor* BtnFinalZ = InWorld.SpawnActor<ASDSKillScoreButtonActor>(
+		S11Origin + ForwardDir * 140.f + RightDir * 180.f,
+		(-ForwardDir).Rotation(),
+		S11Params))
+	{
+		BtnFinalZ->ConfigureButton(
+			ESDSKillScoreButtonMode::TriggerPlayerDeath,
+			0,
+			FText::FromString(TEXT("Trigger Player Death [Final Z]")),
+			FLinearColor(1.0f, 0.15f, 0.15f, 1.0f),
+			nullptr);
+	}
+
+	InWorld.SpawnActor<ASDSEndingReadoutActor>(
+		S11Origin + ForwardDir * 290.f + FVector(0.f, 0.f, 120.f),
+		(-ForwardDir).Rotation(),
+		S11Params);
+
+	if (ASDSDamageTriggerPadActor* HazardPad = InWorld.SpawnActor<ASDSDamageTriggerPadActor>(
+		S11Origin + RightDir * 280.f,
+		FRotator::ZeroRotator,
+		S11Params))
+	{
+		HazardPad->ConfigurePad(9999.0f, TEXT("LETHAL HAZARD PAD [FINAL Z]"), true);
+	}
 }
 
 FTransform USDSVerificationArenaSubsystem::ResolveSpawnTransform(UWorld& InWorld) const

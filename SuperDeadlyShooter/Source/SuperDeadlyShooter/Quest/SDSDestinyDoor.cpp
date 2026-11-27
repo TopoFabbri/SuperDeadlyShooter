@@ -177,6 +177,12 @@ void ASDSDestinyDoor::Interact_Implementation(AActor* InteractingActor)
 	}
 }
 
+void ASDSDestinyDoor::ResetDoorState()
+{
+	bIsOpened = false;
+	UpdateLockVisuals(bIsUnlocked);
+}
+
 FText ASDSDestinyDoor::GetInteractableDisplayName_Implementation() const
 {
 	return NSLOCTEXT("SDSQuest", "DestinyDoorName", "Destiny Door");

@@ -6,6 +6,7 @@
 
 class USDSCameraProfileDataAsset;
 class USDSCharacterArchetypeDataAsset;
+class USDSEndingConfigurationDataAsset;
 
 /**
  * Global designer-configurable settings for SuperDeadlyShooter.
@@ -53,4 +54,8 @@ public:
 	/** Optional Player Archetype DataAsset override (falls back to Bob defaults if unset). */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Character")
 	TSoftObjectPtr<USDSCharacterArchetypeDataAsset> DefaultPlayerArchetype;
+
+	/** Optional Ending Configuration DataAsset override (falls back to runtime Final A/B/C/Z defaults if unset). */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Ending")
+	TSoftObjectPtr<USDSEndingConfigurationDataAsset> DefaultEndingConfig;
 };
