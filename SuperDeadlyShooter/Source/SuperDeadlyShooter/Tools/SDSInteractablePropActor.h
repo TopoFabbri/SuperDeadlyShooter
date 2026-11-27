@@ -7,6 +7,13 @@
 class USDSInteractableComponent;
 class UStaticMeshComponent;
 
+UENUM(BlueprintType)
+enum class ESDSInteractablePropPreset : uint8
+{
+	SupplyDrawer,
+	SecurityLever
+};
+
 /**
  * Procedural interactable prop actor for Station 06 verification (Supply Drawer & Security Lever).
  */
@@ -17,6 +24,8 @@ class SUPERDEADLYSHOOTER_API ASDSInteractablePropActor : public AActor
 
 public:
 	ASDSInteractablePropActor();
+
+	virtual void OnConstruction(const FTransform& Transform) override;
 
 	UFUNCTION(BlueprintCallable, Category = "Interaction|Tools")
 	void ConfigureAsSupplyDrawer();
@@ -36,6 +45,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<USDSInteractableComponent> InteractableComponent;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction|Tools")
+	ESDSInteractablePropPreset PropPreset = ESDSInteractablePropPreset::SupplyDrawer;
 
 private:
 	void ApplyMeshColor(UStaticMeshComponent* MeshComp, const FLinearColor& Color);

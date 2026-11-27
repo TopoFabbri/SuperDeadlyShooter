@@ -51,6 +51,15 @@ ASDSPickupActor::ASDSPickupActor()
 	FloatingLabel->SetText(FText::FromString(TEXT("PICKUP")));
 }
 
+void ASDSPickupActor::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	if (PickupData)
+	{
+		InitializeFromData(PickupData);
+	}
+}
+
 void ASDSPickupActor::BeginPlay()
 {
 	Super::BeginPlay();

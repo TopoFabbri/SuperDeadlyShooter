@@ -20,6 +20,8 @@ class SUPERDEADLYSHOOTER_API ASDSTargetDummyActor : public AActor, public ISDSDa
 public:
 	ASDSTargetDummyActor();
 
+	virtual void OnConstruction(const FTransform& Transform) override;
+
 	// ISDSDamageableInterface
 	virtual void ReceiveDamage_Implementation(float DamageAmount, FGameplayTag DamageTypeTag, AActor* InstigatorActor, const FHitResult& HitResult) override;
 	virtual bool IsDead_Implementation() const override;
@@ -53,4 +55,13 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<USDSDamageHandlerComponent> DamageHandlerComponent;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Verification Arena|Combat")
+	float InitialMaxHealth = 100.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Verification Arena|Combat")
+	FLinearColor BodyColor = FLinearColor(0.85f, 0.15f, 0.15f, 1.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Verification Arena|Combat")
+	FString TargetLabel;
 };

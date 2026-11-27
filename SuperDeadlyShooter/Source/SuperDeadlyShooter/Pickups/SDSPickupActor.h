@@ -29,6 +29,7 @@ class SUPERDEADLYSHOOTER_API ASDSPickupActor : public AActor
 public:
 	ASDSPickupActor();
 
+	virtual void OnConstruction(const FTransform& Transform) override;
 	virtual void Tick(float DeltaSeconds) override;
 
 	/** Configures mesh, tint, proximity radius, and floating label from a DataAsset. */

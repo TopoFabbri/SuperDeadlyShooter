@@ -47,6 +47,9 @@ public:
 
 	/** Applies an archetype's MaxHealth, MoveSpeed, BaseMeleeDamage, BaseRangedDamage, and syncs movement speed. */
 	UFUNCTION(BlueprintCallable, Category = "Archetype")
+	void SetDefaultArchetype(USDSCharacterArchetypeDataAsset* InArchetype) { DefaultArchetype = InArchetype; }
+
+	UFUNCTION(BlueprintCallable, Category = "Archetype")
 	virtual void ApplyArchetype(USDSCharacterArchetypeDataAsset* NewArchetype);
 
 	UPROPERTY(BlueprintAssignable, Category = "Archetype")

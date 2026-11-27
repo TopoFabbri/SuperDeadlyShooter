@@ -24,6 +24,8 @@ public:
 	TArray<TObjectPtr<ASDSEnemyCharacter>> LinkedEnemies;
 
 protected:
+	virtual void BeginPlay() override;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI|Aggro")
 	TObjectPtr<UBoxComponent> TriggerBox;
 

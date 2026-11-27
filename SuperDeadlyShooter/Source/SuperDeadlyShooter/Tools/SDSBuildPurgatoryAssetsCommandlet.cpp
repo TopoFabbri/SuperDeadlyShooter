@@ -1,6 +1,8 @@
 #include "Tools/SDSBuildPurgatoryAssetsCommandlet.h"
 
+#include "AI/SDSEnemyAIComponent.h"
 #include "AI/SDSEnemyArchetypeDataAsset.h"
+#include "AI/SDSEnemyCharacter.h"
 #include "AI/SDSEnemyMeleeAttackBehavior.h"
 #include "Camera/SDSCameraProfileDataAsset.h"
 #include "Character/SDSCharacterArchetypeDataAsset.h"
@@ -9,13 +11,28 @@
 #include "Encounters/SDSEnemySpawnPortal.h"
 #include "Encounters/SDSWaveConfigDataAsset.h"
 #include "Endings/SDSEndingConfigurationDataAsset.h"
+#include "Pickups/SDSLootDropComponent.h"
 #include "Pickups/SDSLootTableDataAsset.h"
 #include "Pickups/SDSPickupActor.h"
 #include "Pickups/SDSPickupDataAsset.h"
 #include "Quest/SDSDestinyDoor.h"
+#include "Quest/SDSKeyPickupActor.h"
 #include "Quest/SDSKeySpawnManager.h"
 #include "Quest/SDSKeySpawnPoint.h"
 #include "SuperDeadlyShooter.h"
+#include "Tools/SDSAmmoReadoutActor.h"
+#include "Tools/SDSArchetypePadActor.h"
+#include "Tools/SDSDamageTriggerPadActor.h"
+#include "Tools/SDSEndingReadoutActor.h"
+#include "Tools/SDSEnemyAggroLineActor.h"
+#include "Tools/SDSEnemySpawnerPad.h"
+#include "Tools/SDSInteractablePropActor.h"
+#include "Tools/SDSKillScoreButtonActor.h"
+#include "Tools/SDSStatReadoutWallActor.h"
+#include "Tools/SDSStatusBoardActor.h"
+#include "Tools/SDSTargetDummyActor.h"
+#include "Tools/SDSVerificationMarker.h"
+#include "Tools/SDSWeaponPickupActor.h"
 #include "Weapons/SDSHitscanFireBehavior.h"
 #include "Weapons/SDSWeaponDataAsset.h"
 
@@ -29,6 +46,7 @@
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/PointLight.h"
@@ -39,6 +57,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerStart.h"
 #include "Materials/MaterialInstanceConstant.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/PackageName.h"
 #include "NavMesh/NavMeshBoundsVolume.h"
@@ -381,6 +400,7 @@ int32 USDSBuildPurgatoryAssetsCommandlet::Main(const FString& Params)
 	}
 
 	// 7. Build /Game/Maps/L_Purgatory_Main
+	if (!Params.Contains(TEXT("VerificationArenaOnly")))
 	{
 		const FString MainMapPath = TEXT("/Game/Maps/L_Purgatory_Main");
 		UPackage* MapPkg = CreatePackage(*MainMapPath);
@@ -652,9 +672,78 @@ int32 USDSBuildPurgatoryAssetsCommandlet::Main(const FString& Params)
 		UE_LOG(LogSuperDeadlyShooter, Log, TEXT("Saved /Game/Maps/L_Purgatory_Main successfully."));
 	}
 
-	// 8. Build clean /Game/Maps/L_VerificationArena
+	// 8. Build dedicated manual /Game/Maps/L_VerificationArena (3-Lane Campus Layout)
 	{
+		// Ensure persistent DataAssets exist for all Verification Arena stations
+		USDSCharacterArchetypeDataAsset* ScoutArchetype = CreateOrReplaceAsset<USDSCharacterArchetypeDataAsset>(TEXT("/Game/Characters/Player/DA_Character_Scout"), bCreated);
+		if (ScoutArchetype)
+		{
+			if (USDSCharacterArchetypeDataAsset* Template = USDSCharacterArchetypeDataAsset::CreateRuntimePreset(
+				GetTransientPackage(), FText::FromString(TEXT("Scout")), 60.f, 950.f, 15.f, 10.f, FLinearColor(0.1f, 0.85f, 0.95f)))
+			{
+				UEngine::CopyPropertiesForUnrelatedObjects(Template, ScoutArchetype);
+			}
+			SaveAssetPackage(ScoutArchetype, TEXT("/Game/Characters/Player/DA_Character_Scout"));
+		}
+
+		USDSCharacterArchetypeDataAsset* HeavyArchetype = CreateOrReplaceAsset<USDSCharacterArchetypeDataAsset>(TEXT("/Game/Characters/Player/DA_Character_Heavy"), bCreated);
+		if (HeavyArchetype)
+		{
+			if (USDSCharacterArchetypeDataAsset* Template = USDSCharacterArchetypeDataAsset::CreateRuntimePreset(
+				GetTransientPackage(), FText::FromString(TEXT("Heavy")), 250.f, 320.f, 40.f, 20.f, FLinearColor(0.95f, 0.45f, 0.1f)))
+			{
+				UEngine::CopyPropertiesForUnrelatedObjects(Template, HeavyArchetype);
+			}
+			SaveAssetPackage(HeavyArchetype, TEXT("/Game/Characters/Player/DA_Character_Heavy"));
+		}
+
+		USDSPickupDataAsset* HealthPackDA = LoadObject<USDSPickupDataAsset>(nullptr, TEXT("/Game/Pickups/DA_Pickup_HealthPack.DA_Pickup_HealthPack"));
+		USDSPickupDataAsset* MainAmmoDA = LoadObject<USDSPickupDataAsset>(nullptr, TEXT("/Game/Pickups/DA_Pickup_MainArmAmmo.DA_Pickup_MainArmAmmo"));
+		USDSLootTableDataAsset* GuaranteedLootDA = CreateOrReplaceAsset<USDSLootTableDataAsset>(TEXT("/Game/Pickups/DA_LootTable_GuaranteedHealth"), bCreated);
+		if (GuaranteedLootDA && HealthPackDA)
+		{
+			GuaranteedLootDA->OverallDropChance = 1.0f;
+			GuaranteedLootDA->Entries.Reset();
+			FSDSLootTableEntry Entry;
+			Entry.PickupData = HealthPackDA;
+			Entry.Weight = 1.0f;
+			GuaranteedLootDA->Entries.Add(Entry);
+			SaveAssetPackage(GuaranteedLootDA, TEXT("/Game/Pickups/DA_LootTable_GuaranteedHealth"));
+		}
+
+		USDSWeaponDataAsset* MainRifleDA = LoadObject<USDSWeaponDataAsset>(nullptr, TEXT("/Game/Weapons/DA_Weapon_MainRifle.DA_Weapon_MainRifle"));
+		USDSWeaponDataAsset* LauncherDA = CreateOrReplaceAsset<USDSWeaponDataAsset>(TEXT("/Game/Weapons/DA_Weapon_GrenadeLauncher"), bCreated);
+		if (LauncherDA)
+		{
+			if (USDSWeaponDataAsset* Template = USDSWeaponDataAsset::CreateDefaultGrenadeLauncherPreset(GetTransientPackage()))
+			{
+				UEngine::CopyPropertiesForUnrelatedObjects(Template, LauncherDA);
+				LauncherDA->FireBehavior = DuplicateObject<USDSWeaponFireBehavior>(Template->FireBehavior, LauncherDA);
+				SaveAssetPackage(LauncherDA, TEXT("/Game/Weapons/DA_Weapon_GrenadeLauncher"));
+			}
+		}
+
+		USDSWeaponDataAsset* ShotgunDA = CreateOrReplaceAsset<USDSWeaponDataAsset>(TEXT("/Game/Weapons/DA_Weapon_Shotgun"), bCreated);
+		if (ShotgunDA)
+		{
+			if (USDSWeaponDataAsset* Template = USDSWeaponDataAsset::CreateDefaultShotgunPreset(GetTransientPackage()))
+			{
+				UEngine::CopyPropertiesForUnrelatedObjects(Template, ShotgunDA);
+				ShotgunDA->FireBehavior = DuplicateObject<USDSWeaponFireBehavior>(Template->FireBehavior, ShotgunDA);
+				SaveAssetPackage(ShotgunDA, TEXT("/Game/Weapons/DA_Weapon_Shotgun"));
+			}
+		}
+
+		USDSEnemyArchetypeDataAsset* FastGhoulDA = LoadObject<USDSEnemyArchetypeDataAsset>(nullptr, TEXT("/Game/Characters/Enemies/DA_Enemy_FastGhoul.DA_Enemy_FastGhoul"));
+		USDSEnemyArchetypeDataAsset* SlowBruteDA = LoadObject<USDSEnemyArchetypeDataAsset>(nullptr, TEXT("/Game/Characters/Enemies/DA_Enemy_SlowBrute.DA_Enemy_SlowBrute"));
+		USDSEnemyArchetypeDataAsset* MeleeStalkerDA = LoadObject<USDSEnemyArchetypeDataAsset>(nullptr, TEXT("/Game/Characters/Enemies/DA_Enemy_MeleeStalker.DA_Enemy_MeleeStalker"));
+
 		const FString ArenaMapPath = TEXT("/Game/Maps/L_VerificationArena");
+		const FString ArenaMapFilename = FPackageName::LongPackageNameToFilename(ArenaMapPath, FPackageName::GetMapPackageExtension());
+		if (IFileManager::Get().FileExists(*ArenaMapFilename))
+		{
+			IFileManager::Get().Delete(*ArenaMapFilename, false, true);
+		}
 		UPackage* MapPkg = CreatePackage(*ArenaMapPath);
 		UWorld* World = UWorld::CreateWorld(EWorldType::Editor, false, FName(TEXT("L_VerificationArena")), MapPkg, false);
 		if (World)
@@ -662,17 +751,15 @@ int32 USDSBuildPurgatoryAssetsCommandlet::Main(const FString& Params)
 			World->SetFlags(RF_Public | RF_Standalone);
 			World->AddToRoot();
 
-			SpawnStaticBlock(World, FVector(0.f, 0.f, -50.f), FRotator::ZeroRotator, FVector(100.f, 100.f, 1.f), CubeMesh, FloorMat, TEXT("Architecture"), TEXT("ArenaFloor"));
-
 			FActorSpawnParameters SpawnParams;
 			SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-			if (APlayerStart* PlayerStart = World->SpawnActor<APlayerStart>(FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams))
-			{
-				PlayerStart->SetActorLabel(TEXT("PlayerStart_Verification"));
-			}
+			// 00_Environment: Spacious 16,000 x 10,000 cm floor + lighting
+			SpawnStaticBlock(World, FVector(4500.f, 0.f, -50.f), FRotator::ZeroRotator, FVector(160.f, 100.f, 1.f), CubeMesh, FloorMat, TEXT("00_Environment"), TEXT("ArenaFloor"));
+
 			if (ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(FVector(0.f, 0.f, 1000.f), FRotator(-45.f, -35.f, 0.f), SpawnParams))
 			{
+				Sun->SetFolderPath(FName(TEXT("00_Environment")));
 				if (UDirectionalLightComponent* DLC = Cast<UDirectionalLightComponent>(Sun->GetLightComponent()))
 				{
 					DLC->SetMobility(EComponentMobility::Movable);
@@ -681,19 +768,441 @@ int32 USDSBuildPurgatoryAssetsCommandlet::Main(const FString& Params)
 			}
 			if (ASkyLight* SkyLight = World->SpawnActor<ASkyLight>(FVector(0.f, 0.f, 800.f), FRotator::ZeroRotator, SpawnParams))
 			{
+				SkyLight->SetFolderPath(FName(TEXT("00_Environment")));
 				if (USkyLightComponent* SLC = SkyLight->GetLightComponent())
 				{
 					SLC->SetMobility(EComponentMobility::Movable);
 					SLC->bRealTimeCapture = true;
 				}
 			}
-			World->SpawnActor<ASkyAtmosphere>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
-			World->SpawnActor<AExponentialHeightFog>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+			if (ASkyAtmosphere* Sky = World->SpawnActor<ASkyAtmosphere>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams))
+			{
+				Sky->SetFolderPath(FName(TEXT("00_Environment")));
+			}
+			if (AExponentialHeightFog* Fog = World->SpawnActor<AExponentialHeightFog>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams))
+			{
+				Fog->SetFolderPath(FName(TEXT("00_Environment")));
+			}
+
+			// NavMesh covering the entire arena
+			if (ANavMeshBoundsVolume* NavVolume = World->SpawnActor<ANavMeshBoundsVolume>(FVector(4500.f, 0.f, 200.f), FRotator::ZeroRotator, SpawnParams))
+			{
+				NavVolume->SetFolderPath(FName(TEXT("00_Environment")));
+				NavVolume->SetActorLabel(TEXT("NavMeshBounds_VerificationArena"));
+				UModel* BrushModel = NewObject<UModel>(NavVolume);
+				BrushModel->Initialize(nullptr, true);
+				BrushModel->Bounds = FBoxSphereBounds(FBox(FVector(-8500.f, -5500.f, -500.f), FVector(8500.f, 5500.f, 1500.f)));
+				NavVolume->Brush = BrushModel;
+				if (UBrushComponent* BrushComp = NavVolume->GetBrushComponent())
+				{
+					BrushComp->Brush = BrushModel;
+					BrushComp->UpdateBounds();
+				}
+			}
+
+			auto SpawnBayPad = [&](const FVector& Center, const FVector& Scale, const FName& Folder, const FString& Name)
+			{
+				SpawnStaticBlock(World, FVector(Center.X, Center.Y, -2.f), FRotator::ZeroRotator, Scale, CubeMesh, CoverMat, Folder, Name);
+			};
+
+			auto SpawnLabelledBlock = [&](const FVector& Loc, const FVector& Scale, UStaticMesh* Mesh, const FLinearColor& Color, const TCHAR* Label, float LabelZOffset, const FName& Folder, const FString& ActorName)
+			{
+				if (!Mesh) return;
+				if (AStaticMeshActor* Actor = World->SpawnActor<AStaticMeshActor>(Loc, FRotator::ZeroRotator, SpawnParams))
+				{
+					Actor->SetFolderPath(Folder);
+					Actor->SetActorLabel(ActorName);
+					Actor->SetMobility(EComponentMobility::Movable);
+					UStaticMeshComponent* SMC = Actor->GetStaticMeshComponent();
+					SMC->SetStaticMesh(Mesh);
+					SMC->SetWorldScale3D(Scale);
+					SMC->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+					if (UMaterialInstanceDynamic* DynMat = SMC->CreateAndSetMaterialInstanceDynamic(0))
+					{
+						DynMat->SetVectorParameterValue(TEXT("Color"), Color);
+						DynMat->SetVectorParameterValue(TEXT("BaseColor"), Color);
+					}
+					if (Label && FCString::Strlen(Label) > 0)
+					{
+						UTextRenderComponent* TextComp = NewObject<UTextRenderComponent>(Actor);
+						TextComp->RegisterComponent();
+						TextComp->AttachToComponent(SMC, FAttachmentTransformRules::KeepRelativeTransform);
+						TextComp->SetRelativeLocation(FVector(0.f, 0.f, LabelZOffset));
+						TextComp->SetRelativeRotation(FRotator(0.f, 180.f, 0.f));
+						TextComp->SetHorizontalAlignment(EHTA_Center);
+						TextComp->SetWorldSize(28.f);
+						TextComp->SetTextRenderColor(FColor::White);
+						TextComp->SetText(FText::FromString(Label));
+					}
+				}
+			};
+
+			// =================================================================
+			// Station 01: Foundation Verification (Center Spawn Plaza: 0, 0)
+			// =================================================================
+			const FName F01(TEXT("Station_01_Foundation"));
+			SpawnBayPad(FVector(200.f, 0.f, 0.f), FVector(9.f, 7.f, 0.05f), F01, TEXT("S01_BayPad"));
+			if (APlayerStart* PlayerStart = World->SpawnActor<APlayerStart>(FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams))
+			{
+				PlayerStart->SetFolderPath(F01);
+				PlayerStart->SetActorLabel(TEXT("PlayerStart_Verification"));
+			}
+			if (ASDSVerificationMarker* S01Marker = World->SpawnActor<ASDSVerificationMarker>(FVector(0.f, 0.f, 5.f), FRotator::ZeroRotator, SpawnParams))
+			{
+				S01Marker->SetFolderPath(F01);
+				S01Marker->SetActorLabel(TEXT("S01_Marker"));
+				S01Marker->ConfigureMarker(FLinearColor::Green, FText::FromString(TEXT("STATION 01: FOUNDATION VERIFICATION")), FText::FromString(TEXT("Look ahead at the 3D Status Board")));
+			}
+			if (ASDSStatusBoardActor* Board = World->SpawnActor<ASDSStatusBoardActor>(FVector(450.f, 0.f, 5.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				Board->SetFolderPath(F01);
+				Board->SetActorLabel(TEXT("S01_StatusBoard"));
+			}
+
+			// =================================================================
+			// Left Wing (Y = -2200): Stations 02, 03, 04, 05, 15
+			// =================================================================
+			// Station 02: Movement & Camera Goal (1200, -2200)
+			const FName F02(TEXT("Station_02_Movement"));
+			const FVector S02Origin(1200.f, -2200.f, 5.f);
+			SpawnBayPad(S02Origin, FVector(10.f, 11.f, 0.05f), F02, TEXT("S02_BayPad"));
+			SpawnLabelledBlock(S02Origin + FVector(-200.f, -350.f, 100.f), FVector(0.8f, 0.8f, 2.0f), CylinderMesh, FLinearColor(0.9f, 0.25f, 0.2f), TEXT("TARGET A (LEFT)"), 65.f, F02, TEXT("S02_TargetA"));
+			SpawnLabelledBlock(S02Origin + FVector(250.f, 0.f, 100.f), FVector(0.8f, 0.8f, 2.0f), CylinderMesh, FLinearColor(0.9f, 0.65f, 0.1f), TEXT("TARGET B (FRONT)"), 65.f, F02, TEXT("S02_TargetB"));
+			SpawnLabelledBlock(S02Origin + FVector(150.f, 350.f, 260.f), FVector(0.9f, 0.9f, 1.2f), CubeMesh, FLinearColor(0.8f, 0.2f, 0.8f), TEXT("TARGET C (ELEVATED)"), 80.f, F02, TEXT("S02_TargetC"));
+			SpawnLabelledBlock(S02Origin + FVector(0.f, 0.f, 35.f), FVector(2.5f, 2.5f, 0.7f), CubeMesh, FLinearColor(0.1f, 0.45f, 1.0f), TEXT(""), 0.f, F02, TEXT("S02_JumpPlatform"));
+			if (ASDSVerificationMarker* S02Marker = World->SpawnActor<ASDSVerificationMarker>(S02Origin + FVector(0.f, 0.f, 75.f), FRotator::ZeroRotator, SpawnParams))
+			{
+				S02Marker->SetFolderPath(F02);
+				S02Marker->SetActorLabel(TEXT("S02_Marker"));
+				S02Marker->ConfigureMarker(FLinearColor(0.1f, 0.45f, 1.0f), FText::FromString(TEXT("STATION 02: MOVEMENT & CAMERA GOAL")), FText::FromString(TEXT("Look at TARGET A/B/C, then jump onto this platform")));
+			}
+
+			// Station 03: Character Archetype Pads (2800, -2200)
+			const FName F03(TEXT("Station_03_Archetypes"));
+			const FVector S03Origin(2800.f, -2200.f, 5.f);
+			SpawnBayPad(S03Origin, FVector(10.f, 10.f, 0.05f), F03, TEXT("S03_BayPad"));
+			auto PlaceArchetypePad = [&](const FVector& Loc, USDSCharacterArchetypeDataAsset* Preset, const TCHAR* Label, const FString& Name)
+			{
+				if (ASDSArchetypePadActor* Pad = World->SpawnActor<ASDSArchetypePadActor>(Loc, FRotator::ZeroRotator, SpawnParams))
+				{
+					Pad->SetFolderPath(F03);
+					Pad->SetActorLabel(Name);
+					Pad->ConfigurePad(Preset, FText::FromString(Label));
+				}
+			};
+			PlaceArchetypePad(S03Origin + FVector(0.f, -260.f, 0.f), ScoutArchetype, TEXT("PAD A: SCOUT\nSpeed 950 | HP 60"), TEXT("S03_Pad_Scout"));
+			PlaceArchetypePad(S03Origin, BobArchetype, TEXT("PAD B: DEFAULT BOB\nSpeed 600 | HP 100"), TEXT("S03_Pad_Bob"));
+			PlaceArchetypePad(S03Origin + FVector(0.f, 260.f, 0.f), HeavyArchetype, TEXT("PAD C: HEAVY\nSpeed 320 | HP 250"), TEXT("S03_Pad_Heavy"));
+			if (ASDSStatReadoutWallActor* S03Wall = World->SpawnActor<ASDSStatReadoutWallActor>(S03Origin + FVector(300.f, 0.f, 0.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				S03Wall->SetFolderPath(F03);
+				S03Wall->SetActorLabel(TEXT("S03_StatReadoutWall"));
+			}
+
+			// Station 04: Damage Receiver & Hit Feedback (4400, -2200)
+			const FName F04(TEXT("Station_04_DamageReceiver"));
+			const FVector S04Origin(4400.f, -2200.f, 5.f);
+			SpawnBayPad(S04Origin, FVector(8.f, 8.f, 0.05f), F04, TEXT("S04_BayPad"));
+			ASDSTargetDummyActor* S04Dummy = World->SpawnActor<ASDSTargetDummyActor>(S04Origin + FVector(0.f, 180.f, 0.f), FRotator(0.f, 180.f, 0.f), SpawnParams);
+			if (S04Dummy)
+			{
+				S04Dummy->SetFolderPath(F04);
+				S04Dummy->SetActorLabel(TEXT("S04_TargetDummy"));
+			}
+			if (ASDSDamageTriggerPadActor* S04Pad = World->SpawnActor<ASDSDamageTriggerPadActor>(S04Origin + FVector(0.f, -180.f, 0.f), FRotator::ZeroRotator, SpawnParams))
+			{
+				S04Pad->SetFolderPath(F04);
+				S04Pad->SetActorLabel(TEXT("S04_DamageTriggerPad"));
+				S04Pad->SetTargetActor(S04Dummy);
+			}
+
+			// Station 05: Hitscan Firing Line (6000, -2200)
+			const FName F05(TEXT("Station_05_FiringLine"));
+			const FVector S05Origin(6000.f, -2200.f, 5.f);
+			SpawnBayPad(S05Origin + FVector(200.f, 0.f, 0.f), FVector(11.f, 9.f, 0.05f), F05, TEXT("S05_BayPad"));
+			if (ASDSVerificationMarker* S05Marker = World->SpawnActor<ASDSVerificationMarker>(S05Origin, FRotator::ZeroRotator, SpawnParams))
+			{
+				S05Marker->SetFolderPath(F05);
+				S05Marker->SetActorLabel(TEXT("S05_Marker"));
+				S05Marker->ConfigureMarker(FLinearColor(1.0f, 0.85f, 0.0f, 1.0f), FText::FromString(TEXT("STATION 05: FIRING LINE")), FText::FromString(TEXT("LMB: Shoot 50HP Targets | R: Reload")));
+			}
+			const float S05Offsets[3] = { -200.f, 0.f, 200.f };
+			for (int32 i = 0; i < 3; ++i)
+			{
+				if (ASDSTargetDummyActor* Target = World->SpawnActor<ASDSTargetDummyActor>(S05Origin + FVector(520.f, S05Offsets[i], 0.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+				{
+					Target->SetFolderPath(F05);
+					Target->SetActorLabel(FString::Printf(TEXT("S05_Target_%d"), i + 1));
+					Target->ConfigureTarget(50.f, FLinearColor(0.85f, 0.12f, 0.12f, 1.0f), FString::Printf(TEXT("TARGET %d"), i + 1));
+				}
+			}
+			if (ASDSAmmoReadoutActor* S05Ammo = World->SpawnActor<ASDSAmmoReadoutActor>(S05Origin + FVector(120.f, 260.f, 140.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				S05Ammo->SetFolderPath(F05);
+				S05Ammo->SetActorLabel(TEXT("S05_AmmoReadout"));
+			}
+
+			// Station 15: Weapon Rack & Projectile Bounce Test (7800, -2200)
+			const FName F15(TEXT("Station_15_WeaponsAndBounce"));
+			const FVector S15Origin(7800.f, -2200.f, 5.f);
+			SpawnBayPad(S15Origin + FVector(250.f, 0.f, 0.f), FVector(12.f, 12.f, 0.05f), F15, TEXT("S15_BayPad"));
+			if (ASDSVerificationMarker* S15Marker = World->SpawnActor<ASDSVerificationMarker>(S15Origin, FRotator::ZeroRotator, SpawnParams))
+			{
+				S15Marker->SetFolderPath(F15);
+				S15Marker->SetActorLabel(TEXT("S15_Marker"));
+				S15Marker->ConfigureMarker(FLinearColor(1.0f, 0.4f, 0.1f, 1.0f), FText::FromString(TEXT("STATION 15: WEAPON RACK & BOUNCE TEST")), FText::FromString(TEXT("Equip Launcher [E] -> Fire at Angled Wall to hit Corner Dummies")));
+			}
+			const FVector RackBase = S15Origin + FVector(0.f, 280.f, 0.f);
+			const FRotator RackRot(0.f, -90.f, 0.f);
+			if (ASDSWeaponPickupActor* LauncherPickup = World->SpawnActor<ASDSWeaponPickupActor>(RackBase + FVector(-150.f, 0.f, 0.f), RackRot, SpawnParams))
+			{
+				LauncherPickup->SetFolderPath(F15);
+				LauncherPickup->SetActorLabel(TEXT("S15_Weapon_GrenadeLauncher"));
+				LauncherPickup->ConfigureWeaponPickup(LauncherDA, FLinearColor(1.0f, 0.35f, 0.05f, 1.0f));
+			}
+			if (ASDSWeaponPickupActor* ShotgunPickup = World->SpawnActor<ASDSWeaponPickupActor>(RackBase, RackRot, SpawnParams))
+			{
+				ShotgunPickup->SetFolderPath(F15);
+				ShotgunPickup->SetActorLabel(TEXT("S15_Weapon_Shotgun"));
+				ShotgunPickup->ConfigureWeaponPickup(ShotgunDA, FLinearColor(1.0f, 0.8f, 0.15f, 1.0f));
+			}
+			if (ASDSWeaponPickupActor* RiflePickup = World->SpawnActor<ASDSWeaponPickupActor>(RackBase + FVector(150.f, 0.f, 0.f), RackRot, SpawnParams))
+			{
+				RiflePickup->SetFolderPath(F15);
+				RiflePickup->SetActorLabel(TEXT("S15_Weapon_MainRifle"));
+				RiflePickup->ConfigureWeaponPickup(MainRifleDA, FLinearColor(0.2f, 0.8f, 1.0f, 1.0f));
+			}
+			SpawnStaticBlock(World, S15Origin + FVector(550.f, 0.f, 150.f), FRotator(0.f, 45.f, 0.f), FVector(0.4f, 4.0f, 3.0f), CubeMesh, ShrineMat, F15, TEXT("S15_DeflectorWall"));
+			SpawnStaticBlock(World, S15Origin + FVector(330.f, -360.f, 150.f), FRotator::ZeroRotator, FVector(0.4f, 3.2f, 3.0f), CubeMesh, WallMat, F15, TEXT("S15_CoverBaffleWall"));
+			const FVector ClusterCenter = S15Origin + FVector(550.f, -420.f, 0.f);
+			const FVector DummyOffsets[3] = { FVector::ZeroVector, FVector(95.f, -60.f, 0.f), FVector(-95.f, -60.f, 0.f) };
+			for (int32 i = 0; i < 3; ++i)
+			{
+				if (ASDSTargetDummyActor* CornerDummy = World->SpawnActor<ASDSTargetDummyActor>(ClusterCenter + DummyOffsets[i], FRotator(0.f, 90.f, 0.f), SpawnParams))
+				{
+					CornerDummy->SetFolderPath(F15);
+					CornerDummy->SetActorLabel(FString::Printf(TEXT("S15_CornerDummy_%d"), i + 1));
+					CornerDummy->ConfigureTarget(100.f, FLinearColor(0.9f, 0.2f, 0.1f, 1.0f), FString::Printf(TEXT("CORNER DUMMY %d"), i + 1));
+				}
+			}
+
+			// =================================================================
+			// Center Spine (Y = 0): Stations 06, 07, 08, 09
+			// =================================================================
+			// Station 06: Manual Interaction (1600, 0)
+			const FName F06(TEXT("Station_06_Interaction"));
+			const FVector S06Origin(1600.f, 0.f, 5.f);
+			SpawnBayPad(S06Origin, FVector(8.f, 8.f, 0.05f), F06, TEXT("S06_BayPad"));
+			if (ASDSVerificationMarker* S06Marker = World->SpawnActor<ASDSVerificationMarker>(S06Origin, FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				S06Marker->SetFolderPath(F06);
+				S06Marker->SetActorLabel(TEXT("S06_Marker"));
+				S06Marker->ConfigureMarker(FLinearColor(0.2f, 0.75f, 0.95f, 1.0f), FText::FromString(TEXT("STATION 06: MANUAL INTERACTION")), FText::FromString(TEXT("Aim at Drawer/Lever & Press [E]")));
+			}
+			if (ASDSInteractablePropActor* Drawer = World->SpawnActor<ASDSInteractablePropActor>(S06Origin + FVector(180.f, -130.f, 0.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				Drawer->SetFolderPath(F06);
+				Drawer->SetActorLabel(TEXT("S06_SupplyDrawer"));
+				Drawer->ConfigureAsSupplyDrawer();
+			}
+			if (ASDSInteractablePropActor* Lever = World->SpawnActor<ASDSInteractablePropActor>(S06Origin + FVector(180.f, 130.f, 0.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				Lever->SetFolderPath(F06);
+				Lever->SetActorLabel(TEXT("S06_SecurityLever"));
+				Lever->ConfigureAsSecurityLever();
+			}
+
+			// Station 07: Pickups & Loot (3200, 0)
+			const FName F07(TEXT("Station_07_PickupsAndLoot"));
+			const FVector S07Origin(3200.f, 0.f, 5.f);
+			SpawnBayPad(S07Origin + FVector(150.f, 0.f, 0.f), FVector(10.f, 10.f, 0.05f), F07, TEXT("S07_BayPad"));
+			if (ASDSVerificationMarker* S07Marker = World->SpawnActor<ASDSVerificationMarker>(S07Origin, FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				S07Marker->SetFolderPath(F07);
+				S07Marker->SetActorLabel(TEXT("S07_Marker"));
+				S07Marker->ConfigureMarker(FLinearColor(0.15f, 0.9f, 0.35f, 1.0f), FText::FromString(TEXT("STATION 07: PICKUPS & LOOT")), FText::FromString(TEXT("Step on -40HP Pad -> Collect Pickups -> Destroy Loot Dummy")));
+			}
+			if (ASDSDamageTriggerPadActor* SelfDamagePad = World->SpawnActor<ASDSDamageTriggerPadActor>(S07Origin + FVector(0.f, -200.f, 0.f), FRotator::ZeroRotator, SpawnParams))
+			{
+				SelfDamagePad->SetFolderPath(F07);
+				SelfDamagePad->SetActorLabel(TEXT("S07_SelfDamagePad"));
+				SelfDamagePad->ConfigurePad(40.0f, TEXT("-40 HP TEST PAD"), true);
+			}
+			if (ASDSPickupActor* HealthPickup = World->SpawnActor<ASDSPickupActor>(S07Origin + FVector(180.f, -90.f, 0.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				HealthPickup->SetFolderPath(F07);
+				HealthPickup->SetActorLabel(TEXT("S07_HealthPickup"));
+				HealthPickup->InitializeFromData(HealthPackDA);
+			}
+			if (ASDSPickupActor* AmmoPickup = World->SpawnActor<ASDSPickupActor>(S07Origin + FVector(180.f, 90.f, 0.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				AmmoPickup->SetFolderPath(F07);
+				AmmoPickup->SetActorLabel(TEXT("S07_AmmoPickup"));
+				AmmoPickup->InitializeFromData(MainAmmoDA);
+			}
+			if (ASDSTargetDummyActor* LootDummy = World->SpawnActor<ASDSTargetDummyActor>(S07Origin + FVector(360.f, 180.f, 0.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				LootDummy->SetFolderPath(F07);
+				LootDummy->SetActorLabel(TEXT("S07_LootDummy"));
+				LootDummy->ConfigureTarget(50.0f, FLinearColor(0.2f, 0.85f, 0.45f, 1.0f), TEXT("LOOT DUMMY (100% DROP)"));
+				USDSLootDropComponent* LootDropper = NewObject<USDSLootDropComponent>(LootDummy, TEXT("LootDropComponent"));
+				LootDropper->SetLootTable(GuaranteedLootDA);
+				LootDummy->AddInstanceComponent(LootDropper);
+			}
+			if (ASDSStatReadoutWallActor* S07Wall = World->SpawnActor<ASDSStatReadoutWallActor>(S07Origin + FVector(150.f, -380.f, 0.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				S07Wall->SetFolderPath(F07);
+				S07Wall->SetActorLabel(TEXT("S07_StatReadoutWall"));
+			}
+			if (ASDSAmmoReadoutActor* S07Ammo = World->SpawnActor<ASDSAmmoReadoutActor>(S07Origin + FVector(120.f, 380.f, 140.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				S07Ammo->SetFolderPath(F07);
+				S07Ammo->SetActorLabel(TEXT("S07_AmmoReadout"));
+			}
+
+			// Station 08: AI Aggro & Chase (4800, 0)
+			const FName F08(TEXT("Station_08_AIAggro"));
+			const FVector S08Origin(4800.f, 0.f, 5.f);
+			SpawnBayPad(S08Origin + FVector(250.f, 0.f, 0.f), FVector(11.f, 9.f, 0.05f), F08, TEXT("S08_BayPad"));
+			if (ASDSVerificationMarker* S08Marker = World->SpawnActor<ASDSVerificationMarker>(S08Origin, FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				S08Marker->SetFolderPath(F08);
+				S08Marker->SetActorLabel(TEXT("S08_Marker"));
+				S08Marker->ConfigureMarker(FLinearColor(1.0f, 0.85f, 0.1f, 1.0f), FText::FromString(TEXT("STATION 08: AI AGGRO ZONE")), FText::FromString(TEXT("Cross yellow Aggro Line -> Verify 550 vs 280 Chase Speed -> Shoot to Kill")));
+			}
+			ASDSEnemyAggroLineActor* AggroLine = World->SpawnActor<ASDSEnemyAggroLineActor>(S08Origin + FVector(140.f, 0.f, 95.f), FRotator::ZeroRotator, SpawnParams);
+			if (AggroLine)
+			{
+				AggroLine->SetFolderPath(F08);
+				AggroLine->SetActorLabel(TEXT("S08_AggroLine"));
+			}
+			if (ASDSEnemyCharacter* FastGhoul = World->SpawnActor<ASDSEnemyCharacter>(S08Origin + FVector(520.f, -180.f, 90.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				FastGhoul->SetFolderPath(F08);
+				FastGhoul->SetActorLabel(TEXT("S08_FastGhoul"));
+				FastGhoul->SetDefaultArchetype(FastGhoulDA);
+				if (FastGhoul->GetEnemyAIComponent())
+				{
+					FastGhoul->GetEnemyAIComponent()->SetAutoAggroByRadius(false);
+				}
+				if (AggroLine)
+				{
+					AggroLine->LinkedEnemies.Add(FastGhoul);
+				}
+			}
+			if (ASDSEnemyCharacter* SlowBrute = World->SpawnActor<ASDSEnemyCharacter>(S08Origin + FVector(520.f, 180.f, 90.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				SlowBrute->SetFolderPath(F08);
+				SlowBrute->SetActorLabel(TEXT("S08_SlowBrute"));
+				SlowBrute->SetDefaultArchetype(SlowBruteDA);
+				if (SlowBrute->GetEnemyAIComponent())
+				{
+					SlowBrute->GetEnemyAIComponent()->SetAutoAggroByRadius(false);
+				}
+				if (AggroLine)
+				{
+					AggroLine->LinkedEnemies.Add(SlowBrute);
+				}
+			}
+
+			// Station 09: Melee Combat & Loot (6600, 0)
+			const FName F09(TEXT("Station_09_MeleeCombat"));
+			const FVector S09Origin(6600.f, 0.f, 5.f);
+			SpawnBayPad(S09Origin + FVector(200.f, 0.f, 0.f), FVector(10.f, 9.f, 0.05f), F09, TEXT("S09_BayPad"));
+			if (ASDSVerificationMarker* S09Marker = World->SpawnActor<ASDSVerificationMarker>(S09Origin, FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				S09Marker->SetFolderPath(F09);
+				S09Marker->SetActorLabel(TEXT("S09_Marker"));
+				S09Marker->ConfigureMarker(FLinearColor(0.15f, 0.85f, 0.3f, 1.0f), FText::FromString(TEXT("STATION 09: MELEE COMBAT & LOOT")), FText::FromString(TEXT("Step on Spawner Pad -> Melee Stalker attacks (100 -> 85 HP), kill to drop loot")));
+			}
+			if (ASDSEnemySpawnerPad* SpawnerPad = World->SpawnActor<ASDSEnemySpawnerPad>(S09Origin + FVector(140.f, 0.f, 52.f), FRotator::ZeroRotator, SpawnParams))
+			{
+				SpawnerPad->SetFolderPath(F09);
+				SpawnerPad->SetActorLabel(TEXT("S09_SpawnerPad"));
+				SpawnerPad->EnemyArchetype = MeleeStalkerDA;
+				SpawnerPad->SpawnCount = 1;
+				SpawnerPad->MaxActiveEnemies = 1;
+				SpawnerPad->SpawnOffset = FVector(350.f, 0.f, 90.f);
+				SpawnerPad->bAutoAggroPlayerOnSpawn = true;
+				SpawnerPad->SetPadLabel(TEXT("SPAWN MELEE STALKER"));
+			}
+			if (ASDSStatReadoutWallActor* S09Wall = World->SpawnActor<ASDSStatReadoutWallActor>(S09Origin + FVector(0.f, 260.f, 120.f), FRotator(0.f, -90.f, 0.f), SpawnParams))
+			{
+				S09Wall->SetFolderPath(F09);
+				S09Wall->SetActorLabel(TEXT("S09_StatReadoutWall"));
+			}
+
+			// =================================================================
+			// Right Wing (Y = +2200): Stations 10 & 11
+			// =================================================================
+			// Station 10: The Destiny Door (3200, +2200)
+			const FName F10(TEXT("Station_10_DestinyDoor"));
+			const FVector S10Origin(3200.f, 2200.f, 5.f);
+			SpawnBayPad(S10Origin + FVector(120.f, 0.f, 0.f), FVector(9.f, 8.f, 0.05f), F10, TEXT("S10_BayPad"));
+			if (ASDSVerificationMarker* S10Marker = World->SpawnActor<ASDSVerificationMarker>(S10Origin, FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				S10Marker->SetFolderPath(F10);
+				S10Marker->SetActorLabel(TEXT("S10_Marker"));
+				S10Marker->ConfigureMarker(FLinearColor(1.0f, 0.8f, 0.15f, 1.0f), FText::FromString(TEXT("STATION 10: THE DESTINY DOOR")), FText::FromString(TEXT("Try Door (Locked) -> Pick up Key_asset_0001 -> Open Door (Green)")));
+			}
+			ASDSDestinyDoor* DestinyDoor = World->SpawnActor<ASDSDestinyDoor>(S10Origin + FVector(240.f, 0.f, 0.f), FRotator::ZeroRotator, SpawnParams);
+			if (DestinyDoor)
+			{
+				DestinyDoor->SetFolderPath(F10);
+				DestinyDoor->SetActorLabel(TEXT("S10_DestinyDoor"));
+			}
+			if (ASDSKeyPickupActor* KeyPickup = World->SpawnActor<ASDSKeyPickupActor>(S10Origin + FVector(0.f, -240.f, 0.f), FRotator::ZeroRotator, SpawnParams))
+			{
+				KeyPickup->SetFolderPath(F10);
+				KeyPickup->SetActorLabel(TEXT("S10_KeyPickup"));
+			}
+
+			// Station 11: Kill Counter & Ending Evaluator (5000, +2200)
+			const FName F11(TEXT("Station_11_Endings"));
+			const FVector S11Origin(5000.f, 2200.f, 5.f);
+			SpawnBayPad(S11Origin + FVector(150.f, 0.f, 0.f), FVector(10.f, 10.f, 0.05f), F11, TEXT("S11_BayPad"));
+			if (ASDSVerificationMarker* S11Marker = World->SpawnActor<ASDSVerificationMarker>(S11Origin, FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				S11Marker->SetFolderPath(F11);
+				S11Marker->SetActorLabel(TEXT("S11_Marker"));
+				S11Marker->ConfigureMarker(FLinearColor(0.25f, 0.85f, 1.0f, 1.0f), FText::FromString(TEXT("STATION 11: KILL COUNTER & ENDING EVALUATOR")), FText::FromString(TEXT("Pick up Key -> Press [E] Set Kills -> Open Destiny Door | Or step on Hazard Pad [Final Z]")));
+			}
+			auto PlaceEndingBtn = [&](const FVector& Loc, ESDSKillScoreButtonMode Mode, int32 Kills, const TCHAR* Label, const FLinearColor& Color, ASDSDestinyDoor* Door, const FString& Name)
+			{
+				if (ASDSKillScoreButtonActor* Btn = World->SpawnActor<ASDSKillScoreButtonActor>(Loc, FRotator(0.f, 180.f, 0.f), SpawnParams))
+				{
+					Btn->SetFolderPath(F11);
+					Btn->SetActorLabel(Name);
+					Btn->ConfigureButton(Mode, Kills, FText::FromString(Label), Color, Door);
+				}
+			};
+			PlaceEndingBtn(S11Origin + FVector(140.f, -210.f, 0.f), ESDSKillScoreButtonMode::SetKills, 5, TEXT("Set Kills = 5 [Final A]"), FLinearColor(0.15f, 0.85f, 1.0f, 1.0f), DestinyDoor, TEXT("S11_Btn_FinalA"));
+			PlaceEndingBtn(S11Origin + FVector(140.f, -70.f, 0.f), ESDSKillScoreButtonMode::SetKills, 35, TEXT("Set Kills = 35 [Final B]"), FLinearColor(1.0f, 0.75f, 0.15f, 1.0f), DestinyDoor, TEXT("S11_Btn_FinalB"));
+			PlaceEndingBtn(S11Origin + FVector(140.f, 70.f, 0.f), ESDSKillScoreButtonMode::SetKills, 105, TEXT("Set Kills = 105 [Final C]"), FLinearColor(0.25f, 1.0f, 0.45f, 1.0f), DestinyDoor, TEXT("S11_Btn_FinalC"));
+			PlaceEndingBtn(S11Origin + FVector(140.f, 210.f, 0.f), ESDSKillScoreButtonMode::TriggerPlayerDeath, 0, TEXT("Trigger Player Death [Final Z]"), FLinearColor(1.0f, 0.15f, 0.15f, 1.0f), nullptr, TEXT("S11_Btn_FinalZ"));
+
+			if (ASDSEndingReadoutActor* EndingReadout = World->SpawnActor<ASDSEndingReadoutActor>(S11Origin + FVector(300.f, 0.f, 120.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				EndingReadout->SetFolderPath(F11);
+				EndingReadout->SetActorLabel(TEXT("S11_EndingReadout"));
+			}
+			if (ASDSDamageTriggerPadActor* HazardPad = World->SpawnActor<ASDSDamageTriggerPadActor>(S11Origin + FVector(0.f, 320.f, 0.f), FRotator::ZeroRotator, SpawnParams))
+			{
+				HazardPad->SetFolderPath(F11);
+				HazardPad->SetActorLabel(TEXT("S11_LethalHazardPad"));
+				HazardPad->ConfigurePad(9999.0f, TEXT("LETHAL HAZARD PAD [FINAL Z]"), true);
+			}
 
 			FAssetRegistryModule::AssetCreated(World);
-			SaveAssetPackage(World, ArenaMapPath);
+			const bool bSavedArena = SaveAssetPackage(World, ArenaMapPath);
 			World->RemoveFromRoot();
 			World->DestroyWorld(false);
+			if (!bSavedArena)
+			{
+				UE_LOG(LogSuperDeadlyShooter, Error, TEXT("Failed to save /Game/Maps/L_VerificationArena."));
+				return 1;
+			}
+			UE_LOG(LogSuperDeadlyShooter, Log, TEXT("Saved /Game/Maps/L_VerificationArena successfully."));
 		}
 	}
 

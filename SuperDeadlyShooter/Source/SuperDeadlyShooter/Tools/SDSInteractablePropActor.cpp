@@ -35,8 +35,22 @@ ASDSInteractablePropActor::ASDSInteractablePropActor()
 	}
 }
 
+void ASDSInteractablePropActor::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	if (PropPreset == ESDSInteractablePropPreset::SecurityLever)
+	{
+		ConfigureAsSecurityLever();
+	}
+	else
+	{
+		ConfigureAsSupplyDrawer();
+	}
+}
+
 void ASDSInteractablePropActor::ConfigureAsSupplyDrawer()
 {
+	PropPreset = ESDSInteractablePropPreset::SupplyDrawer;
 	BaseMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 50.0f));
 	BaseMesh->SetRelativeScale3D(FVector(0.8f, 1.0f, 1.0f));
 	ApplyMeshColor(BaseMesh, FLinearColor(0.15f, 0.18f, 0.22f, 1.0f));
@@ -58,6 +72,7 @@ void ASDSInteractablePropActor::ConfigureAsSupplyDrawer()
 
 void ASDSInteractablePropActor::ConfigureAsSecurityLever()
 {
+	PropPreset = ESDSInteractablePropPreset::SecurityLever;
 	BaseMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 55.0f));
 	BaseMesh->SetRelativeScale3D(FVector(0.4f, 0.4f, 1.1f));
 	ApplyMeshColor(BaseMesh, FLinearColor(0.18f, 0.18f, 0.2f, 1.0f));

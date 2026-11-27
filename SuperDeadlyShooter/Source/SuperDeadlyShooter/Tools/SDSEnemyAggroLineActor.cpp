@@ -28,11 +28,19 @@ ASDSEnemyAggroLineActor::ASDSEnemyAggroLineActor()
 	{
 		LineVisual->SetStaticMesh(CubeMesh.Object);
 	}
+}
 
-	if (UMaterialInstanceDynamic* DynMat = LineVisual->CreateAndSetMaterialInstanceDynamic(0))
+void ASDSEnemyAggroLineActor::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (LineVisual)
 	{
-		DynMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.f, 0.9f, 0.05f, 1.f));
-		DynMat->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(1.f, 0.9f, 0.05f, 1.f));
+		if (UMaterialInstanceDynamic* DynMat = LineVisual->CreateAndSetMaterialInstanceDynamic(0))
+		{
+			DynMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.f, 0.9f, 0.05f, 1.f));
+			DynMat->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(1.f, 0.9f, 0.05f, 1.f));
+		}
 	}
 }
 

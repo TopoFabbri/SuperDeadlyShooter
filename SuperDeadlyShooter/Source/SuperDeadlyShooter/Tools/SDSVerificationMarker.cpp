@@ -57,8 +57,6 @@ ASDSVerificationMarker::ASDSVerificationMarker()
 	InstructionTextComponent->SetVerticalAlignment(EVRTA_TextCenter);
 	InstructionTextComponent->SetWorldSize(18.f);
 	InstructionTextComponent->SetTextRenderColor(FColor::Silver);
-
-	ApplyMarkerVisuals();
 }
 
 void ASDSVerificationMarker::OnConstruction(const FTransform& Transform)

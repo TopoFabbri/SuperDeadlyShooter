@@ -49,9 +49,16 @@ ASDSWeaponPickupActor::ASDSWeaponPickupActor()
 	LabelText->SetText(FText::FromString(TEXT("Weapon Rack")));
 }
 
-void ASDSWeaponPickupActor::ConfigureWeaponPickup(USDSWeaponDataAsset* InWeaponData, const FLinearColor& AccentColor)
+void ASDSWeaponPickupActor::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	ConfigureWeaponPickup(WeaponData, AccentColor);
+}
+
+void ASDSWeaponPickupActor::ConfigureWeaponPickup(USDSWeaponDataAsset* InWeaponData, const FLinearColor& InAccentColor)
 {
 	WeaponData = InWeaponData;
+	AccentColor = InAccentColor;
 
 	if (WeaponDisplayMesh)
 	{

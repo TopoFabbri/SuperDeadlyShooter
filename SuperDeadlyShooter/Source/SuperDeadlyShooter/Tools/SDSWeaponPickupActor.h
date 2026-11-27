@@ -22,6 +22,8 @@ class SUPERDEADLYSHOOTER_API ASDSWeaponPickupActor : public AActor, public ISDSI
 public:
 	ASDSWeaponPickupActor();
 
+	virtual void OnConstruction(const FTransform& Transform) override;
+
 	// ~ISDSInteractableInterface
 	virtual bool CanInteract_Implementation(AActor* InteractingActor, FGameplayTag& OutFailReason) const override;
 	virtual void Interact_Implementation(AActor* InteractingActor) override;
@@ -47,4 +49,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Pickup")
 	TObjectPtr<USDSWeaponDataAsset> WeaponData;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Pickup")
+	FLinearColor AccentColor = FLinearColor(0.2f, 0.8f, 1.0f, 1.0f);
 };

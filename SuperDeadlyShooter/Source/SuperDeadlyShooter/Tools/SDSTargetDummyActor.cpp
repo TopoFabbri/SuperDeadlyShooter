@@ -43,6 +43,12 @@ ASDSTargetDummyActor::ASDSTargetDummyActor()
 	DamageHandlerComponent->DeathBehavior = ESDSDeathBehavior::NotifyGameMode;
 }
 
+void ASDSTargetDummyActor::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	ConfigureTarget(InitialMaxHealth, BodyColor, TargetLabel);
+}
+
 void ASDSTargetDummyActor::BeginPlay()
 {
 	Super::BeginPlay();
@@ -53,14 +59,18 @@ void ASDSTargetDummyActor::BeginPlay()
 		DamageHandlerComponent->OnCharacterDied.AddDynamic(this, &ASDSTargetDummyActor::HandleCharacterDied);
 	}
 
-	UpdateHealthDisplay();
+	ConfigureTarget(InitialMaxHealth, BodyColor, TargetLabel);
 }
 
-void ASDSTargetDummyActor::ConfigureTarget(float NewMaxHealth, const FLinearColor& BodyColor, const FString& TargetLabel)
+void ASDSTargetDummyActor::ConfigureTarget(float NewMaxHealth, const FLinearColor& NewBodyColor, const FString& NewTargetLabel)
 {
+	InitialMaxHealth = FMath::Max(1.0f, NewMaxHealth);
+	BodyColor = NewBodyColor;
+	TargetLabel = NewTargetLabel;
+
 	if (DamageHandlerComponent)
 	{
-		DamageHandlerComponent->FallbackMaxHealth = FMath::Max(1.0f, NewMaxHealth);
+		DamageHandlerComponent->FallbackMaxHealth = InitialMaxHealth;
 		DamageHandlerComponent->ResetHealth();
 	}
 
@@ -69,6 +79,7 @@ void ASDSTargetDummyActor::ConfigureTarget(float NewMaxHealth, const FLinearColo
 		if (UMaterialInstanceDynamic* DynMat = BodyMesh->CreateAndSetMaterialInstanceDynamic(0))
 		{
 			DynMat->SetVectorParameterValue(TEXT("Color"), BodyColor);
+			DynMat->SetVectorParameterValue(TEXT("BaseColor"), BodyColor);
 		}
 	}
 
