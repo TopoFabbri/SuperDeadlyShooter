@@ -180,6 +180,11 @@ void ASDSDestinyDoor::Interact_Implementation(AActor* InteractingActor)
 void ASDSDestinyDoor::ResetDoorState()
 {
 	bIsOpened = false;
+	CurrentSwingAngle = 0.0f;
+	if (DoorHingePivot)
+	{
+		DoorHingePivot->SetRelativeRotation(FRotator::ZeroRotator);
+	}
 	UpdateLockVisuals(bIsUnlocked);
 }
 

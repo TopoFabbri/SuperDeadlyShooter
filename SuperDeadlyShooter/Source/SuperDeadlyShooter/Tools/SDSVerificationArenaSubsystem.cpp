@@ -240,22 +240,10 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		FRotator::ZeroRotator,
 		S05Params))
 	{
-		FText Station05Title = FText::FromString(TEXT("STATION 05: FIRING LINE"));
-		FText Station05Instr = FText::FromString(TEXT("LMB: Shoot 50HP Targets | R: Reload"));
-		FLinearColor YellowColor(1.0f, 0.85f, 0.0f, 1.0f);
-		FString* LabelPtr = nullptr;
-		FString* InstrPtr = nullptr;
-		FLinearColor* ColorPtr = nullptr;
-		(void)LabelPtr;
-		(void)InstrPtr;
-		(void)ColorPtr;
-		FProperty* LabelProp = ASDSVerificationMarker::StaticClass()->FindPropertyByName(TEXT("LabelText"));
-		FProperty* InstrProp = ASDSVerificationMarker::StaticClass()->FindPropertyByName(TEXT("InstructionText"));
-		FProperty* ColorProp = ASDSVerificationMarker::StaticClass()->FindPropertyByName(TEXT("PadColor"));
-		if (LabelProp) { *LabelProp->ContainerPtrToValuePtr<FText>(FiringLineMarker) = Station05Title; }
-		if (InstrProp) { *InstrProp->ContainerPtrToValuePtr<FText>(FiringLineMarker) = Station05Instr; }
-		if (ColorProp) { *ColorProp->ContainerPtrToValuePtr<FLinearColor>(FiringLineMarker) = YellowColor; }
-		FiringLineMarker->RerunConstructionScripts();
+		FiringLineMarker->ConfigureMarker(
+			FLinearColor(1.0f, 0.85f, 0.0f, 1.0f),
+			FText::FromString(TEXT("STATION 05: FIRING LINE")),
+			FText::FromString(TEXT("LMB: Shoot 50HP Targets | R: Reload")));
 	}
 
 	const float TargetOffsets[3] = { -180.f, 0.f, 180.f };
