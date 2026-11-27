@@ -33,11 +33,25 @@ public:
 
 	/** Switch to a specific camera perspective (FPS or TPS hook). */
 	UFUNCTION(BlueprintCallable, Category = "Camera")
-	void SetCameraPerspective(ESDSCameraPerspective NewPerspective);
+	void SetCameraPerspective(ESDSCameraPerspective NewPerspective, bool bInstant = false);
 
 	/** Toggle between FirstPerson and ThirdPerson. */
 	UFUNCTION(BlueprintCallable, Category = "Camera")
 	void ToggleCameraPerspective();
+
+	/** Swap between right and left shoulder in ThirdPerson. */
+	UFUNCTION(BlueprintCallable, Category = "Camera")
+	void SwapShoulder();
+
+	/** Set whether the camera is over the right shoulder (true) or left shoulder (false). */
+	UFUNCTION(BlueprintCallable, Category = "Camera")
+	void SetRightShoulder(bool bInRightShoulder);
+
+	UFUNCTION(BlueprintPure, Category = "Camera")
+	bool IsRightShoulder() const { return bIsRightShoulder; }
+
+	UFUNCTION(BlueprintPure, Category = "Camera")
+	float GetShoulderSign() const { return bIsRightShoulder ? 1.f : -1.f; }
 
 	UFUNCTION(BlueprintPure, Category = "Camera")
 	ESDSCameraPerspective GetCurrentPerspective() const { return CurrentPerspective; }
@@ -49,8 +63,18 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:
+	void UpdateTargetCameraOffsets(bool bInstant);
+
 	UPROPERTY(VisibleInstanceOnly, Category = "Camera")
 	ESDSCameraPerspective CurrentPerspective = ESDSCameraPerspective::FirstPerson;
+
+	UPROPERTY(VisibleInstanceOnly, Category = "Camera")
+	bool bIsRightShoulder = true;
+
+	float TargetArmLengthGoal = 0.f;
+	FVector TargetSocketOffsetGoal = FVector::ZeroVector;
+	FVector TargetRelativeLocationGoal = FVector(0.f, 0.f, 64.f);
 };

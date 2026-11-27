@@ -12,5 +12,8 @@ USDSCameraProfileDataAsset::USDSCameraProfileDataAsset()
 	, TargetArmLength(260.f)
 	, SocketOffset(FVector(0.f, 55.f, 45.f))
 	, CameraLagSpeed(12.f)
+	, PerspectiveBlendSpeed(10.f)
+	, SpringArmProbeSize(12.f)
+	, bDoCollisionTest(true)
 {
 }

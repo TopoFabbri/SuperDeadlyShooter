@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Camera/SDSCameraProfileDataAsset.h"
 #include "Character/SDSBaseCharacter.h"
 #include "InputActionValue.h"
 #include "SDSPlayerCharacter.generated.h"
@@ -61,6 +62,9 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USDSCameraComponent> FirstPersonCamera;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Visuals")
+	TObjectPtr<USceneComponent> ThirdPersonVisualRoot;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Weapon")
 	TObjectPtr<USDSWeaponEquipmentComponent> WeaponEquipmentComponent;
 
@@ -107,6 +111,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input|Hooks")
 	TObjectPtr<UInputAction> ToggleCameraAction;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input|Hooks")
+	TObjectPtr<UInputAction> SwapShoulderAction;
+
 	void HandleMove(const FInputActionValue& Value);
 	void HandleLook(const FInputActionValue& Value);
 
@@ -119,4 +126,12 @@ protected:
 	virtual void HandleSwitchWeapon(const FInputActionValue& Value);
 	virtual void HandleEquipItem(const FInputActionValue& Value);
 	virtual void HandleToggleCamera(const FInputActionValue& Value);
+	virtual void HandleSwapShoulder(const FInputActionValue& Value);
+
+	UFUNCTION()
+	void HandleCameraPerspectiveChanged(ESDSCameraPerspective NewPerspective);
+
+private:
+	void EnsureProceduralThirdPersonVisuals();
+	void UpdateThirdPersonVisualVisibility(ESDSCameraPerspective Perspective);
 };

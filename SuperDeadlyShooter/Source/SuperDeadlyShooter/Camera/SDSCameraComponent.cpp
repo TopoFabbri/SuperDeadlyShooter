@@ -8,6 +8,7 @@
 USDSCameraComponent::USDSCameraComponent()
 {
 	bUsePawnControlRotation = true;
+	PrimaryComponentTick.bCanEverTick = true;
 }
 
 void USDSCameraComponent::BeginPlay()
@@ -47,7 +48,7 @@ void USDSCameraComponent::ApplyCameraProfile()
 	}
 
 	SetFieldOfView(Profile->FOV);
-	SetCameraPerspective(Profile->PerspectiveMode);
+	SetCameraPerspective(Profile->PerspectiveMode, true);
 
 	if (const APawn* OwnerPawn = Cast<APawn>(GetOwner()))
 	{
@@ -62,30 +63,12 @@ void USDSCameraComponent::ApplyCameraProfile()
 	}
 }
 
-void USDSCameraComponent::SetCameraPerspective(ESDSCameraPerspective NewPerspective)
+void USDSCameraComponent::SetCameraPerspective(ESDSCameraPerspective NewPerspective, bool bInstant)
 {
-	const USDSCameraProfileDataAsset* Profile = GetEffectiveProfile();
 	const bool bChanged = (CurrentPerspective != NewPerspective);
 	CurrentPerspective = NewPerspective;
 
-	if (USpringArmComponent* Boom = Cast<USpringArmComponent>(GetAttachParent()))
-	{
-		if (NewPerspective == ESDSCameraPerspective::FirstPerson)
-		{
-			Boom->TargetArmLength = 0.f;
-			Boom->SocketOffset = FVector::ZeroVector;
-			Boom->bEnableCameraLag = false;
-			SetRelativeLocation(Profile ? Profile->CameraOffset : FVector(0.f, 0.f, 64.f));
-		}
-		else
-		{
-			Boom->TargetArmLength = Profile ? Profile->TargetArmLength : 260.f;
-			Boom->SocketOffset = Profile ? Profile->SocketOffset : FVector(0.f, 55.f, 45.f);
-			Boom->bEnableCameraLag = true;
-			Boom->CameraLagSpeed = Profile ? Profile->CameraLagSpeed : 12.f;
-			SetRelativeLocation(FVector::ZeroVector);
-		}
-	}
+	UpdateTargetCameraOffsets(bInstant);
 
 	if (bChanged)
 	{
@@ -98,7 +81,116 @@ void USDSCameraComponent::ToggleCameraPerspective()
 	const ESDSCameraPerspective Next = (CurrentPerspective == ESDSCameraPerspective::FirstPerson)
 		? ESDSCameraPerspective::ThirdPerson
 		: ESDSCameraPerspective::FirstPerson;
-	SetCameraPerspective(Next);
+	SetCameraPerspective(Next, false);
+}
+
+void USDSCameraComponent::SwapShoulder()
+{
+	SetRightShoulder(!bIsRightShoulder);
+}
+
+void USDSCameraComponent::SetRightShoulder(bool bInRightShoulder)
+{
+	if (bIsRightShoulder == bInRightShoulder)
+	{
+		return;
+	}
+
+	bIsRightShoulder = bInRightShoulder;
+	UpdateTargetCameraOffsets(false);
+}
+
+void USDSCameraComponent::UpdateTargetCameraOffsets(bool bInstant)
+{
+	const USDSCameraProfileDataAsset* Profile = GetEffectiveProfile();
+	USpringArmComponent* Boom = Cast<USpringArmComponent>(GetAttachParent());
+
+	if (CurrentPerspective == ESDSCameraPerspective::FirstPerson)
+	{
+		TargetArmLengthGoal = 0.f;
+		TargetSocketOffsetGoal = FVector::ZeroVector;
+		TargetRelativeLocationGoal = Profile ? Profile->CameraOffset : FVector(0.f, 0.f, 64.f);
+
+		if (Boom)
+		{
+			Boom->bEnableCameraLag = false;
+			if (bInstant)
+			{
+				Boom->TargetArmLength = TargetArmLengthGoal;
+				Boom->SocketOffset = TargetSocketOffsetGoal;
+			}
+		}
+
+		if (bInstant)
+		{
+			SetRelativeLocation(TargetRelativeLocationGoal);
+		}
+	}
+	else
+	{
+		const FVector BaseSocketOffset = Profile ? Profile->SocketOffset : FVector(0.f, 55.f, 45.f);
+		TargetArmLengthGoal = Profile ? Profile->TargetArmLength : 260.f;
+		TargetSocketOffsetGoal = FVector(BaseSocketOffset.X, BaseSocketOffset.Y * GetShoulderSign(), BaseSocketOffset.Z);
+		TargetRelativeLocationGoal = FVector::ZeroVector;
+
+		if (Boom)
+		{
+			Boom->bEnableCameraLag = true;
+			Boom->CameraLagSpeed = Profile ? Profile->CameraLagSpeed : 12.f;
+			Boom->ProbeSize = Profile ? Profile->SpringArmProbeSize : 12.f;
+			Boom->bDoCollisionTest = Profile ? Profile->bDoCollisionTest : true;
+
+			if (bInstant)
+			{
+				Boom->TargetArmLength = TargetArmLengthGoal;
+				Boom->SocketOffset = TargetSocketOffsetGoal;
+			}
+		}
+
+		if (bInstant)
+		{
+			SetRelativeLocation(TargetRelativeLocationGoal);
+		}
+	}
+}
+
+void USDSCameraComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	const USDSCameraProfileDataAsset* Profile = GetEffectiveProfile();
+	const float BlendSpeed = Profile ? Profile->PerspectiveBlendSpeed : 10.f;
+
+	if (USpringArmComponent* Boom = Cast<USpringArmComponent>(GetAttachParent()))
+	{
+		if (!FMath::IsNearlyEqual(Boom->TargetArmLength, TargetArmLengthGoal, 0.1f))
+		{
+			Boom->TargetArmLength = FMath::FInterpTo(Boom->TargetArmLength, TargetArmLengthGoal, DeltaTime, BlendSpeed);
+		}
+		else
+		{
+			Boom->TargetArmLength = TargetArmLengthGoal;
+		}
+
+		if (!Boom->SocketOffset.Equals(TargetSocketOffsetGoal, 0.1f))
+		{
+			Boom->SocketOffset = FMath::VInterpTo(Boom->SocketOffset, TargetSocketOffsetGoal, DeltaTime, BlendSpeed);
+		}
+		else
+		{
+			Boom->SocketOffset = TargetSocketOffsetGoal;
+		}
+	}
+
+	const FVector CurrentRelLoc = GetRelativeLocation();
+	if (!CurrentRelLoc.Equals(TargetRelativeLocationGoal, 0.1f))
+	{
+		SetRelativeLocation(FMath::VInterpTo(CurrentRelLoc, TargetRelativeLocationGoal, DeltaTime, BlendSpeed));
+	}
+	else
+	{
+		SetRelativeLocation(TargetRelativeLocationGoal);
+	}
 }
 
 float USDSCameraComponent::GetLookSensitivity() const

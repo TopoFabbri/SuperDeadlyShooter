@@ -7,6 +7,8 @@
 #include "Inventory/SDSInventoryComponent.h"
 #include "Weapons/SDSWeaponEquipmentComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -68,6 +70,9 @@ ASDSPlayerCharacter::ASDSPlayerCharacter()
 	FirstPersonCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FirstPersonCamera->bUsePawnControlRotation = true;
 
+	ThirdPersonVisualRoot = CreateDefaultSubobject<USceneComponent>(TEXT("ThirdPersonVisualRoot"));
+	ThirdPersonVisualRoot->SetupAttachment(GetCapsuleComponent());
+
 	InteractionScannerComponent = CreateDefaultSubobject<USDSInteractionScannerComponent>(TEXT("InteractionScannerComponent"));
 
 	WeaponEquipmentComponent = CreateDefaultSubobject<USDSWeaponEquipmentComponent>(TEXT("WeaponEquipmentComponent"));
@@ -81,9 +86,12 @@ void ASDSPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	EnsureDefaultInputAssets();
+	EnsureProceduralThirdPersonVisuals();
 	if (FirstPersonCamera)
 	{
+		FirstPersonCamera->OnCameraPerspectiveChanged.AddDynamic(this, &ASDSPlayerCharacter::HandleCameraPerspectiveChanged);
 		FirstPersonCamera->ApplyCameraProfile();
+		UpdateThirdPersonVisualVisibility(FirstPersonCamera->GetCurrentPerspective());
 	}
 }
 
@@ -99,6 +107,7 @@ void ASDSPlayerCharacter::EnsureDefaultInputAssets()
 	if (!SwitchWeaponAction) { SwitchWeaponAction = SDSInputHelpers::MakeAction(this, TEXT("IA_SwitchWeapon"), EInputActionValueType::Axis1D); }
 	if (!EquipItemAction) { EquipItemAction = SDSInputHelpers::MakeAction(this, TEXT("IA_EquipItem"), EInputActionValueType::Boolean); }
 	if (!ToggleCameraAction) { ToggleCameraAction = SDSInputHelpers::MakeAction(this, TEXT("IA_ToggleCamera"), EInputActionValueType::Boolean); }
+	if (!SwapShoulderAction) { SwapShoulderAction = SDSInputHelpers::MakeAction(this, TEXT("IA_SwapShoulder"), EInputActionValueType::Boolean); }
 
 	if (!DefaultMappingContext)
 	{
@@ -133,6 +142,7 @@ void ASDSPlayerCharacter::EnsureDefaultInputAssets()
 		SDSInputHelpers::MapKey(DefaultMappingContext, SwitchWeaponAction, EKeys::Two, true);
 		SDSInputHelpers::MapKey(DefaultMappingContext, EquipItemAction, EKeys::Q);
 		SDSInputHelpers::MapKey(DefaultMappingContext, ToggleCameraAction, EKeys::P);
+		SDSInputHelpers::MapKey(DefaultMappingContext, SwapShoulderAction, EKeys::Tab);
 	}
 }
 
@@ -161,6 +171,7 @@ void ASDSPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 	EnhancedInput->BindAction(SwitchWeaponAction, ETriggerEvent::Triggered, this, &ASDSPlayerCharacter::HandleSwitchWeapon);
 	EnhancedInput->BindAction(EquipItemAction, ETriggerEvent::Started, this, &ASDSPlayerCharacter::HandleEquipItem);
 	EnhancedInput->BindAction(ToggleCameraAction, ETriggerEvent::Started, this, &ASDSPlayerCharacter::HandleToggleCamera);
+	EnhancedInput->BindAction(SwapShoulderAction, ETriggerEvent::Started, this, &ASDSPlayerCharacter::HandleSwapShoulder);
 }
 
 void ASDSPlayerCharacter::HandleMove(const FInputActionValue& Value)
@@ -260,5 +271,76 @@ void ASDSPlayerCharacter::HandleToggleCamera(const FInputActionValue& Value)
 	if (FirstPersonCamera)
 	{
 		FirstPersonCamera->ToggleCameraPerspective();
+	}
+}
+
+void ASDSPlayerCharacter::HandleSwapShoulder(const FInputActionValue& Value)
+{
+	if (FirstPersonCamera)
+	{
+		FirstPersonCamera->SwapShoulder();
+	}
+}
+
+void ASDSPlayerCharacter::HandleCameraPerspectiveChanged(ESDSCameraPerspective NewPerspective)
+{
+	UpdateThirdPersonVisualVisibility(NewPerspective);
+}
+
+void ASDSPlayerCharacter::EnsureProceduralThirdPersonVisuals()
+{
+	if (!ThirdPersonVisualRoot)
+	{
+		return;
+	}
+
+	if (GetMesh() && GetMesh()->GetSkeletalMeshAsset() != nullptr)
+	{
+		return;
+	}
+
+	if (ThirdPersonVisualRoot->GetNumChildrenComponents() > 0)
+	{
+		return;
+	}
+
+	UStaticMesh* CylinderMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	UStaticMesh* SphereMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+
+	if (CylinderMesh)
+	{
+		UStaticMeshComponent* Torso = NewObject<UStaticMeshComponent>(this, TEXT("ProceduralTorso"));
+		Torso->SetupAttachment(ThirdPersonVisualRoot);
+		Torso->SetStaticMesh(CylinderMesh);
+		Torso->SetRelativeLocation(FVector(0.f, 0.f, -15.f));
+		Torso->SetRelativeScale3D(FVector(0.45f, 0.45f, 1.1f));
+		Torso->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Torso->RegisterComponent();
+	}
+
+	if (SphereMesh)
+	{
+		UStaticMeshComponent* Head = NewObject<UStaticMeshComponent>(this, TEXT("ProceduralHead"));
+		Head->SetupAttachment(ThirdPersonVisualRoot);
+		Head->SetStaticMesh(SphereMesh);
+		Head->SetRelativeLocation(FVector(0.f, 0.f, 60.f));
+		Head->SetRelativeScale3D(FVector(0.32f, 0.32f, 0.32f));
+		Head->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Head->RegisterComponent();
+	}
+}
+
+void ASDSPlayerCharacter::UpdateThirdPersonVisualVisibility(ESDSCameraPerspective Perspective)
+{
+	const bool bShowThirdPerson = (Perspective == ESDSCameraPerspective::ThirdPerson);
+
+	if (GetMesh())
+	{
+		GetMesh()->SetOwnerNoSee(!bShowThirdPerson);
+	}
+
+	if (ThirdPersonVisualRoot)
+	{
+		ThirdPersonVisualRoot->SetVisibility(bShowThirdPerson, true);
 	}
 }

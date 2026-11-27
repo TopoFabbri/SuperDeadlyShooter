@@ -63,4 +63,16 @@ public:
 	/** Camera lag speed for smooth third-person movement. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|ThirdPerson", meta = (EditCondition = "PerspectiveMode == ESDSCameraPerspective::ThirdPerson", ClampMin = "0.0", ClampMax = "50.0"))
 	float CameraLagSpeed;
+
+	/** Interpolation speed when blending between FPS and TPS perspectives or swapping shoulders. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "1.0", ClampMax = "50.0"))
+	float PerspectiveBlendSpeed;
+
+	/** Spring arm collision probe radius for third-person camera. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|ThirdPerson", meta = (ClampMin = "1.0", ClampMax = "50.0"))
+	float SpringArmProbeSize;
+
+	/** Enable spring arm collision test in third-person to prevent clipping through walls. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|ThirdPerson")
+	bool bDoCollisionTest;
 };
