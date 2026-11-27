@@ -1,6 +1,8 @@
 #include "Interaction/SDSInteractableComponent.h"
 
 #include "Core/SDSGameplayTags.h"
+#include "Inventory/SDSInventoryComponent.h"
+#include "Inventory/SDSInventoryItemDataAsset.h"
 
 USDSInteractableComponent::USDSInteractableComponent()
 {
@@ -52,8 +54,13 @@ bool USDSInteractableComponent::CanInteract_Implementation(AActor* Instigator, F
 {
 	if (RequiredEquippedItemTag.IsValid())
 	{
-		OutFailReason = SDSGameplayTags::Interaction_Fail_MissingItem;
-		return false;
+		const USDSInventoryComponent* InventoryComp = Instigator ? Instigator->FindComponentByClass<USDSInventoryComponent>() : nullptr;
+		const USDSInventoryItemDataAsset* Equipped = InventoryComp ? InventoryComp->GetCurrentEquippedObject() : nullptr;
+		if (!Equipped || !Equipped->ItemTag.MatchesTagExact(RequiredEquippedItemTag))
+		{
+			OutFailReason = SDSGameplayTags::Interaction_Fail_MissingItem;
+			return false;
+		}
 	}
 
 	OutFailReason = FGameplayTag::EmptyTag;
@@ -61,6 +68,41 @@ bool USDSInteractableComponent::CanInteract_Implementation(AActor* Instigator, F
 }
 
 void USDSInteractableComponent::Interact_Implementation(AActor* Instigator)
+{
+	if (!bCanToggleOnOff && bIsActivated)
+	{
+		return;
+	}
+
+	if (bConsumeEquippedItemOnSuccess && RequiredEquippedItemTag.IsValid())
+	{
+		if (USDSInventoryComponent* InventoryComp = Instigator ? Instigator->FindComponentByClass<USDSInventoryComponent>() : nullptr)
+		{
+			if (const USDSInventoryItemDataAsset* Equipped = InventoryComp->GetCurrentEquippedObject())
+			{
+				if (Equipped->bConsumeOnUse)
+				{
+					InventoryComp->ConsumeCurrentObject();
+				}
+			}
+		}
+	}
+
+	ActivateFromLink(Instigator);
+
+	for (AActor* LinkedActor : LinkedTargetActorsToActivate)
+	{
+		if (LinkedActor)
+		{
+			if (USDSInteractableComponent* LinkedComp = LinkedActor->FindComponentByClass<USDSInteractableComponent>())
+			{
+				LinkedComp->ActivateFromLink(Instigator);
+			}
+		}
+	}
+}
+
+void USDSInteractableComponent::ActivateFromLink(AActor* Instigator)
 {
 	if (!bCanToggleOnOff && bIsActivated)
 	{
@@ -115,5 +157,22 @@ void USDSInteractableComponent::CaptureInitialTransform()
 
 FText USDSInteractableComponent::GetInteractionFailMessage_Implementation(AActor* Instigator, FGameplayTag FailReason) const
 {
+	if (RequiredEquippedItemTag.IsValid())
+	{
+		const USDSInventoryComponent* InventoryComp = Instigator ? Instigator->FindComponentByClass<USDSInventoryComponent>() : nullptr;
+		const USDSInventoryItemDataAsset* Equipped = InventoryComp ? InventoryComp->GetCurrentEquippedObject() : nullptr;
+		if (Equipped)
+		{
+			return FText::Format(
+				NSLOCTEXT("SDSInteraction", "IncompatibleObjectFail", "Incompatible Object: {0} cannot be used with {1}"),
+				Equipped->ItemName,
+				InteractableDisplayName);
+		}
+
+		return FText::Format(
+			NSLOCTEXT("SDSInteraction", "NoObjectEquippedFail", "No Object Equipped: Cannot use {0}"),
+			InteractableDisplayName);
+	}
+
 	return WrongCombinationText;
 }

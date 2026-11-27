@@ -11,6 +11,7 @@ class UAbilitySystemComponent;
 class UProgressBar;
 class USDSAttributeSet;
 class USDSCrosshairInteractionWidget;
+class USDSInteractionScannerComponent;
 class USDSInventoryComponent;
 class USDSInventoryItemDataAsset;
 class USDSWeaponDataAsset;
@@ -34,6 +35,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "HUD")
 	USDSCrosshairInteractionWidget* GetCrosshairWidget() const { return CrosshairWidget; }
+
+	UFUNCTION(BlueprintCallable, Category = "HUD")
+	void ShowAlertToast(const FText& Message, const FLinearColor& Color = FLinearColor(1.0f, 0.25f, 0.25f, 1.0f), float DurationSeconds = 3.0f);
 
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
@@ -59,6 +63,9 @@ private:
 
 	UFUNCTION()
 	void HandleCurrentObjectChanged(USDSInventoryItemDataAsset* NewItem, int32 NewIndex, int32 TotalCount);
+
+	UFUNCTION()
+	void HandleInteractionFeedback(const FText& FeedbackText);
 
 	void UpdateHealthDisplay(float CurrentHealth, float MaxHealth);
 	void UpdateAmmoDisplay(int32 CurrentClip, int32 CurrentReserve);
@@ -111,7 +118,9 @@ private:
 	TWeakObjectPtr<USDSAttributeSet> BoundAttributeSet;
 	TWeakObjectPtr<USDSWeaponEquipmentComponent> BoundWeaponComp;
 	TWeakObjectPtr<USDSInventoryComponent> BoundInventoryComp;
+	TWeakObjectPtr<USDSInteractionScannerComponent> BoundScannerComp;
 	TWeakObjectPtr<ASuperDeadlyShooterGameModeBase> BoundGameMode;
 	TWeakObjectPtr<UAbilitySystemComponent> BoundASC;
 	FDelegateHandle KeyTagDelegateHandle;
+	FTimerHandle AlertToastTimerHandle;
 };

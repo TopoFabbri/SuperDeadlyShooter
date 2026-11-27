@@ -11,7 +11,9 @@ UENUM(BlueprintType)
 enum class ESDSInteractablePropPreset : uint8
 {
 	SupplyDrawer,
-	SecurityLever
+	SecurityLever,
+	PowerBox,
+	GlassCage
 };
 
 /**
@@ -32,6 +34,15 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Interaction|Tools")
 	void ConfigureAsSecurityLever();
+
+	UFUNCTION(BlueprintCallable, Category = "Interaction|Tools")
+	void ConfigureAsPowerBox();
+
+	UFUNCTION(BlueprintCallable, Category = "Interaction|Tools")
+	void ConfigureAsGlassCage();
+
+	UFUNCTION(BlueprintPure, Category = "Interaction|Tools")
+	USDSInteractableComponent* GetInteractableComponent() const { return InteractableComponent; }
 
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")

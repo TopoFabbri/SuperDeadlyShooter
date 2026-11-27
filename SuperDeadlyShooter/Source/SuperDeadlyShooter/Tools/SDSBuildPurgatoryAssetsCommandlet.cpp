@@ -11,6 +11,7 @@
 #include "Encounters/SDSEnemySpawnPortal.h"
 #include "Encounters/SDSWaveConfigDataAsset.h"
 #include "Endings/SDSEndingConfigurationDataAsset.h"
+#include "Interaction/SDSInteractableComponent.h"
 #include "Pickups/SDSLootDropComponent.h"
 #include "Pickups/SDSLootTableDataAsset.h"
 #include "Pickups/SDSPickupActor.h"
@@ -969,6 +970,55 @@ int32 USDSBuildPurgatoryAssetsCommandlet::Main(const FString& Params)
 				S17SwapPedestal->SetActorLabel(TEXT("S17_ShotgunSwapPedestal"));
 				S17SwapPedestal->bSwapWithEquippedWeapon = true;
 				S17SwapPedestal->ConfigureWeaponPickup(ShotgunDA, FLinearColor(0.95f, 0.35f, 0.2f, 1.0f));
+			}
+
+			// =================================================================
+			// Station 18: Puzzle Combinator & Wrong-Combination Feedback (500, 1350, 5)
+			// =================================================================
+			const FName F18(TEXT("Station_18_PuzzleCombinator"));
+			const FVector S18Origin(500.f, 1350.f, 5.f);
+			SpawnBayPad(S18Origin + FVector(120.f, 0.f, 0.f), FVector(9.f, 8.f, 0.05f), F18, TEXT("S18_BayPad"));
+			if (ASDSVerificationMarker* S18Marker = World->SpawnActor<ASDSVerificationMarker>(S18Origin + FVector(0.f, 0.f, 120.f), FRotator::ZeroRotator, SpawnParams))
+			{
+				S18Marker->SetFolderPath(F18);
+				S18Marker->SetActorLabel(TEXT("S18_Marker"));
+				S18Marker->ConfigureMarker(FLinearColor(0.95f, 0.65f, 0.2f, 1.0f), FText::FromString(TEXT("STATION 18: PUZZLE COMBINATOR & FEEDBACK")), FText::FromString(TEXT("[E] Pick Up Items | [Q] Cycle Object | [E] Power Box")));
+			}
+			auto SpawnS18Item = [&](const FVector& Offset, USDSInventoryItemDataAsset* ItemAsset, const FString& Label)
+			{
+				if (ASDSInventoryItemPickupActor* Pickup = World->SpawnActor<ASDSInventoryItemPickupActor>(S18Origin + Offset, FRotator::ZeroRotator, SpawnParams))
+				{
+					Pickup->SetFolderPath(F18);
+					Pickup->SetActorLabel(Label);
+					Pickup->ConfigureItemPickup(ItemAsset);
+				}
+			};
+			SpawnS18Item(FVector(140.f, -180.f, 0.f), RustyCogDA, TEXT("S18_Item_RustyCog"));
+			SpawnS18Item(FVector(140.f, -80.f, 0.f), AncientFuseDA, TEXT("S18_Item_AncientFuse"));
+
+			ASDSInteractablePropActor* S18GlassCage = World->SpawnActor<ASDSInteractablePropActor>(S18Origin + FVector(160.f, 160.f, 0.f), FRotator(0.f, 180.f, 0.f), SpawnParams);
+			if (S18GlassCage)
+			{
+				S18GlassCage->SetFolderPath(F18);
+				S18GlassCage->SetActorLabel(TEXT("S18_GlassCage"));
+				S18GlassCage->ConfigureAsGlassCage();
+			}
+			SpawnS18Item(FVector(160.f, 160.f, 55.f), Key0001DA, TEXT("S18_Item_Key0001"));
+
+			if (ASDSInteractablePropActor* S18PowerBox = World->SpawnActor<ASDSInteractablePropActor>(S18Origin + FVector(140.f, 40.f, 0.f), FRotator(0.f, 180.f, 0.f), SpawnParams))
+			{
+				S18PowerBox->SetFolderPath(F18);
+				S18PowerBox->SetActorLabel(TEXT("S18_PowerBox"));
+				S18PowerBox->ConfigureAsPowerBox();
+				if (USDSInteractableComponent* PowerBoxComp = S18PowerBox->GetInteractableComponent())
+				{
+					PowerBoxComp->RequiredEquippedItemTag = SDSGameplayTags::Item_Puzzle_Fuse;
+					PowerBoxComp->bConsumeEquippedItemOnSuccess = true;
+					if (S18GlassCage)
+					{
+						PowerBoxComp->LinkedTargetActorsToActivate.Add(S18GlassCage);
+					}
+				}
 			}
 
 			// =================================================================

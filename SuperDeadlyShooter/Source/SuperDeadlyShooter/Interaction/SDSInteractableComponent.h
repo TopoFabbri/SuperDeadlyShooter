@@ -77,6 +77,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction|Puzzle")
 	TArray<TObjectPtr<AActor>> LinkedTargetActorsToActivate;
 
+	UFUNCTION(BlueprintCallable, Category = "Interaction|Puzzle")
+	void ActivateFromLink(AActor* Instigator);
+
 	UPROPERTY(BlueprintAssignable, Category = "Interaction|Events")
 	FSDSOnInteractedSignature OnInteracted;
 

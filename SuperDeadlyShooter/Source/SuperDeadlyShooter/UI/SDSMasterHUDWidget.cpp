@@ -15,6 +15,7 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Core/SDSGameplayTags.h"
+#include "Interaction/SDSInteractionScannerComponent.h"
 #include "Player/SDSPlayerCharacter.h"
 #include "SuperDeadlyShooterGameModeBase.h"
 #include "UI/SDSCrosshairInteractionWidget.h"
@@ -176,6 +177,17 @@ TSharedRef<SWidget> USDSMasterHUDWidget::RebuildWidget()
 
 void USDSMasterHUDWidget::NativeDestruct()
 {
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(AlertToastTimerHandle);
+	}
+
+	if (BoundScannerComp.IsValid())
+	{
+		BoundScannerComp->OnInteractionFeedback.RemoveDynamic(this, &USDSMasterHUDWidget::HandleInteractionFeedback);
+		BoundScannerComp.Reset();
+	}
+
 	if (BoundAttributeSet.IsValid())
 	{
 		BoundAttributeSet->OnHealthChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleHealthChanged);
@@ -201,6 +213,44 @@ void USDSMasterHUDWidget::NativeDestruct()
 	}
 
 	Super::NativeDestruct();
+}
+
+void USDSMasterHUDWidget::ShowAlertToast(const FText& Message, const FLinearColor& Color, float DurationSeconds)
+{
+	if (!AlertToastHookText)
+	{
+		return;
+	}
+
+	AlertToastHookText->SetText(Message);
+	AlertToastHookText->SetColorAndOpacity(FSlateColor(Color));
+	AlertToastHookText->SetVisibility(Message.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(AlertToastTimerHandle);
+		if (!Message.IsEmpty() && DurationSeconds > 0.0f)
+		{
+			TWeakObjectPtr<USDSMasterHUDWidget> WeakThis(this);
+			World->GetTimerManager().SetTimer(
+				AlertToastTimerHandle,
+				[WeakThis]()
+				{
+					if (WeakThis.IsValid() && WeakThis->AlertToastHookText)
+					{
+						WeakThis->AlertToastHookText->SetText(FText::GetEmpty());
+						WeakThis->AlertToastHookText->SetVisibility(ESlateVisibility::Collapsed);
+					}
+				},
+				DurationSeconds,
+				false);
+		}
+	}
+}
+
+void USDSMasterHUDWidget::HandleInteractionFeedback(const FText& FeedbackText)
+{
+	ShowAlertToast(FeedbackText, FLinearColor(1.0f, 0.25f, 0.25f, 1.0f), 3.0f);
 }
 
 void USDSMasterHUDWidget::BindToPlayer(ASDSPlayerCharacter* InPlayer)
@@ -231,9 +281,21 @@ void USDSMasterHUDWidget::BindToPlayer(ASDSPlayerCharacter* InPlayer)
 		BoundASC.Reset();
 	}
 
+	if (BoundScannerComp.IsValid())
+	{
+		BoundScannerComp->OnInteractionFeedback.RemoveDynamic(this, &USDSMasterHUDWidget::HandleInteractionFeedback);
+		BoundScannerComp.Reset();
+	}
+
 	if (!InPlayer)
 	{
 		return;
+	}
+
+	if (USDSInteractionScannerComponent* ScannerComp = InPlayer->GetInteractionScannerComponent())
+	{
+		BoundScannerComp = ScannerComp;
+		ScannerComp->OnInteractionFeedback.AddUniqueDynamic(this, &USDSMasterHUDWidget::HandleInteractionFeedback);
 	}
 
 	if (CrosshairWidget)

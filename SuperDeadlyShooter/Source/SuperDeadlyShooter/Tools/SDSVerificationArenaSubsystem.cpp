@@ -18,6 +18,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
+#include "Interaction/SDSInteractableComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Model.h"
@@ -794,6 +795,43 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		S17SwapPedestal->bSwapWithEquippedWeapon = true;
 		S17SwapPedestal->ConfigureWeaponPickup(USDSWeaponDataAsset::CreateDefaultShotgunPreset(&InWorld), FLinearColor(0.95f, 0.35f, 0.2f, 1.0f));
+	}
+
+	// Station 18: Puzzle Combinator & Wrong-Combination Feedback
+	const FVector S18Origin(500.f, 1350.f, 5.f);
+	if (ASDSVerificationMarker* S18Marker = InWorld.SpawnActor<ASDSVerificationMarker>(S18Origin + FVector(0.f, 0.f, 120.f), FRotator::ZeroRotator, S15Params))
+	{
+		S18Marker->ConfigureMarker(FLinearColor(0.95f, 0.65f, 0.2f, 1.0f), FText::FromString(TEXT("STATION 18: PUZZLE COMBINATOR & FEEDBACK")), FText::FromString(TEXT("[E] Pick Up Items | [Q] Cycle Object | [E] Power Box")));
+	}
+	auto SpawnS18Item = [&](const FVector& Offset, USDSInventoryItemDataAsset* ItemAsset)
+	{
+		if (ASDSInventoryItemPickupActor* Pickup = InWorld.SpawnActor<ASDSInventoryItemPickupActor>(S18Origin + Offset, FRotator::ZeroRotator, S15Params))
+		{
+			Pickup->ConfigureItemPickup(ItemAsset);
+		}
+	};
+	SpawnS18Item(FVector(140.f, -180.f, 0.f), USDSInventoryItemDataAsset::CreateDefaultRustyCogPreset(&InWorld));
+	SpawnS18Item(FVector(140.f, -80.f, 0.f), USDSInventoryItemDataAsset::CreateDefaultAncientFusePreset(&InWorld));
+
+	ASDSInteractablePropActor* S18GlassCage = InWorld.SpawnActor<ASDSInteractablePropActor>(S18Origin + FVector(160.f, 160.f, 0.f), FRotator(0.f, 180.f, 0.f), S15Params);
+	if (S18GlassCage)
+	{
+		S18GlassCage->ConfigureAsGlassCage();
+	}
+	SpawnS18Item(FVector(160.f, 160.f, 55.f), USDSInventoryItemDataAsset::CreateDefaultKey0001Preset(&InWorld));
+
+	if (ASDSInteractablePropActor* S18PowerBox = InWorld.SpawnActor<ASDSInteractablePropActor>(S18Origin + FVector(140.f, 40.f, 0.f), FRotator(0.f, 180.f, 0.f), S15Params))
+	{
+		S18PowerBox->ConfigureAsPowerBox();
+		if (USDSInteractableComponent* PowerBoxComp = S18PowerBox->GetInteractableComponent())
+		{
+			PowerBoxComp->RequiredEquippedItemTag = SDSGameplayTags::Item_Puzzle_Fuse;
+			PowerBoxComp->bConsumeEquippedItemOnSuccess = true;
+			if (S18GlassCage)
+			{
+				PowerBoxComp->LinkedTargetActorsToActivate.Add(S18GlassCage);
+			}
+		}
 	}
 }
 

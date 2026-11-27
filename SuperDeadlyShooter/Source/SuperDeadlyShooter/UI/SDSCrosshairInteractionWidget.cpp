@@ -77,7 +77,6 @@ void USDSCrosshairInteractionWidget::NativeDestruct()
 	if (BoundScanner.IsValid())
 	{
 		BoundScanner->OnFocusedInteractableChanged.RemoveDynamic(this, &USDSCrosshairInteractionWidget::HandleFocusedInteractableChanged);
-		BoundScanner->OnInteractionFeedback.RemoveDynamic(this, &USDSCrosshairInteractionWidget::HandleInteractionFeedback);
 		BoundScanner.Reset();
 	}
 
@@ -89,7 +88,6 @@ void USDSCrosshairInteractionWidget::BindToScanner(USDSInteractionScannerCompone
 	if (BoundScanner.IsValid())
 	{
 		BoundScanner->OnFocusedInteractableChanged.RemoveDynamic(this, &USDSCrosshairInteractionWidget::HandleFocusedInteractableChanged);
-		BoundScanner->OnInteractionFeedback.RemoveDynamic(this, &USDSCrosshairInteractionWidget::HandleInteractionFeedback);
 	}
 
 	BoundScanner = InScanner;
@@ -97,7 +95,6 @@ void USDSCrosshairInteractionWidget::BindToScanner(USDSInteractionScannerCompone
 	if (BoundScanner.IsValid())
 	{
 		BoundScanner->OnFocusedInteractableChanged.AddUniqueDynamic(this, &USDSCrosshairInteractionWidget::HandleFocusedInteractableChanged);
-		BoundScanner->OnInteractionFeedback.AddUniqueDynamic(this, &USDSCrosshairInteractionWidget::HandleInteractionFeedback);
 	}
 
 	UpdateInteractionPrompt(false, FText::GetEmpty(), FText::GetEmpty());
