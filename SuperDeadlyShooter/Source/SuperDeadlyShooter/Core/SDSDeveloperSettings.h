@@ -26,7 +26,7 @@ public:
 
 	/** Automatically spawn Station 01 verification actors on world begin play. */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena")
-	bool bAutoBuildVerificationArena = true;
+	bool bAutoBuildVerificationArena = false;
 
 	/** Allow the Verification Arena subsystem to build in any loaded map (false isolates it to L_VerificationArena). */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena")
