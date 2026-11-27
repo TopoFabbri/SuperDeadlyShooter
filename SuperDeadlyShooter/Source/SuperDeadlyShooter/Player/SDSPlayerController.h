@@ -7,6 +7,7 @@
 
 class USDSEndingScreenWidget;
 class USDSMasterHUDWidget;
+class USDSTelemetryOverlayWidget;
 
 /**
  * PlayerController for SuperDeadlyShooter.
@@ -24,15 +25,22 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "UI|Ending")
 	void RestartCurrentRun();
 
+	UFUNCTION(BlueprintCallable, Category = "UI|Telemetry")
+	void ToggleTelemetryOverlay();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void OnPossess(APawn* InPawn) override;
+	virtual void SetupInputComponent() override;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI")
 	TSubclassOf<USDSMasterHUDWidget> MasterHUDWidgetClass;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI")
 	TSubclassOf<USDSEndingScreenWidget> EndingScreenWidgetClass;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI")
+	TSubclassOf<USDSTelemetryOverlayWidget> TelemetryOverlayWidgetClass;
 
 private:
 	void RegisterPlayerInputContext();
@@ -47,4 +55,7 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<USDSEndingScreenWidget> EndingScreenWidget;
+
+	UPROPERTY()
+	TObjectPtr<USDSTelemetryOverlayWidget> TelemetryOverlayWidget;
 };

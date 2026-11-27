@@ -7,6 +7,7 @@
 #include "SuperDeadlyShooterGameModeBase.h"
 #include "UI/SDSEndingScreenWidget.h"
 #include "UI/SDSMasterHUDWidget.h"
+#include "UI/SDSTelemetryOverlayWidget.h"
 #include "Weapons/SDSWeaponEquipmentComponent.h"
 
 ASDSPlayerController::ASDSPlayerController()
@@ -14,6 +15,7 @@ ASDSPlayerController::ASDSPlayerController()
 	bShowMouseCursor = false;
 	MasterHUDWidgetClass = USDSMasterHUDWidget::StaticClass();
 	EndingScreenWidgetClass = USDSEndingScreenWidget::StaticClass();
+	TelemetryOverlayWidgetClass = USDSTelemetryOverlayWidget::StaticClass();
 }
 
 void ASDSPlayerController::BeginPlay()
@@ -26,6 +28,48 @@ void ASDSPlayerController::BeginPlay()
 
 	RegisterPlayerInputContext();
 	BindGameModeDelegates();
+}
+
+void ASDSPlayerController::SetupInputComponent()
+{
+	Super::SetupInputComponent();
+
+	if (InputComponent)
+	{
+		InputComponent->BindKey(EKeys::F9, IE_Pressed, this, &ASDSPlayerController::ToggleTelemetryOverlay);
+	}
+}
+
+void ASDSPlayerController::ToggleTelemetryOverlay()
+{
+	if (!IsLocalController())
+	{
+		return;
+	}
+
+	if (!TelemetryOverlayWidget && TelemetryOverlayWidgetClass)
+	{
+		TelemetryOverlayWidget = CreateWidget<USDSTelemetryOverlayWidget>(this, TelemetryOverlayWidgetClass);
+		if (TelemetryOverlayWidget)
+		{
+			TelemetryOverlayWidget->AddToViewport(100);
+			TelemetryOverlayWidget->SetVisibility(ESlateVisibility::Collapsed);
+		}
+	}
+
+	if (TelemetryOverlayWidget)
+	{
+		const bool bIsCurrentlyVisible = TelemetryOverlayWidget->GetVisibility() != ESlateVisibility::Collapsed;
+		if (bIsCurrentlyVisible)
+		{
+			TelemetryOverlayWidget->SetVisibility(ESlateVisibility::Collapsed);
+		}
+		else
+		{
+			TelemetryOverlayWidget->RefreshAuditReport();
+			TelemetryOverlayWidget->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		}
+	}
 }
 
 void ASDSPlayerController::OnPossess(APawn* InPawn)
