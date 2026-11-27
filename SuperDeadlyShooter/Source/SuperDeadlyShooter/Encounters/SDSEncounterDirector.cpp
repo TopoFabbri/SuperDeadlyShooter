@@ -188,7 +188,7 @@ ASDSEnemyCharacter* ASDSEncounterDirector::TrySpawnOneEnemy()
 
 	PruneInactiveEnemies();
 
-	const int32 MaxAllowed = Config->GetEffectiveMaxConcurrentEnemies(CurrentKills);
+	const int32 MaxAllowed = Config->GetEffectiveMaxConcurrentEnemies(CurrentKills) + FMath::Max(0, SurvivalBonusConcurrentSlots);
 	if (ActiveEnemies.Num() >= MaxAllowed)
 	{
 		return nullptr;
@@ -371,4 +371,9 @@ void ASDSEncounterDirector::EnsureDefaultBehaviorAndLoot(ASDSEnemyCharacter* Spa
 void ASDSEncounterDirector::HandleEndingEvaluated(const FSDSEndingTier& EvaluatedEnding, int32 FinalKillCount)
 {
 	StopEncounters();
+}
+
+void ASDSEncounterDirector::SetSurvivalBonusConcurrentSlots(int32 InBonusSlots)
+{
+	SurvivalBonusConcurrentSlots = FMath::Max(0, InBonusSlots);
 }

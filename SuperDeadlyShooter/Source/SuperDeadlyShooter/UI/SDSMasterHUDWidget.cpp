@@ -15,8 +15,10 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Core/SDSGameplayTags.h"
+#include "EngineUtils.h"
 #include "Interaction/SDSInteractionScannerComponent.h"
 #include "Player/SDSPlayerCharacter.h"
+#include "Quest/SDSDestinyDoor.h"
 #include "SuperDeadlyShooterGameModeBase.h"
 #include "UI/SDSCrosshairInteractionWidget.h"
 #include "Weapons/SDSWeaponDataAsset.h"
@@ -205,6 +207,12 @@ void USDSMasterHUDWidget::NativeDestruct()
 		BoundGameMode->OnKillCountChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleKillCountChanged);
 	}
 
+	if (BoundDestinyDoor.IsValid())
+	{
+		BoundDestinyDoor->OnSurvivalTimerUpdated.RemoveDynamic(this, &USDSMasterHUDWidget::HandleSurvivalTimerUpdated);
+		BoundDestinyDoor.Reset();
+	}
+
 	if (BoundASC.IsValid() && KeyTagDelegateHandle.IsValid())
 	{
 		BoundASC->RegisterGameplayTagEvent(SDSGameplayTags::Item_Key_0001, EGameplayTagEventType::NewOrRemoved)
@@ -287,9 +295,33 @@ void USDSMasterHUDWidget::BindToPlayer(ASDSPlayerCharacter* InPlayer)
 		BoundScannerComp.Reset();
 	}
 
+	if (BoundDestinyDoor.IsValid())
+	{
+		BoundDestinyDoor->OnSurvivalTimerUpdated.RemoveDynamic(this, &USDSMasterHUDWidget::HandleSurvivalTimerUpdated);
+		BoundDestinyDoor.Reset();
+	}
+
 	if (!InPlayer)
 	{
 		return;
+	}
+
+	if (UWorld* World = InPlayer->GetWorld())
+	{
+		for (TActorIterator<ASDSDestinyDoor> It(World); It; ++It)
+		{
+			if (ASDSDestinyDoor* Door = *It)
+			{
+				BoundDestinyDoor = Door;
+				Door->OnSurvivalTimerUpdated.AddUniqueDynamic(this, &USDSMasterHUDWidget::HandleSurvivalTimerUpdated);
+				const float Remaining = Door->GetSurvivalTimerRemainingSeconds();
+				if (Remaining >= 0.0f)
+				{
+					UpdateSurvivalTimerDisplay(Remaining, Remaining <= 0.0f);
+				}
+				break;
+			}
+		}
 	}
 
 	if (USDSInteractionScannerComponent* ScannerComp = InPlayer->GetInteractionScannerComponent())
@@ -547,4 +579,35 @@ void USDSMasterHUDWidget::UpdateKillCounterDisplay(int32 KillCount)
 	{
 		KillCounterText->SetText(FText::FromString(FString::Printf(TEXT("KILLS: %d"), KillCount)));
 	}
+}
+
+void USDSMasterHUDWidget::HandleSurvivalTimerUpdated(float RemainingSeconds, bool bTimerCompleted)
+{
+	UpdateSurvivalTimerDisplay(RemainingSeconds, bTimerCompleted);
+}
+
+void USDSMasterHUDWidget::UpdateSurvivalTimerDisplay(float RemainingSeconds, bool bTimerCompleted)
+{
+	if (!SurvivalTimerHookText)
+	{
+		return;
+	}
+
+	SurvivalTimerHookText->SetVisibility(ESlateVisibility::HitTestInvisible);
+
+	if (bTimerCompleted || RemainingSeconds <= 0.0f)
+	{
+		SurvivalTimerHookText->SetText(FText::FromString(TEXT("SURVIVAL COMPLETE - DOOR UNLOCKED")));
+		SurvivalTimerHookText->SetColorAndOpacity(FSlateColor(FLinearColor(0.35f, 1.0f, 0.45f)));
+		return;
+	}
+
+	const int32 TotalSeconds = FMath::Max(0, FMath::CeilToInt(RemainingSeconds));
+	const int32 Minutes = TotalSeconds / 60;
+	const int32 Seconds = TotalSeconds % 60;
+	SurvivalTimerHookText->SetText(FText::FromString(FString::Printf(TEXT("SURVIVE: %02d:%02d"), Minutes, Seconds)));
+	SurvivalTimerHookText->SetColorAndOpacity(
+		TotalSeconds <= 15
+			? FSlateColor(FLinearColor(1.0f, 0.45f, 0.25f))
+			: FSlateColor(FLinearColor(0.95f, 0.9f, 0.45f)));
 }

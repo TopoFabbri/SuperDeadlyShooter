@@ -23,4 +23,10 @@ public:
 
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Quest|Door")
 	FGameplayTag GetConditionTag() const;
+
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Quest|Door")
+	void TickCondition(float DeltaTime, AActor* OwnerActor);
+
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Quest|Door")
+	void ResetCondition();
 };

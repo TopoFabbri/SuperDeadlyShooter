@@ -55,6 +55,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Encounter")
 	ASDSEnemyCharacter* TrySpawnOneEnemy();
 
+	UFUNCTION(BlueprintCallable, Category = "Encounter")
+	void SetSurvivalBonusConcurrentSlots(int32 InBonusSlots);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -79,4 +82,5 @@ private:
 	FTimerHandle StartDelayTimerHandle;
 	FTimerHandle SpawnLoopTimerHandle;
 	bool bEncountersRunning = false;
+	int32 SurvivalBonusConcurrentSlots = 0;
 };

@@ -8,6 +8,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Quest/SDSDoorUnlockCondition.h"
 #include "Quest/SDSKeyDoorUnlockCondition.h"
+#include "Quest/SDSSurvivalTimerUnlockCondition.h"
 #include "SuperDeadlyShooterGameModeBase.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -73,6 +74,9 @@ ASDSDestinyDoor::ASDSDestinyDoor()
 
 	USDSKeyDoorUnlockCondition* DefaultKeyCondition = CreateDefaultSubobject<USDSKeyDoorUnlockCondition>(TEXT("DefaultKeyCondition"));
 	UnlockConditions.Add(DefaultKeyCondition);
+
+	USDSSurvivalTimerUnlockCondition* DefaultSurvivalCondition = CreateDefaultSubobject<USDSSurvivalTimerUnlockCondition>(TEXT("DefaultSurvivalCondition"));
+	UnlockConditions.Add(DefaultSurvivalCondition);
 }
 
 void ASDSDestinyDoor::BeginPlay()
@@ -100,6 +104,19 @@ void ASDSDestinyDoor::BeginPlay()
 		LockIndicatorMat = LockIndicatorMesh->CreateAndSetMaterialInstanceDynamic(0);
 	}
 
+	if (bEnableSurvivalTimer && GetSurvivalTimerRemainingSeconds() < 0.0f)
+	{
+		UnlockConditions.Add(NewObject<USDSSurvivalTimerUnlockCondition>(this, TEXT("RuntimeSurvivalTimerCondition")));
+	}
+
+	for (USDSDoorUnlockCondition* Condition : UnlockConditions)
+	{
+		if (Condition)
+		{
+			Condition->ResetCondition();
+		}
+	}
+
 	UpdateLockVisuals(false);
 }
 
@@ -112,6 +129,14 @@ void ASDSDestinyDoor::Tick(float DeltaTime)
 		CurrentSwingAngle = FMath::FInterpTo(CurrentSwingAngle, DoorSwingAngle, DeltaTime, DoorSwingSpeed);
 		DoorHingePivot->SetRelativeRotation(FRotator(0.0f, CurrentSwingAngle, 0.0f));
 		return;
+	}
+
+	for (USDSDoorUnlockCondition* Condition : UnlockConditions)
+	{
+		if (Condition)
+		{
+			Condition->TickCondition(DeltaTime, this);
+		}
 	}
 
 	ConditionCheckTimer += DeltaTime;
@@ -128,6 +153,16 @@ void ASDSDestinyDoor::Tick(float DeltaTime)
 		{
 			bIsUnlocked = bNowUnlocked;
 			UpdateLockVisuals(bIsUnlocked);
+		}
+
+		for (const USDSDoorUnlockCondition* Condition : UnlockConditions)
+		{
+			if (const USDSSurvivalTimerUnlockCondition* TimerCondition = Cast<USDSSurvivalTimerUnlockCondition>(Condition))
+			{
+				const float Remaining = TimerCondition->GetRemainingSeconds();
+				OnSurvivalTimerUpdated.Broadcast(Remaining, Remaining <= 0.0f);
+				break;
+			}
 		}
 	}
 }
@@ -180,12 +215,37 @@ void ASDSDestinyDoor::Interact_Implementation(AActor* InteractingActor)
 void ASDSDestinyDoor::ResetDoorState()
 {
 	bIsOpened = false;
+	bIsUnlocked = false;
 	CurrentSwingAngle = 0.0f;
 	if (DoorHingePivot)
 	{
 		DoorHingePivot->SetRelativeRotation(FRotator::ZeroRotator);
 	}
+	for (USDSDoorUnlockCondition* Condition : UnlockConditions)
+	{
+		if (Condition)
+		{
+			Condition->ResetCondition();
+		}
+	}
 	UpdateLockVisuals(bIsUnlocked);
+	const float Remaining = GetSurvivalTimerRemainingSeconds();
+	if (Remaining >= 0.0f)
+	{
+		OnSurvivalTimerUpdated.Broadcast(Remaining, Remaining <= 0.0f);
+	}
+}
+
+float ASDSDestinyDoor::GetSurvivalTimerRemainingSeconds() const
+{
+	for (const USDSDoorUnlockCondition* Condition : UnlockConditions)
+	{
+		if (const USDSSurvivalTimerUnlockCondition* TimerCondition = Cast<USDSSurvivalTimerUnlockCondition>(Condition))
+		{
+			return TimerCondition->GetRemainingSeconds();
+		}
+	}
+	return -1.0f;
 }
 
 FText ASDSDestinyDoor::GetInteractableDisplayName_Implementation() const

@@ -12,6 +12,7 @@ class UStaticMeshComponent;
 class UTextRenderComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FSDSOnPlayerEscapedPurgatorySignature, AActor*, EscapingPlayer);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FSDSOnSurvivalTimerUpdatedSignature, float, RemainingSeconds, bool, bTimerCompleted);
 
 /**
  * Destiny Door that blocks escape until UnlockConditions are satisfied.
@@ -63,6 +64,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Quest|Door")
 	bool bRequireAllConditions = false;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Quest|Door")
+	bool bEnableSurvivalTimer = true;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Quest|Door", meta = (ClampMin = "10.0", ClampMax = "170.0"))
 	float DoorSwingAngle = 95.0f;
 
@@ -72,9 +76,15 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Quest|Events")
 	FSDSOnPlayerEscapedPurgatorySignature OnPlayerEscapedPurgatory;
 
+	UPROPERTY(BlueprintAssignable, Category = "Quest|Events")
+	FSDSOnSurvivalTimerUpdatedSignature OnSurvivalTimerUpdated;
+
 	/** Resets the door back to closed state so it can be re-tested in the same PIE session. */
 	UFUNCTION(BlueprintCallable, Category = "Quest|Door")
 	void ResetDoorState();
+
+	UFUNCTION(BlueprintPure, Category = "Quest|Door")
+	float GetSurvivalTimerRemainingSeconds() const;
 
 private:
 	bool EvaluateConditions(const AActor* InteractingActor, FText* OutFirstFailure = nullptr) const;

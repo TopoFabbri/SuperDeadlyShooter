@@ -14,3 +14,11 @@ FGameplayTag USDSDoorUnlockCondition::GetConditionTag_Implementation() const
 {
 	return FGameplayTag::EmptyTag;
 }
+
+void USDSDoorUnlockCondition::TickCondition_Implementation(float DeltaTime, AActor* OwnerActor)
+{
+}
+
+void USDSDoorUnlockCondition::ResetCondition_Implementation()
+{
+}

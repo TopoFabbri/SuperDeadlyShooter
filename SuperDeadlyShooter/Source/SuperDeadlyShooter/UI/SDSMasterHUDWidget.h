@@ -5,6 +5,7 @@
 #include "GameplayTagContainer.h"
 #include "SDSMasterHUDWidget.generated.h"
 
+class ASDSDestinyDoor;
 class ASDSPlayerCharacter;
 class ASuperDeadlyShooterGameModeBase;
 class UAbilitySystemComponent;
@@ -67,12 +68,16 @@ private:
 	UFUNCTION()
 	void HandleInteractionFeedback(const FText& FeedbackText);
 
+	UFUNCTION()
+	void HandleSurvivalTimerUpdated(float RemainingSeconds, bool bTimerCompleted);
+
 	void UpdateHealthDisplay(float CurrentHealth, float MaxHealth);
 	void UpdateAmmoDisplay(int32 CurrentClip, int32 CurrentReserve);
 	void UpdateWeaponSlotDisplays();
 	void UpdateObjectiveDisplay(bool bHasKey);
 	void UpdateKillCounterDisplay(int32 KillCount);
 	void UpdateCurrentObjectDisplay(USDSInventoryItemDataAsset* NewItem, int32 NewIndex, int32 TotalCount);
+	void UpdateSurvivalTimerDisplay(float RemainingSeconds, bool bTimerCompleted);
 
 	UPROPERTY()
 	TObjectPtr<USDSCrosshairInteractionWidget> CrosshairWidget;
@@ -120,6 +125,7 @@ private:
 	TWeakObjectPtr<USDSInventoryComponent> BoundInventoryComp;
 	TWeakObjectPtr<USDSInteractionScannerComponent> BoundScannerComp;
 	TWeakObjectPtr<ASuperDeadlyShooterGameModeBase> BoundGameMode;
+	TWeakObjectPtr<ASDSDestinyDoor> BoundDestinyDoor;
 	TWeakObjectPtr<UAbilitySystemComponent> BoundASC;
 	FDelegateHandle KeyTagDelegateHandle;
 	FTimerHandle AlertToastTimerHandle;
