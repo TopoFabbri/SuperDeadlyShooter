@@ -46,7 +46,7 @@ public:
 
 	/** Project milestone/version label displayed on the 3D Status Board. */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena")
-	FString ProjectVersionLabel = TEXT("0.14.0-S14");
+	FString ProjectVersionLabel = TEXT("0.15.0-S15");
 
 	/** Default pad color for Station 01 Verification Marker. */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Verification Arena")

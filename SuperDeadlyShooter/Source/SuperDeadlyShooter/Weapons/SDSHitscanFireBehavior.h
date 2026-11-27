@@ -32,6 +32,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Hitscan")
 	float MissDeflectionDegrees = 4.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Hitscan", meta = (ClampMin = "1"))
+	int32 PelletCount = 1;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Hitscan")
 	FColor TracerColor = FColor(255, 200, 40);
 

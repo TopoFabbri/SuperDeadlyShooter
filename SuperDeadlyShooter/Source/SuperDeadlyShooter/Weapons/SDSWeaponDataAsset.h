@@ -56,4 +56,12 @@ public:
 	/** Creates a runtime preset configured as the default Purgatory Assault Rifle. */
 	UFUNCTION(BlueprintCallable, Category = "Weapon|Presets")
 	static USDSWeaponDataAsset* CreateDefaultMainRiflePreset(UObject* Outer);
+
+	/** Creates a runtime preset configured as the Bouncing Grenade Launcher. */
+	UFUNCTION(BlueprintCallable, Category = "Weapon|Presets")
+	static USDSWeaponDataAsset* CreateDefaultGrenadeLauncherPreset(UObject* Outer);
+
+	/** Creates a runtime preset configured as the Purgatory Shotgun (multi-pellet). */
+	UFUNCTION(BlueprintCallable, Category = "Weapon|Presets")
+	static USDSWeaponDataAsset* CreateDefaultShotgunPreset(UObject* Outer);
 };

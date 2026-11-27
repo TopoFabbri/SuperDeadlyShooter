@@ -40,6 +40,8 @@
 #include "Tools/SDSTargetDummyActor.h"
 #include "Tools/SDSStatusBoardActor.h"
 #include "Tools/SDSVerificationMarker.h"
+#include "Tools/SDSWeaponPickupActor.h"
+#include "Weapons/SDSWeaponDataAsset.h"
 
 bool USDSVerificationArenaSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
@@ -658,6 +660,114 @@ void USDSVerificationArenaSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		S11Params))
 	{
 		HazardPad->ConfigurePad(9999.0f, TEXT("LETHAL HAZARD PAD [FINAL Z]"), true);
+	}
+
+	// =========================================================================
+	// Station 15: Physics Projectile, Weapon Rack & Ricochet Bounce Test
+	// =========================================================================
+	const FVector S15Origin = GroundOrigin - RightDir * 550.f + ForwardDir * 150.f;
+	FActorSpawnParameters S15Params;
+	S15Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	if (ASDSVerificationMarker* S15Marker = InWorld.SpawnActor<ASDSVerificationMarker>(
+		S15Origin,
+		FRotator::ZeroRotator,
+		S15Params))
+	{
+		S15Marker->ConfigureMarker(
+			FLinearColor(1.0f, 0.4f, 0.1f, 1.0f),
+			FText::FromString(TEXT("PROJECTILE BOUNCE TEST")),
+			FText::FromString(TEXT("Equip Launcher [E] -> Fire at Angled Wall to hit Corner Dummies")));
+	}
+
+	// Weapon Rack (3 pedestals: Grenade Launcher, Shotgun, Assault Rifle)
+	const FVector RackBase = S15Origin + RightDir * 220.f - ForwardDir * 40.f;
+	const FRotator RackRot = (-ForwardDir).Rotation();
+
+	if (ASDSWeaponPickupActor* LauncherPickup = InWorld.SpawnActor<ASDSWeaponPickupActor>(
+		RackBase - ForwardDir * 120.f,
+		RackRot,
+		S15Params))
+	{
+		LauncherPickup->ConfigureWeaponPickup(
+			USDSWeaponDataAsset::CreateDefaultGrenadeLauncherPreset(&InWorld),
+			FLinearColor(1.0f, 0.35f, 0.05f, 1.0f));
+	}
+
+	if (ASDSWeaponPickupActor* ShotgunPickup = InWorld.SpawnActor<ASDSWeaponPickupActor>(
+		RackBase,
+		RackRot,
+		S15Params))
+	{
+		ShotgunPickup->ConfigureWeaponPickup(
+			USDSWeaponDataAsset::CreateDefaultShotgunPreset(&InWorld),
+			FLinearColor(1.0f, 0.8f, 0.15f, 1.0f));
+	}
+
+	if (ASDSWeaponPickupActor* RiflePickup = InWorld.SpawnActor<ASDSWeaponPickupActor>(
+		RackBase + ForwardDir * 120.f,
+		RackRot,
+		S15Params))
+	{
+		RiflePickup->ConfigureWeaponPickup(
+			USDSWeaponDataAsset::CreateDefaultMainRiflePreset(&InWorld),
+			FLinearColor(0.2f, 0.8f, 1.0f, 1.0f));
+	}
+
+	// Angled 45-degree Ricochet Deflector Wall in front of the Bounce Test marker
+	const FVector DeflectorLoc = S15Origin + ForwardDir * 550.f + FVector(0.f, 0.f, 150.f);
+	const FRotator DeflectorRot(0.f, SpawnRotation.Yaw + 45.f, 0.f);
+	if (CubeMesh)
+	{
+		if (AStaticMeshActor* DeflectorWall = InWorld.SpawnActor<AStaticMeshActor>(DeflectorLoc, DeflectorRot, S15Params))
+		{
+			if (UStaticMeshComponent* WallMesh = DeflectorWall->GetStaticMeshComponent())
+			{
+				WallMesh->SetMobility(EComponentMobility::Movable);
+				WallMesh->SetStaticMesh(CubeMesh);
+				WallMesh->SetWorldScale3D(FVector(0.4f, 4.0f, 3.0f));
+				if (UMaterialInstanceDynamic* DynMat = WallMesh->CreateAndSetMaterialInstanceDynamic(0))
+				{
+					DynMat->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(0.15f, 0.65f, 0.95f, 1.0f));
+					DynMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.15f, 0.65f, 0.95f, 1.0f));
+				}
+			}
+		}
+
+		// Corner Cover Baffle Wall blocking direct fire to the 3 clustered dummies
+		const FVector BaffleLoc = S15Origin + ForwardDir * 330.f - RightDir * 360.f + FVector(0.f, 0.f, 150.f);
+		if (AStaticMeshActor* BaffleWall = InWorld.SpawnActor<AStaticMeshActor>(BaffleLoc, ForwardDir.Rotation(), S15Params))
+		{
+			if (UStaticMeshComponent* BaffleMesh = BaffleWall->GetStaticMeshComponent())
+			{
+				BaffleMesh->SetMobility(EComponentMobility::Movable);
+				BaffleMesh->SetStaticMesh(CubeMesh);
+				BaffleMesh->SetWorldScale3D(FVector(0.4f, 3.2f, 3.0f));
+				if (UMaterialInstanceDynamic* DynMat = BaffleMesh->CreateAndSetMaterialInstanceDynamic(0))
+				{
+					DynMat->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(0.25f, 0.25f, 0.28f, 1.0f));
+					DynMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.25f, 0.25f, 0.28f, 1.0f));
+				}
+			}
+		}
+	}
+
+	// 3 Clustered Target Dummies tucked behind the corner baffle wall
+	const FVector ClusterCenter = S15Origin + ForwardDir * 550.f - RightDir * 420.f;
+	const FVector DummyOffsets[3] = {
+		FVector::ZeroVector,
+		ForwardDir * 95.f - RightDir * 60.f,
+		-ForwardDir * 95.f - RightDir * 60.f
+	};
+	for (int32 i = 0; i < 3; ++i)
+	{
+		if (ASDSTargetDummyActor* CornerDummy = InWorld.SpawnActor<ASDSTargetDummyActor>(
+			ClusterCenter + DummyOffsets[i],
+			RightDir.Rotation(),
+			S15Params))
+		{
+			CornerDummy->ConfigureTarget(100.f, FLinearColor(0.9f, 0.2f, 0.1f, 1.0f), FString::Printf(TEXT("CORNER DUMMY %d"), i + 1));
+		}
 	}
 }
 
