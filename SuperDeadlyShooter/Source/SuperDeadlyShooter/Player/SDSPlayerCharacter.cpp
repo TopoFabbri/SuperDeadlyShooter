@@ -7,7 +7,9 @@
 #include "Inventory/SDSInventoryComponent.h"
 #include "Weapons/SDSWeaponEquipmentComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -17,6 +19,7 @@
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "SuperDeadlyShooter.h"
+#include "UObject/ConstructorHelpers.h"
 
 namespace SDSInputHelpers
 {
@@ -73,6 +76,14 @@ ASDSPlayerCharacter::ASDSPlayerCharacter()
 
 	ThirdPersonVisualRoot = CreateDefaultSubobject<USceneComponent>(TEXT("ThirdPersonVisualRoot"));
 	ThirdPersonVisualRoot->SetupAttachment(GetCapsuleComponent());
+
+	static ConstructorHelpers::FObjectFinder<USkeletalMesh> HeroMesh(TEXT("/Game/Art/Characters/SK_Hero_Bob.SK_Hero_Bob"));
+	if (HeroMesh.Succeeded() && GetMesh())
+	{
+		GetMesh()->SetSkeletalMeshAsset(HeroMesh.Object);
+		GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -96.f));
+		GetMesh()->SetRelativeRotation(FRotator::ZeroRotator);
+	}
 
 	InteractionScannerComponent = CreateDefaultSubobject<USDSInteractionScannerComponent>(TEXT("InteractionScannerComponent"));
 

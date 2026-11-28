@@ -7,6 +7,8 @@
 #include "GameplayTagContainer.h"
 #include "SDSCharacterArchetypeDataAsset.generated.h"
 
+class USkeletalMesh;
+
 /**
  * USDSCharacterArchetypeDataAsset
  * Data asset defining character archetype stats, scale, and debug visualization settings.
@@ -17,6 +19,10 @@ class SUPERDEADLYSHOOTER_API USDSCharacterArchetypeDataAsset : public UPrimaryDa
 	GENERATED_BODY()
 
 public:
+	/** Optional skeletal mesh override for characters using this archetype. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Archetype")
+	TObjectPtr<USkeletalMesh> CharacterMesh;
+
 	/** Display name for this character archetype. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Archetype")
 	FText ArchetypeName = FText::FromString(TEXT("Default Bob"));

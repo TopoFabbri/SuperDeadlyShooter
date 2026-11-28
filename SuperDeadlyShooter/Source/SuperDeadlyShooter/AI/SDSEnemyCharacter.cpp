@@ -6,8 +6,10 @@
 #include "AI/SDSEnemyAttackBehavior.h"
 #include "Combat/SDSDamageHandlerComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Pickups/SDSLootDropComponent.h"
 #include "TimerManager.h"
@@ -103,8 +105,28 @@ void ASDSEnemyCharacter::ApplyArchetype(USDSCharacterArchetypeDataAsset* NewArch
 	BaseBodyColor = NewArchetype->DebugColor;
 	CachedArchetypeName = NewArchetype->ArchetypeName;
 
-	if (BodyMesh)
+	if (NewArchetype->CharacterMesh && GetMesh())
 	{
+		GetMesh()->SetSkeletalMeshAsset(NewArchetype->CharacterMesh);
+		const float HalfHeight = GetCapsuleComponent() ? GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() : 88.f;
+		GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -HalfHeight));
+		GetMesh()->SetRelativeRotation(FRotator::ZeroRotator);
+		GetMesh()->SetRelativeScale3D(NewArchetype->VisualScale);
+		GetMesh()->SetVisibility(true);
+		if (BodyMesh)
+		{
+			BodyMesh->SetVisibility(false);
+			BodyMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+	}
+	else if (BodyMesh)
+	{
+		if (GetMesh())
+		{
+			GetMesh()->SetVisibility(false);
+		}
+		BodyMesh->SetVisibility(true);
+		BodyMesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 		BodyMesh->SetRelativeScale3D(BaseBodyScale);
 		if (UMaterialInstanceDynamic* DynMat = BodyMesh->CreateAndSetMaterialInstanceDynamic(0))
 		{
