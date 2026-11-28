@@ -21,18 +21,13 @@ ASDSDestinyDoor::ASDSDestinyDoor()
 
 	DoorFrameMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DoorFrameMesh"));
 	DoorFrameMesh->SetupAttachment(RootScene);
-	DoorFrameMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 130.0f));
-	DoorFrameMesh->SetRelativeScale3D(FVector(0.25f, 1.8f, 2.6f));
 	DoorFrameMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	DoorHingePivot = CreateDefaultSubobject<USceneComponent>(TEXT("DoorHingePivot"));
 	DoorHingePivot->SetupAttachment(RootScene);
-	DoorHingePivot->SetRelativeLocation(FVector(0.0f, -75.0f, 0.0f));
 
 	DoorPanelMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DoorPanelMesh"));
 	DoorPanelMesh->SetupAttachment(DoorHingePivot);
-	DoorPanelMesh->SetRelativeLocation(FVector(0.0f, 75.0f, 120.0f));
-	DoorPanelMesh->SetRelativeScale3D(FVector(0.18f, 1.5f, 2.4f));
 	DoorPanelMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	DoorPanelMesh->SetCollisionResponseToAllChannels(ECR_Block);
 	DoorPanelMesh->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
@@ -43,11 +38,36 @@ ASDSDestinyDoor::ASDSDestinyDoor()
 	LockIndicatorMesh->SetRelativeScale3D(FVector(0.18f, 0.18f, 0.18f));
 	LockIndicatorMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> FrameMeshFinder(TEXT("/Game/Art/Props/SM_DestinyDoorFrame.SM_DestinyDoorFrame"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> PanelMeshFinder(TEXT("/Game/Art/Props/SM_DestinyDoor.SM_DestinyDoor"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeFinder(TEXT("/Engine/BasicShapes/Cube.Cube"));
-	if (CubeFinder.Succeeded())
+
+	if (FrameMeshFinder.Succeeded())
+	{
+		DoorFrameMesh->SetStaticMesh(FrameMeshFinder.Object);
+		DoorFrameMesh->SetRelativeLocation(FVector::ZeroVector);
+		DoorFrameMesh->SetRelativeScale3D(FVector::OneVector);
+	}
+	else if (CubeFinder.Succeeded())
 	{
 		DoorFrameMesh->SetStaticMesh(CubeFinder.Object);
+		DoorFrameMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 130.0f));
+		DoorFrameMesh->SetRelativeScale3D(FVector(0.25f, 1.8f, 2.6f));
+	}
+
+	if (PanelMeshFinder.Succeeded())
+	{
+		DoorPanelMesh->SetStaticMesh(PanelMeshFinder.Object);
+		DoorHingePivot->SetRelativeLocation(FVector(0.0f, 54.6f, 0.0f));
+		DoorPanelMesh->SetRelativeLocation(FVector(0.0f, -54.6f, 0.0f));
+		DoorPanelMesh->SetRelativeScale3D(FVector::OneVector);
+	}
+	else if (CubeFinder.Succeeded())
+	{
 		DoorPanelMesh->SetStaticMesh(CubeFinder.Object);
+		DoorHingePivot->SetRelativeLocation(FVector(0.0f, -75.0f, 0.0f));
+		DoorPanelMesh->SetRelativeLocation(FVector(0.0f, 75.0f, 120.0f));
+		DoorPanelMesh->SetRelativeScale3D(FVector(0.18f, 1.5f, 2.4f));
 	}
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereFinder(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
@@ -83,7 +103,7 @@ void ASDSDestinyDoor::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (DoorFrameMesh)
+	if (DoorFrameMesh && DoorFrameMesh->GetStaticMesh() && DoorFrameMesh->GetStaticMesh()->GetName() == TEXT("Cube"))
 	{
 		if (UMaterialInstanceDynamic* FrameMat = DoorFrameMesh->CreateAndSetMaterialInstanceDynamic(0))
 		{
@@ -91,7 +111,7 @@ void ASDSDestinyDoor::BeginPlay()
 		}
 	}
 
-	if (DoorPanelMesh)
+	if (DoorPanelMesh && DoorPanelMesh->GetStaticMesh() && DoorPanelMesh->GetStaticMesh()->GetName() == TEXT("Cube"))
 	{
 		if (UMaterialInstanceDynamic* PanelMat = DoorPanelMesh->CreateAndSetMaterialInstanceDynamic(0))
 		{

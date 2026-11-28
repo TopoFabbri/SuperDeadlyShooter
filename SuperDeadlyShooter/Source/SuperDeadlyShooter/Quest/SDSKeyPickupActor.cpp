@@ -24,7 +24,6 @@ ASDSKeyPickupActor::ASDSKeyPickupActor()
 	KeyMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("KeyMesh"));
 	KeyMesh->SetupAttachment(RootScene);
 	KeyMesh->SetRelativeLocation(FVector(0.0f, 0.0f, BaseKeyZ));
-	KeyMesh->SetRelativeScale3D(FVector(0.35f, 0.14f, 0.65f));
 	KeyMesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	KeyMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
 	KeyMesh->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
@@ -35,10 +34,17 @@ ASDSKeyPickupActor::ASDSKeyPickupActor()
 		PedestalMesh->SetStaticMesh(CylinderFinder.Object);
 	}
 
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> KeyAssetFinder(TEXT("/Game/Art/Props/SM_Key_0001.SM_Key_0001"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeFinder(TEXT("/Engine/BasicShapes/Cube.Cube"));
-	if (CubeFinder.Succeeded())
+	if (KeyAssetFinder.Succeeded())
+	{
+		KeyMesh->SetStaticMesh(KeyAssetFinder.Object);
+		KeyMesh->SetRelativeScale3D(FVector::OneVector);
+	}
+	else if (CubeFinder.Succeeded())
 	{
 		KeyMesh->SetStaticMesh(CubeFinder.Object);
+		KeyMesh->SetRelativeScale3D(FVector(0.35f, 0.14f, 0.65f));
 	}
 
 	KeyLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("KeyLight"));
@@ -73,7 +79,7 @@ void ASDSKeyPickupActor::BeginPlay()
 		}
 	}
 
-	if (KeyMesh)
+	if (KeyMesh && KeyMesh->GetStaticMesh() && KeyMesh->GetStaticMesh()->GetName() == TEXT("Cube"))
 	{
 		if (UMaterialInstanceDynamic* KeyMat = KeyMesh->CreateAndSetMaterialInstanceDynamic(0))
 		{
