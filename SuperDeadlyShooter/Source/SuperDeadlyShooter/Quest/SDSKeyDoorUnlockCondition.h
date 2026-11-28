@@ -21,9 +21,9 @@ public:
 	virtual FText GetFailureMessage_Implementation() const override;
 	virtual FGameplayTag GetConditionTag_Implementation() const override;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Quest|Door")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UnlockCondition")
 	FGameplayTag RequiredKeyTag;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Quest|Door")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UnlockCondition")
 	FText MissingKeyMessage;
 };

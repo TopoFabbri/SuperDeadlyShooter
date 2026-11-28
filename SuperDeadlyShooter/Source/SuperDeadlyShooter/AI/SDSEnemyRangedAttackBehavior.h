@@ -26,43 +26,43 @@ class SUPERDEADLYSHOOTER_API USDSEnemyRangedAttackBehavior : public USDSEnemyAtt
 public:
 	USDSEnemyRangedAttackBehavior();
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Ranged")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Ranged")
 	ESDSRangedFireMode FireMode = ESDSRangedFireMode::Trace;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Ranged", meta = (ClampMin = "100.0"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Ranged", meta = (ClampMin = "100.0"))
 	float PreferredCombatRange = 950.f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Ranged", meta = (ClampMin = "0.0"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Ranged", meta = (ClampMin = "0.0"))
 	float AimTelegraphDuration = 0.65f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Ranged", meta = (ClampMin = "0.0", ClampMax = "45.0"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Ranged", meta = (ClampMin = "0.0", ClampMax = "45.0"))
 	float AccuracySpread = 2.0f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Ranged", meta = (ClampMin = "1"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Ranged", meta = (ClampMin = "1"))
 	int32 BurstCount = 1;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Ranged", meta = (ClampMin = "0.01"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Ranged", meta = (ClampMin = "0.01"))
 	float BurstInterval = 0.15f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Ranged", meta = (ClampMin = "0.0"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Ranged", meta = (ClampMin = "0.0"))
 	float FallbackDamage = 12.f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Ranged|Projectile")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Ranged|Projectile")
 	TSubclassOf<ASDSPhysicsProjectile> ProjectileClass;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Ranged|Projectile", meta = (ClampMin = "100.0"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Ranged|Projectile", meta = (ClampMin = "100.0"))
 	float ProjectileSpeed = 1400.f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Ranged|Projectile", meta = (ClampMin = "10.0"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Ranged|Projectile", meta = (ClampMin = "10.0"))
 	float ProjectileExplosionRadius = 220.f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Ranged|Projectile", meta = (ClampMin = "0.05"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Ranged|Projectile", meta = (ClampMin = "0.05"))
 	float ProjectileFuseTime = 2.0f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Ranged|Projectile")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Ranged|Projectile")
 	bool bProjectileBounce = false;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Ranged")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Ranged")
 	FColor TelegraphLaserColor = FColor::Red;
 
 	virtual float GetPreferredCombatRange_Implementation() const override;

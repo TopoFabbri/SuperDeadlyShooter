@@ -28,19 +28,19 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Quest|Door")
 	float GetRemainingSeconds() const { return RemainingSeconds; }
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Quest|Door|Survival", meta = (ClampMin = "1.0"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UnlockCondition|Survival", meta = (ClampMin = "1.0"))
 	float SurvivalDurationSeconds = 120.0f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Quest|Door|Survival")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UnlockCondition|Survival")
 	bool bTimerActive = true;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Quest|Door|Survival")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UnlockCondition|Survival")
 	bool bEscalationEnabled = true;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Quest|Door|Survival", meta = (ClampMin = "0.0"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UnlockCondition|Survival", meta = (ClampMin = "0.0"))
 	float EscalationThresholdSeconds = 60.0f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Quest|Door|Survival", meta = (ClampMin = "0"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UnlockCondition|Survival", meta = (ClampMin = "0"))
 	int32 EscalationBonusConcurrentSlots = 2;
 
 private:

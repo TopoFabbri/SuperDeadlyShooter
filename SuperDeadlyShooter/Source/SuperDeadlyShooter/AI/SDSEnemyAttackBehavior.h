@@ -15,10 +15,10 @@ class SUPERDEADLYSHOOTER_API USDSEnemyAttackBehavior : public UObject
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior")
 	float AttackRange = 160.f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior")
 	float AttackCooldown = 1.2f;
 
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Enemy|Combat")

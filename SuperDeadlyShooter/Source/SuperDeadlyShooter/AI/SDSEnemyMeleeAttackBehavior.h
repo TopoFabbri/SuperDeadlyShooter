@@ -16,16 +16,16 @@ class SUPERDEADLYSHOOTER_API USDSEnemyMeleeAttackBehavior : public USDSEnemyAtta
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Melee")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Melee")
 	float WindupDuration = 0.35f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Melee")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Melee")
 	float MeleeRadius = 100.f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Melee")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Melee")
 	float MeleeForwardOffset = 90.f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Combat|Melee")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Melee")
 	float FallbackDamage = 15.f;
 
 	virtual bool CanAttack_Implementation(ASDSEnemyCharacter* Enemy, AActor* Target) const override;
