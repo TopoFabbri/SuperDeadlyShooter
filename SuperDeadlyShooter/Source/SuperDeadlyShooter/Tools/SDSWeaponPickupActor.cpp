@@ -62,7 +62,13 @@ void ASDSWeaponPickupActor::ConfigureWeaponPickup(USDSWeaponDataAsset* InWeaponD
 
 	if (WeaponDisplayMesh)
 	{
-		if (UMaterialInstanceDynamic* DynMat = WeaponDisplayMesh->CreateAndSetMaterialInstanceDynamic(0))
+		if (WeaponData && WeaponData->WeaponMesh)
+		{
+			WeaponDisplayMesh->SetStaticMesh(WeaponData->WeaponMesh);
+			WeaponDisplayMesh->SetRelativeScale3D(FVector::OneVector);
+			WeaponDisplayMesh->EmptyOverrideMaterials();
+		}
+		else if (UMaterialInstanceDynamic* DynMat = WeaponDisplayMesh->CreateAndSetMaterialInstanceDynamic(0))
 		{
 			DynMat->SetVectorParameterValue(TEXT("BaseColor"), AccentColor);
 			DynMat->SetVectorParameterValue(TEXT("Color"), AccentColor);

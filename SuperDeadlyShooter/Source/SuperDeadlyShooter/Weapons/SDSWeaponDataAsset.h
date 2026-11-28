@@ -7,6 +7,7 @@
 #include "GameplayTagContainer.h"
 #include "SDSWeaponDataAsset.generated.h"
 
+class UStaticMesh;
 class USDSWeaponFireBehavior;
 
 /**
@@ -52,6 +53,9 @@ public:
 
 	UPROPERTY(EditAnywhere, Instanced, BlueprintReadOnly, Category = "Weapon|Behavior")
 	TObjectPtr<USDSWeaponFireBehavior> FireBehavior;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Visuals")
+	TObjectPtr<UStaticMesh> WeaponMesh;
 
 	/** Creates a runtime preset configured as the default Purgatory Assault Rifle. */
 	UFUNCTION(BlueprintCallable, Category = "Weapon|Presets")
