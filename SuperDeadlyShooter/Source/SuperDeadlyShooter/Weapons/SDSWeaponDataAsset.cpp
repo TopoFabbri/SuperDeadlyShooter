@@ -3,6 +3,7 @@
 #include "Weapons/SDSWeaponDataAsset.h"
 
 #include "Core/SDSGameplayTags.h"
+#include "Engine/StaticMesh.h"
 #include "UObject/Package.h"
 #include "Weapons/SDSHitscanFireBehavior.h"
 #include "Weapons/SDSProjectileFireBehavior.h"
@@ -30,6 +31,7 @@ USDSWeaponDataAsset* USDSWeaponDataAsset::CreateDefaultMainRiflePreset(UObject* 
 		Preset->SlotTag = SDSGameplayTags::Weapon_Slot_MainArm;
 		Preset->DamageTypeTag = SDSGameplayTags::Damage_Type_Ranged_Trace;
 		Preset->FireBehavior = NewObject<USDSHitscanFireBehavior>(Preset);
+		Preset->WeaponMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Weapons/SM_Weapon_Rifle.SM_Weapon_Rifle"));
 	}
 	return Preset;
 }
@@ -51,6 +53,7 @@ USDSWeaponDataAsset* USDSWeaponDataAsset::CreateDefaultGrenadeLauncherPreset(UOb
 		Preset->SlotTag = SDSGameplayTags::Weapon_Slot_MainArm;
 		Preset->DamageTypeTag = SDSGameplayTags::Damage_Type_Ranged_Projectile;
 		Preset->FireBehavior = NewObject<USDSProjectileFireBehavior>(Preset);
+		Preset->WeaponMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Weapons/SM_Weapon_GrenadeLauncher.SM_Weapon_GrenadeLauncher"));
 	}
 	return Preset;
 }
@@ -81,6 +84,7 @@ USDSWeaponDataAsset* USDSWeaponDataAsset::CreateDefaultShotgunPreset(UObject* Ou
 			ShotgunFire->TracerColor = FColor(255, 140, 40);
 		}
 		Preset->FireBehavior = ShotgunFire;
+		Preset->WeaponMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Weapons/SM_Weapon_Shotgun.SM_Weapon_Shotgun"));
 	}
 	return Preset;
 }
@@ -109,6 +113,7 @@ USDSWeaponDataAsset* USDSWeaponDataAsset::CreateDefaultSideArmPistolPreset(UObje
 			PistolFire->TracerColor = FColor(255, 215, 60);
 		}
 		Preset->FireBehavior = PistolFire;
+		Preset->WeaponMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Weapons/SM_Weapon_Pistol.SM_Weapon_Pistol"));
 	}
 	return Preset;
 }

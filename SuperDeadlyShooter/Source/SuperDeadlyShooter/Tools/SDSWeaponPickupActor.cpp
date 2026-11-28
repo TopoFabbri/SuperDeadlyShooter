@@ -74,10 +74,18 @@ void ASDSWeaponPickupActor::ConfigureWeaponPickup(USDSWeaponDataAsset* InWeaponD
 			WeaponDisplayMesh->SetRelativeScale3D(FVector::OneVector);
 			WeaponDisplayMesh->EmptyOverrideMaterials();
 		}
-		else if (UMaterialInstanceDynamic* DynMat = WeaponDisplayMesh->CreateAndSetMaterialInstanceDynamic(0))
+		else
 		{
-			DynMat->SetVectorParameterValue(TEXT("BaseColor"), AccentColor);
-			DynMat->SetVectorParameterValue(TEXT("Color"), AccentColor);
+			if (UStaticMesh* FallbackCube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")))
+			{
+				WeaponDisplayMesh->SetStaticMesh(FallbackCube);
+				WeaponDisplayMesh->SetRelativeScale3D(FVector(0.85f, 0.22f, 0.22f));
+			}
+			if (UMaterialInstanceDynamic* DynMat = WeaponDisplayMesh->CreateAndSetMaterialInstanceDynamic(0))
+			{
+				DynMat->SetVectorParameterValue(TEXT("BaseColor"), AccentColor);
+				DynMat->SetVectorParameterValue(TEXT("Color"), AccentColor);
+			}
 		}
 	}
 
