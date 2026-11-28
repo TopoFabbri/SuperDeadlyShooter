@@ -55,6 +55,12 @@ void ASDSWeaponPickupActor::OnConstruction(const FTransform& Transform)
 	ConfigureWeaponPickup(WeaponData, AccentColor);
 }
 
+void ASDSWeaponPickupActor::BeginPlay()
+{
+	Super::BeginPlay();
+	ConfigureWeaponPickup(WeaponData, AccentColor);
+}
+
 void ASDSWeaponPickupActor::ConfigureWeaponPickup(USDSWeaponDataAsset* InWeaponData, const FLinearColor& InAccentColor)
 {
 	WeaponData = InWeaponData;

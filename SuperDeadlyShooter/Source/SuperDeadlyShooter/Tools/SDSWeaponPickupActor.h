@@ -23,6 +23,7 @@ public:
 	ASDSWeaponPickupActor();
 
 	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void BeginPlay() override;
 
 	// ~ISDSInteractableInterface
 	virtual bool CanInteract_Implementation(AActor* InteractingActor, FGameplayTag& OutFailReason) const override;
