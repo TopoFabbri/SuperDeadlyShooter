@@ -4,6 +4,7 @@
 #include "AI/SDSEnemyArchetypeDataAsset.h"
 #include "AI/SDSEnemyCharacter.h"
 #include "AI/SDSEnemyMeleeAttackBehavior.h"
+#include "AI/SDSEnemyRangedAttackBehavior.h"
 #include "Camera/SDSCameraProfileDataAsset.h"
 #include "Character/SDSCharacterArchetypeDataAsset.h"
 #include "Core/SDSGameplayTags.h"
@@ -340,6 +341,69 @@ int32 USDSBuildPurgatoryAssetsCommandlet::Main(const FString& Params)
 		TEXT("Slow Brute"), 110.0f, 290.0f, 25.0f,
 		FLinearColor(0.6f, 0.15f, 0.95f, 1.0f), 2200.0f, 175.0f, FVector(1.3f, 1.3f, 1.25f));
 
+	auto CreateRangedEnemyAsset = [&](
+		const FString& Path,
+		const TCHAR* Name,
+		float HP,
+		float Speed,
+		float RangedDmg,
+		const FLinearColor& Color,
+		float AggroRadius,
+		float AttackRange,
+		float PreferredRange,
+		float Cooldown,
+		ESDSRangedFireMode FireMode,
+		int32 BurstCount,
+		float SpreadDeg,
+		bool bBounce,
+		const FVector& Scale) -> USDSEnemyArchetypeDataAsset*
+	{
+		bool bOk = false;
+		USDSEnemyArchetypeDataAsset* Enemy = CreateOrReplaceAsset<USDSEnemyArchetypeDataAsset>(Path, bOk);
+		if (!Enemy)
+		{
+			return nullptr;
+		}
+		Enemy->ArchetypeName = FText::FromString(Name);
+		Enemy->MaxHealth = HP;
+		Enemy->MoveSpeed = Speed;
+		Enemy->BaseMeleeDamage = 0.0f;
+		Enemy->BaseRangedDamage = RangedDmg;
+		Enemy->DebugColor = Color;
+		Enemy->AggroRadius = AggroRadius;
+		Enemy->LoseSightRadius = AggroRadius + 800.0f;
+		Enemy->AttackRange = AttackRange;
+		Enemy->AttackCooldown = Cooldown;
+		Enemy->VisualScale = Scale;
+		Enemy->LootTable = DefaultLootTable;
+
+		USDSEnemyRangedAttackBehavior* Ranged = NewObject<USDSEnemyRangedAttackBehavior>(Enemy);
+		Ranged->FireMode = FireMode;
+		Ranged->AttackRange = AttackRange;
+		Ranged->PreferredCombatRange = PreferredRange;
+		Ranged->AttackCooldown = Cooldown;
+		Ranged->BurstCount = BurstCount;
+		Ranged->AccuracySpread = SpreadDeg;
+		Ranged->FallbackDamage = RangedDmg;
+		Ranged->bProjectileBounce = bBounce;
+		Enemy->AttackBehavior = Ranged;
+
+		SaveAssetPackage(Enemy, Path);
+		return Enemy;
+	};
+
+	USDSEnemyArchetypeDataAsset* SentinelAsset = CreateRangedEnemyAsset(
+		TEXT("/Game/Data/Enemies/DA_EnemyArchetype_PurgatorySentinel"),
+		TEXT("Purgatory Sentinel"), 65.0f, 340.0f, 12.0f,
+		FLinearColor(0.95f, 0.15f, 0.45f, 1.0f), 2400.0f, 1350.0f, 950.0f, 2.0f,
+		ESDSRangedFireMode::Trace, 2, 2.0f, false, FVector(0.95f, 0.95f, 1.15f));
+
+	USDSEnemyArchetypeDataAsset* BombardierAsset = CreateRangedEnemyAsset(
+		TEXT("/Game/Data/Enemies/DA_EnemyArchetype_PurgatoryBombardier"),
+		TEXT("Purgatory Bombardier"), 95.0f, 260.0f, 22.0f,
+		FLinearColor(1.0f, 0.55f, 0.05f, 1.0f), 2400.0f, 1450.0f, 1050.0f, 2.8f,
+		ESDSRangedFireMode::Projectile, 1, 3.0f, true, FVector(1.25f, 1.25f, 1.15f));
+
 	// 5. Weapons (/Game/Weapons)
 	USDSWeaponDataAsset* MainRifle = CreateOrReplaceAsset<USDSWeaponDataAsset>(TEXT("/Game/Weapons/DA_Weapon_MainRifle"), bCreated);
 	if (MainRifle)
@@ -409,6 +473,22 @@ int32 USDSBuildPurgatoryAssetsCommandlet::Main(const FString& Params)
 			E3.Weight = 1.0f;
 			E3.MinKillsToUnlock = 5;
 			WaveConfig->EnemyPool.Add(E3);
+		}
+		if (SentinelAsset)
+		{
+			FSDSWeightedEnemyEntry E4;
+			E4.EnemyArchetype = SentinelAsset;
+			E4.Weight = 1.2f;
+			E4.MinKillsToUnlock = 0;
+			WaveConfig->EnemyPool.Add(E4);
+		}
+		if (BombardierAsset)
+		{
+			FSDSWeightedEnemyEntry E5;
+			E5.EnemyArchetype = BombardierAsset;
+			E5.Weight = 0.8f;
+			E5.MinKillsToUnlock = 5;
+			WaveConfig->EnemyPool.Add(E5);
 		}
 		WaveConfig->MaxConcurrentEnemies = 6;
 		WaveConfig->InitialSpawnBurst = 3;

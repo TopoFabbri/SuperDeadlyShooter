@@ -68,6 +68,11 @@ void USDSEnemyMeleeAttackBehavior::ExecuteAttack_Implementation(ASDSEnemyCharact
 	World->GetTimerManager().SetTimer(Handle, Delegate, WindupDuration, false);
 }
 
+void USDSEnemyMeleeAttackBehavior::CancelAttack_Implementation(ASDSEnemyCharacter* Enemy)
+{
+	CancelWindupForEnemy(Enemy);
+}
+
 void USDSEnemyMeleeAttackBehavior::CancelWindupForEnemy(ASDSEnemyCharacter* Enemy)
 {
 	if (!Enemy)

@@ -3,7 +3,7 @@
 #include "AI/SDSEnemyAIController.h"
 #include "AI/SDSEnemyAIComponent.h"
 #include "AI/SDSEnemyArchetypeDataAsset.h"
-#include "AI/SDSEnemyMeleeAttackBehavior.h"
+#include "AI/SDSEnemyAttackBehavior.h"
 #include "Combat/SDSDamageHandlerComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -62,6 +62,24 @@ void ASDSEnemyCharacter::BeginPlay()
 	{
 		DamageHandler->OnCharacterDied.AddDynamic(this, &ASDSEnemyCharacter::HandleEnemyDied);
 	}
+}
+
+void ASDSEnemyCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(StrikeFeedbackTimerHandle);
+	}
+
+	if (const USDSEnemyArchetypeDataAsset* EnemyArch = Cast<USDSEnemyArchetypeDataAsset>(GetActiveArchetype()))
+	{
+		if (EnemyArch->AttackBehavior)
+		{
+			EnemyArch->AttackBehavior->CancelAttack(this);
+		}
+	}
+
+	Super::EndPlay(EndPlayReason);
 }
 
 void ASDSEnemyCharacter::ApplyArchetype(USDSCharacterArchetypeDataAsset* NewArchetype)
@@ -177,9 +195,9 @@ void ASDSEnemyCharacter::HandleEnemyDied(AActor* Victim, AActor* Killer, FGamepl
 
 	if (const USDSEnemyArchetypeDataAsset* EnemyArch = Cast<USDSEnemyArchetypeDataAsset>(GetActiveArchetype()))
 	{
-		if (USDSEnemyMeleeAttackBehavior* MeleeBehavior = Cast<USDSEnemyMeleeAttackBehavior>(EnemyArch->AttackBehavior))
+		if (EnemyArch->AttackBehavior)
 		{
-			MeleeBehavior->CancelWindupForEnemy(this);
+			EnemyArch->AttackBehavior->CancelAttack(this);
 		}
 	}
 

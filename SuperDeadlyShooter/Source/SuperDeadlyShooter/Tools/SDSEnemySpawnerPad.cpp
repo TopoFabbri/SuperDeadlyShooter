@@ -45,6 +45,16 @@ ASDSEnemySpawnerPad::ASDSEnemySpawnerPad()
 	LabelText->SetText(FText::FromString(PadLabel));
 }
 
+void ASDSEnemySpawnerPad::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+
+	if (LabelText)
+	{
+		LabelText->SetText(FText::FromString(PadLabel));
+	}
+}
+
 void ASDSEnemySpawnerPad::BeginPlay()
 {
 	Super::BeginPlay();

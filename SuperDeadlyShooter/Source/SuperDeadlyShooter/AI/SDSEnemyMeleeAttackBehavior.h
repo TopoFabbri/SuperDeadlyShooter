@@ -30,6 +30,7 @@ public:
 
 	virtual bool CanAttack_Implementation(ASDSEnemyCharacter* Enemy, AActor* Target) const override;
 	virtual void ExecuteAttack_Implementation(ASDSEnemyCharacter* Enemy, AActor* Target) override;
+	virtual void CancelAttack_Implementation(ASDSEnemyCharacter* Enemy) override;
 
 	UFUNCTION(BlueprintCallable, Category = "Enemy|Combat|Melee")
 	void CancelWindupForEnemy(ASDSEnemyCharacter* Enemy);

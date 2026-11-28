@@ -2,6 +2,7 @@
 
 #include "AI/SDSEnemyArchetypeDataAsset.h"
 #include "AI/SDSEnemyMeleeAttackBehavior.h"
+#include "AI/SDSEnemyRangedAttackBehavior.h"
 #include "Pickups/SDSLootTableDataAsset.h"
 #include "Pickups/SDSPickupDataAsset.h"
 #include "UObject/Package.h"
@@ -157,6 +158,102 @@ USDSWaveConfigDataAsset* USDSWaveConfigDataAsset::CreateDefaultPurgatoryWaveConf
 		175.0f,
 		FVector(1.3f, 1.3f, 1.25f),
 		1.0f,
+		5);
+
+	auto AddRangedPreset = [Config, SharedLootTable](
+		const TCHAR* Name,
+		float MaxHP,
+		float Speed,
+		float RangedDmg,
+		const FLinearColor& Color,
+		float AggroRadius,
+		float AttackRange,
+		float PreferredRange,
+		float Cooldown,
+		ESDSRangedFireMode FireMode,
+		int32 BurstCount,
+		float SpreadDeg,
+		bool bBounce,
+		const FVector& VisualScale,
+		float Weight,
+		int32 MinKillsToUnlock)
+	{
+		USDSEnemyArchetypeDataAsset* Archetype = USDSEnemyArchetypeDataAsset::CreateRuntimeEnemyPreset(
+			Config,
+			FText::FromString(Name),
+			MaxHP,
+			Speed,
+			0.0f,
+			RangedDmg,
+			Color,
+			AggroRadius,
+			AttackRange);
+
+		if (!Archetype)
+		{
+			return;
+		}
+
+		Archetype->LoseSightRadius = AggroRadius + 800.0f;
+		Archetype->AttackCooldown = Cooldown;
+		Archetype->VisualScale = VisualScale;
+		Archetype->LootTable = SharedLootTable;
+
+		USDSEnemyRangedAttackBehavior* RangedBehavior = NewObject<USDSEnemyRangedAttackBehavior>(Archetype);
+		if (RangedBehavior)
+		{
+			RangedBehavior->FireMode = FireMode;
+			RangedBehavior->AttackRange = AttackRange;
+			RangedBehavior->PreferredCombatRange = PreferredRange;
+			RangedBehavior->AttackCooldown = Cooldown;
+			RangedBehavior->BurstCount = BurstCount;
+			RangedBehavior->AccuracySpread = SpreadDeg;
+			RangedBehavior->FallbackDamage = RangedDmg;
+			RangedBehavior->bProjectileBounce = bBounce;
+			Archetype->AttackBehavior = RangedBehavior;
+		}
+
+		FSDSWeightedEnemyEntry PoolEntry;
+		PoolEntry.EnemyArchetype = Archetype;
+		PoolEntry.Weight = Weight;
+		PoolEntry.MinKillsToUnlock = MinKillsToUnlock;
+		Config->EnemyPool.Add(PoolEntry);
+	};
+
+	AddRangedPreset(
+		TEXT("Purgatory Sentinel"),
+		65.0f,
+		340.0f,
+		12.0f,
+		FLinearColor(0.95f, 0.15f, 0.45f, 1.0f),
+		2400.0f,
+		1350.0f,
+		950.0f,
+		2.0f,
+		ESDSRangedFireMode::Trace,
+		2,
+		2.0f,
+		false,
+		FVector(0.95f, 0.95f, 1.15f),
+		1.2f,
+		0);
+
+	AddRangedPreset(
+		TEXT("Purgatory Bombardier"),
+		95.0f,
+		260.0f,
+		22.0f,
+		FLinearColor(1.0f, 0.55f, 0.05f, 1.0f),
+		2400.0f,
+		1450.0f,
+		1050.0f,
+		2.8f,
+		ESDSRangedFireMode::Projectile,
+		1,
+		3.0f,
+		true,
+		FVector(1.25f, 1.25f, 1.15f),
+		0.8f,
 		5);
 
 	return Config;

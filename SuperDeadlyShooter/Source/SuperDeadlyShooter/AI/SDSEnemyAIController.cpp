@@ -60,7 +60,17 @@ void ASDSEnemyAIController::UpdateMovementForState(ESDSEnemyAIState State)
 	{
 		if (AActor* Target = CachedAIComponent->GetTargetActor())
 		{
-			const float AcceptanceRadius = FMath::Max(30.f, CachedAIComponent->GetAttackRange() - 25.f);
+			float PreferredRange = CachedAIComponent->GetPreferredCombatRange();
+			if (const APawn* ControlledPawn = GetPawn())
+			{
+				const float DistSq = FVector::DistSquared(ControlledPawn->GetActorLocation(), Target->GetActorLocation());
+				if (DistSq <= FMath::Square(PreferredRange))
+				{
+					// Already within preferred range (e.g. cover blocks LOS); close in to regain LOS.
+					PreferredRange = 150.f;
+				}
+			}
+			const float AcceptanceRadius = FMath::Max(30.f, PreferredRange - 25.f);
 			const EPathFollowingRequestResult::Type MoveResult = MoveToActor(Target, AcceptanceRadius, true, true, false, nullptr, true);
 			if (MoveResult == EPathFollowingRequestResult::Failed)
 			{

@@ -73,13 +73,19 @@ void USDSEnemyAIComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		return;
 	}
 
-	if (DistSq <= FMath::Square(AttackRange))
+	bool bHasLOS = true;
+	ASDSEnemyCharacter* EnemyChar = Cast<ASDSEnemyCharacter>(Owner);
+	if (Archetype && Archetype->AttackBehavior && EnemyChar)
+	{
+		bHasLOS = Archetype->AttackBehavior->HasLineOfSightToTarget(EnemyChar, Target);
+	}
+
+	if (DistSq <= FMath::Square(AttackRange) && bHasLOS)
 	{
 		SetAIState(ESDSEnemyAIState::Attacking);
 
 		if (Archetype && Archetype->AttackBehavior)
 		{
-			ASDSEnemyCharacter* EnemyChar = Cast<ASDSEnemyCharacter>(Owner);
 			const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
 			const float Cooldown = Archetype->AttackBehavior->AttackCooldown > 0.f
 				? Archetype->AttackBehavior->AttackCooldown
@@ -111,6 +117,22 @@ float USDSEnemyAIComponent::GetAttackRange() const
 	return 160.f;
 }
 
+float USDSEnemyAIComponent::GetPreferredCombatRange() const
+{
+	if (const USDSEnemyArchetypeDataAsset* Archetype = GetEnemyArchetype())
+	{
+		if (Archetype->AttackBehavior)
+		{
+			const float Preferred = Archetype->AttackBehavior->GetPreferredCombatRange();
+			if (Preferred > 0.f)
+			{
+				return Preferred;
+			}
+		}
+	}
+	return GetAttackRange();
+}
+
 void USDSEnemyAIComponent::TriggerAggro(AActor* NewTarget)
 {
 	if (!NewTarget || CurrentState == ESDSEnemyAIState::Dead)
@@ -122,7 +144,19 @@ void USDSEnemyAIComponent::TriggerAggro(AActor* NewTarget)
 	bAutoAggroByRadius = true;
 
 	const float DistSq = GetOwner() ? FVector::DistSquared(GetOwner()->GetActorLocation(), NewTarget->GetActorLocation()) : MAX_FLT;
-	if (DistSq <= FMath::Square(GetAttackRange()))
+	bool bHasLOS = true;
+	if (const USDSEnemyArchetypeDataAsset* Archetype = GetEnemyArchetype())
+	{
+		if (Archetype->AttackBehavior)
+		{
+			if (ASDSEnemyCharacter* EnemyChar = Cast<ASDSEnemyCharacter>(GetOwner()))
+			{
+				bHasLOS = Archetype->AttackBehavior->HasLineOfSightToTarget(EnemyChar, NewTarget);
+			}
+		}
+	}
+
+	if (DistSq <= FMath::Square(GetAttackRange()) && bHasLOS)
 	{
 		SetAIState(ESDSEnemyAIState::Attacking);
 	}

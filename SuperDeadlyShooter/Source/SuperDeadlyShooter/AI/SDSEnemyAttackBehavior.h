@@ -28,4 +28,16 @@ public:
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Enemy|Combat")
 	void ExecuteAttack(ASDSEnemyCharacter* Enemy, AActor* Target);
 	virtual void ExecuteAttack_Implementation(ASDSEnemyCharacter* Enemy, AActor* Target);
+
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Enemy|Combat")
+	float GetPreferredCombatRange() const;
+	virtual float GetPreferredCombatRange_Implementation() const;
+
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Enemy|Combat")
+	bool HasLineOfSightToTarget(ASDSEnemyCharacter* Enemy, AActor* Target) const;
+	virtual bool HasLineOfSightToTarget_Implementation(ASDSEnemyCharacter* Enemy, AActor* Target) const;
+
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Enemy|Combat")
+	void CancelAttack(ASDSEnemyCharacter* Enemy);
+	virtual void CancelAttack_Implementation(ASDSEnemyCharacter* Enemy);
 };

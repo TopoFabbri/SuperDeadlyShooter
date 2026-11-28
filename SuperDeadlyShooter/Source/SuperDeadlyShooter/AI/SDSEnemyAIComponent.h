@@ -39,6 +39,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Enemy|AI")
 	float GetAttackRange() const;
 
+	UFUNCTION(BlueprintPure, Category = "Enemy|AI")
+	float GetPreferredCombatRange() const;
+
 	UFUNCTION(BlueprintCallable, Category = "Enemy|AI")
 	void TriggerAggro(AActor* NewTarget);
 
