@@ -1,7 +1,9 @@
 #include "Pickups/SDSLootDropComponent.h"
 
 #include "Combat/SDSDamageHandlerComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
+#include "GameFramework/Character.h"
 #include "Pickups/SDSLootTableDataAsset.h"
 #include "Pickups/SDSPickupActor.h"
 #include "Pickups/SDSPickupDataAsset.h"
@@ -46,7 +48,29 @@ void USDSLootDropComponent::HandleOwnerDied(AActor* Victim, AActor* Killer, FGam
 	}
 
 	UClass* ClassToSpawn = PickupActorClass ? PickupActorClass.Get() : ASDSPickupActor::StaticClass();
-	const FVector SpawnLoc = (Victim ? Victim->GetActorLocation() : GetOwner()->GetActorLocation()) + SpawnOffset;
+	AActor* SourceActor = Victim ? Victim : GetOwner();
+	FVector BaseLoc = SourceActor->GetActorLocation();
+
+	FHitResult GroundHit;
+	FCollisionQueryParams TraceParams(SCENE_QUERY_STAT(LootDropGroundTrace), false, SourceActor);
+	if (World->LineTraceSingleByChannel(
+		GroundHit,
+		BaseLoc,
+		BaseLoc - FVector(0.0f, 0.0f, 500.0f),
+		ECC_WorldStatic,
+		TraceParams))
+	{
+		BaseLoc = GroundHit.ImpactPoint;
+	}
+	else if (const ACharacter* SourceChar = Cast<ACharacter>(SourceActor))
+	{
+		if (const UCapsuleComponent* Capsule = SourceChar->GetCapsuleComponent())
+		{
+			BaseLoc.Z -= Capsule->GetScaledCapsuleHalfHeight();
+		}
+	}
+
+	const FVector SpawnLoc = BaseLoc + SpawnOffset;
 
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;

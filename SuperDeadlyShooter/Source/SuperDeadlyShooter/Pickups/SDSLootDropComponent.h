@@ -30,7 +30,7 @@ public:
 	TSubclassOf<ASDSPickupActor> PickupActorClass;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Loot")
-	FVector SpawnOffset = FVector(0.0f, 0.0f, 35.0f);
+	FVector SpawnOffset = FVector::ZeroVector;
 
 protected:
 	virtual void BeginPlay() override;
