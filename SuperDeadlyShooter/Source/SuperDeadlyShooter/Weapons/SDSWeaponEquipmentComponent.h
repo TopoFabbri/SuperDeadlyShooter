@@ -9,6 +9,7 @@
 #include "SDSWeaponEquipmentComponent.generated.h"
 
 class UAbilitySystemComponent;
+class UNiagaraSystem;
 class USDSWeaponDataAsset;
 
 /**
@@ -75,6 +76,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Defaults")
 	bool bAutoEquipDefaultOnBeginPlay = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|VFX")
+	TObjectPtr<UNiagaraSystem> MuzzleFlashVFX;
 
 	UPROPERTY(BlueprintAssignable, Category = "Weapon|Events")
 	FSDSOnAmmoChangedSignature OnAmmoChanged;

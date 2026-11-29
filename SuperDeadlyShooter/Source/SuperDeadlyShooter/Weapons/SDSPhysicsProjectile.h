@@ -8,6 +8,7 @@
 #include "SDSPhysicsProjectile.generated.h"
 
 class AController;
+class UNiagaraSystem;
 class UProjectileMovementComponent;
 class USphereComponent;
 class UStaticMeshComponent;
@@ -61,6 +62,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Projectile")
 	bool bDamageInstigator = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|VFX")
+	TObjectPtr<UNiagaraSystem> ExplosionVFX;
 
 	/** Initializes movement, instigator ignore, bounce binding, and fuse timer after spawn. */
 	UFUNCTION(BlueprintCallable, Category = "Weapon|Projectile")

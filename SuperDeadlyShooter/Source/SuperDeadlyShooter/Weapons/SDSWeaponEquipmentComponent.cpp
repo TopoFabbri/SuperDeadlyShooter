@@ -10,13 +10,22 @@
 #include "Engine/World.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 #include "SuperDeadlyShooter.h"
 #include "TimerManager.h"
+#include "UObject/ConstructorHelpers.h"
 #include "Weapons/SDSWeaponDataAsset.h"
 
 USDSWeaponEquipmentComponent::USDSWeaponEquipmentComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
+
+	static ConstructorHelpers::FObjectFinder<UNiagaraSystem> MuzzleVFXFinder(TEXT("/Game/Art/VFX/NS_MuzzleFlash.NS_MuzzleFlash"));
+	if (MuzzleVFXFinder.Succeeded())
+	{
+		MuzzleFlashVFX = MuzzleVFXFinder.Object;
+	}
 }
 
 void USDSWeaponEquipmentComponent::BeginPlay()
@@ -281,6 +290,19 @@ void USDSWeaponEquipmentComponent::TryFireOnce()
 
 	FSDSWeaponFireResult FireResult;
 	WeaponData->FireBehavior->ExecuteFire(FireContext, FireResult);
+
+	if (MuzzleFlashVFX)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+			World,
+			MuzzleFlashVFX,
+			MuzzleLocation,
+			FireContext.AimDirection.Rotation(),
+			FVector::OneVector,
+			true,
+			true,
+			ENCPoolMethod::AutoRelease);
+	}
 
 	LastFireTimeSeconds = CurrentTime;
 	SlotState->CurrentClipAmmo = FMath::Max(0, SlotState->CurrentClipAmmo - 1);

@@ -6,6 +6,8 @@
 #include "Core/SDSGameplayTags.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "NiagaraComponent.h"
+#include "NiagaraSystem.h"
 #include "Quest/SDSDoorUnlockCondition.h"
 #include "Quest/SDSKeyDoorUnlockCondition.h"
 #include "Quest/SDSSurvivalTimerUnlockCondition.h"
@@ -91,6 +93,16 @@ ASDSDestinyDoor::ASDSDestinyDoor()
 	DoorStatusLabel->SetWorldSize(20.0f);
 	DoorStatusLabel->SetTextRenderColor(FColor(255, 80, 80));
 	DoorStatusLabel->SetText(FText::FromString(TEXT("LOCKED")));
+
+	DoorAuraComponent = CreateDefaultSubobject<UNiagaraComponent>(TEXT("DoorAuraComponent"));
+	DoorAuraComponent->SetupAttachment(RootScene);
+	DoorAuraComponent->SetRelativeLocation(FVector(0.0f, 0.0f, 120.0f));
+	DoorAuraComponent->bAutoActivate = true;
+	static ConstructorHelpers::FObjectFinder<UNiagaraSystem> DoorAuraFinder(TEXT("/Game/Art/VFX/NS_DoorAura.NS_DoorAura"));
+	if (DoorAuraFinder.Succeeded())
+	{
+		DoorAuraComponent->SetAsset(DoorAuraFinder.Object);
+	}
 
 	USDSKeyDoorUnlockCondition* DefaultKeyCondition = CreateDefaultSubobject<USDSKeyDoorUnlockCondition>(TEXT("DefaultKeyCondition"));
 	UnlockConditions.Add(DefaultKeyCondition);

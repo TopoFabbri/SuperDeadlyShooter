@@ -20,6 +20,7 @@ public class SuperDeadlyShooter : ModuleRules
 			"GameplayAbilities",
 			"GameplayTasks",
 			"UMG",
+			"Niagara",
 			"AIModule",
 			"NavigationSystem",
 			"DeveloperSettings"

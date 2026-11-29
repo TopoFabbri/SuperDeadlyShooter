@@ -9,6 +9,7 @@ class ASDSDestinyDoor;
 class ASDSPlayerCharacter;
 class ASuperDeadlyShooterGameModeBase;
 class UAbilitySystemComponent;
+class UImage;
 class UProgressBar;
 class USDSAttributeSet;
 class USDSCrosshairInteractionWidget;
@@ -106,6 +107,16 @@ private:
 	// Top-Right: Kill Counter
 	UPROPERTY()
 	TObjectPtr<UTextBlock> KillCounterText;
+
+	// HUD Icons
+	UPROPERTY()
+	TObjectPtr<UImage> KeyStatusIcon;
+
+	UPROPERTY()
+	TObjectPtr<UImage> KillCounterIcon;
+
+	UPROPERTY()
+	TObjectPtr<UImage> HealthIcon;
 
 	// Collapsed-by-default extensibility hooks
 	UPROPERTY()

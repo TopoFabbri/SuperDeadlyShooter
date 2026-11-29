@@ -8,6 +8,7 @@
 
 class UAbilitySystemComponent;
 class UMaterialInstanceDynamic;
+class UNiagaraSystem;
 class USDSAttributeSet;
 
 UENUM(BlueprintType)
@@ -92,6 +93,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Feedback")
 	bool bSpawnDamagePopups = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Feedback")
+	TObjectPtr<UNiagaraSystem> BloodImpactVFX;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Health", meta = (ClampMin = "1.0"))
 	float FallbackMaxHealth = 100.0f;

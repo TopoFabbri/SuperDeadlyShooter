@@ -10,12 +10,21 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 #include "SuperDeadlyShooterGameModeBase.h"
 #include "Tools/SDSDamagePopupActor.h"
+#include "UObject/ConstructorHelpers.h"
 
 USDSDamageHandlerComponent::USDSDamageHandlerComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
+
+	static ConstructorHelpers::FObjectFinder<UNiagaraSystem> BloodVFXFinder(TEXT("/Game/Art/VFX/NS_BloodImpact.NS_BloodImpact"));
+	if (BloodVFXFinder.Succeeded())
+	{
+		BloodImpactVFX = BloodVFXFinder.Object;
+	}
 }
 
 void USDSDamageHandlerComponent::BeginPlay()
@@ -62,6 +71,25 @@ bool USDSDamageHandlerComponent::ApplyDamage(
 	}
 
 	TriggerHitFlash();
+
+	if (BloodImpactVFX)
+	{
+		const FVector ImpactLoc = HitResult.bBlockingHit
+			? FVector(HitResult.ImpactPoint)
+			: Owner->GetActorLocation() + FVector(0.0f, 0.0f, 90.0f);
+		const FRotator ImpactRot = HitResult.bBlockingHit && !HitResult.ImpactNormal.IsNearlyZero()
+			? HitResult.ImpactNormal.Rotation()
+			: FRotator::ZeroRotator;
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+			GetWorld(),
+			BloodImpactVFX,
+			ImpactLoc,
+			ImpactRot,
+			FVector::OneVector,
+			true,
+			true,
+			ENCPoolMethod::AutoRelease);
+	}
 
 	if (bSpawnDamagePopups)
 	{

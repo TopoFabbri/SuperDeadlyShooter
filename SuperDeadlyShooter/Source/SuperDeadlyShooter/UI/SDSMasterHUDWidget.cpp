@@ -10,11 +10,13 @@
 #include "Components/CanvasPanelSlot.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
+#include "Components/Image.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Core/SDSGameplayTags.h"
+#include "Engine/Texture2D.h"
 #include "EngineUtils.h"
 #include "Interaction/SDSInteractionScannerComponent.h"
 #include "Player/SDSPlayerCharacter.h"
@@ -44,6 +46,27 @@ namespace
 		TextBlock->SetFont(FontInfo);
 		return TextBlock;
 	}
+
+	UImage* CreateHUDIcon(UWidgetTree* Tree, const FName& Name, const TCHAR* TexturePath, float Size)
+	{
+		UImage* Icon = Tree->ConstructWidget<UImage>(UImage::StaticClass(), Name);
+		Icon->SetVisibility(ESlateVisibility::HitTestInvisible);
+		Icon->SetDesiredSizeOverride(FVector2D(Size, Size));
+		if (UTexture2D* Tex = LoadObject<UTexture2D>(nullptr, TexturePath))
+		{
+			Icon->SetBrushFromTexture(Tex, false);
+		}
+		return Icon;
+	}
+
+	UBorder* CreateHUDPanel(UWidgetTree* Tree, const FName& Name)
+	{
+		UBorder* Panel = Tree->ConstructWidget<UBorder>(UBorder::StaticClass(), Name);
+		Panel->SetVisibility(ESlateVisibility::HitTestInvisible);
+		Panel->SetBrushColor(FLinearColor(0.08f, 0.09f, 0.10f, 0.78f));
+		Panel->SetPadding(FMargin(12.0f, 8.0f));
+		return Panel;
+	}
 }
 
 TSharedRef<SWidget> USDSMasterHUDWidget::RebuildWidget()
@@ -68,58 +91,105 @@ TSharedRef<SWidget> USDSMasterHUDWidget::RebuildWidget()
 		}
 
 		// 2. Top-Left: Objective / Key Status
-		ObjectiveStatusText = CreateHUDText(WidgetTree, TEXT("ObjectiveStatusText"), 18, FLinearColor(0.95f, 0.85f, 0.35f));
-		ObjectiveStatusText->SetText(FText::FromString(TEXT("OBJECTIVE: FIND PURGATORY KEY [0/1]")));
-		if (UCanvasPanelSlot* ObjSlot = RootCanvas->AddChildToCanvas(ObjectiveStatusText))
+		UBorder* ObjPanel = CreateHUDPanel(WidgetTree, TEXT("ObjectivePanel"));
+		if (UCanvasPanelSlot* ObjSlot = RootCanvas->AddChildToCanvas(ObjPanel))
 		{
 			ObjSlot->SetAnchors(FAnchors(0.0f, 0.0f));
 			ObjSlot->SetAlignment(FVector2D(0.0f, 0.0f));
-			ObjSlot->SetPosition(FVector2D(32.0f, 28.0f));
+			ObjSlot->SetPosition(FVector2D(24.0f, 22.0f));
 			ObjSlot->SetAutoSize(true);
+		}
+		UHorizontalBox* ObjRow = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("ObjectiveRow"));
+		ObjPanel->SetContent(ObjRow);
+
+		KeyStatusIcon = CreateHUDIcon(WidgetTree, TEXT("KeyStatusIcon"), TEXT("/Game/Art/UI/T_Icon_Key.T_Icon_Key"), 26.0f);
+		if (UHorizontalBoxSlot* KeyIconSlot = ObjRow->AddChildToHorizontalBox(KeyStatusIcon))
+		{
+			KeyIconSlot->SetVerticalAlignment(VAlign_Center);
+			KeyIconSlot->SetPadding(FMargin(0.0f, 0.0f, 8.0f, 0.0f));
+		}
+
+		ObjectiveStatusText = CreateHUDText(WidgetTree, TEXT("ObjectiveStatusText"), 18, FLinearColor(0.95f, 0.76f, 0.31f));
+		ObjectiveStatusText->SetText(FText::FromString(TEXT("OBJECTIVE: FIND PURGATORY KEY [0/1]")));
+		if (UHorizontalBoxSlot* ObjTextSlot = ObjRow->AddChildToHorizontalBox(ObjectiveStatusText))
+		{
+			ObjTextSlot->SetVerticalAlignment(VAlign_Center);
 		}
 
 		// 3. Top-Right: Kill Counter
-		KillCounterText = CreateHUDText(WidgetTree, TEXT("KillCounterText"), 20, FLinearColor(1.0f, 0.35f, 0.35f));
-		KillCounterText->SetText(FText::FromString(TEXT("KILLS: 0")));
-		if (UCanvasPanelSlot* KillSlot = RootCanvas->AddChildToCanvas(KillCounterText))
+		UBorder* KillPanel = CreateHUDPanel(WidgetTree, TEXT("KillCounterPanel"));
+		if (UCanvasPanelSlot* KillSlot = RootCanvas->AddChildToCanvas(KillPanel))
 		{
 			KillSlot->SetAnchors(FAnchors(1.0f, 0.0f));
 			KillSlot->SetAlignment(FVector2D(1.0f, 0.0f));
-			KillSlot->SetPosition(FVector2D(-32.0f, 28.0f));
+			KillSlot->SetPosition(FVector2D(-24.0f, 22.0f));
 			KillSlot->SetAutoSize(true);
+		}
+		UHorizontalBox* KillRow = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("KillCounterRow"));
+		KillPanel->SetContent(KillRow);
+
+		KillCounterIcon = CreateHUDIcon(WidgetTree, TEXT("KillCounterIcon"), TEXT("/Game/Art/UI/T_Icon_Skull.T_Icon_Skull"), 26.0f);
+		if (UHorizontalBoxSlot* SkullIconSlot = KillRow->AddChildToHorizontalBox(KillCounterIcon))
+		{
+			SkullIconSlot->SetVerticalAlignment(VAlign_Center);
+			SkullIconSlot->SetPadding(FMargin(0.0f, 0.0f, 8.0f, 0.0f));
+		}
+
+		KillCounterText = CreateHUDText(WidgetTree, TEXT("KillCounterText"), 20, FLinearColor(0.85f, 0.22f, 0.22f));
+		KillCounterText->SetText(FText::FromString(TEXT("KILLS: 0")));
+		if (UHorizontalBoxSlot* KillTextSlot = KillRow->AddChildToHorizontalBox(KillCounterText))
+		{
+			KillTextSlot->SetVerticalAlignment(VAlign_Center);
 		}
 
 		// 4. Bottom-Left: Health Bar + Numeric Value
-		UVerticalBox* HealthBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("HealthBox"));
-		if (UCanvasPanelSlot* HealthSlot = RootCanvas->AddChildToCanvas(HealthBox))
+		UBorder* HealthPanel = CreateHUDPanel(WidgetTree, TEXT("HealthPanel"));
+		if (UCanvasPanelSlot* HealthSlot = RootCanvas->AddChildToCanvas(HealthPanel))
 		{
 			HealthSlot->SetAnchors(FAnchors(0.0f, 1.0f));
 			HealthSlot->SetAlignment(FVector2D(0.0f, 1.0f));
-			HealthSlot->SetPosition(FVector2D(32.0f, -32.0f));
+			HealthSlot->SetPosition(FVector2D(24.0f, -24.0f));
 			HealthSlot->SetAutoSize(true);
 		}
+		UVerticalBox* HealthBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("HealthBox"));
+		HealthPanel->SetContent(HealthBox);
 
-		HealthValueText = CreateHUDText(WidgetTree, TEXT("HealthValueText"), 20, FLinearColor::White);
+		UHorizontalBox* HealthHeader = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("HealthHeader"));
+		HealthBox->AddChildToVerticalBox(HealthHeader);
+
+		HealthIcon = CreateHUDIcon(WidgetTree, TEXT("HealthIcon"), TEXT("/Game/Art/UI/T_Icon_Health.T_Icon_Health"), 24.0f);
+		if (UHorizontalBoxSlot* HealthIconSlot = HealthHeader->AddChildToHorizontalBox(HealthIcon))
+		{
+			HealthIconSlot->SetVerticalAlignment(VAlign_Center);
+			HealthIconSlot->SetPadding(FMargin(0.0f, 0.0f, 8.0f, 0.0f));
+		}
+
+		HealthValueText = CreateHUDText(WidgetTree, TEXT("HealthValueText"), 20, FLinearColor(0.88f, 0.86f, 0.82f));
 		HealthValueText->SetText(FText::FromString(TEXT("HP 100 / 100")));
-		HealthBox->AddChildToVerticalBox(HealthValueText);
+		if (UHorizontalBoxSlot* HealthTextSlot = HealthHeader->AddChildToHorizontalBox(HealthValueText))
+		{
+			HealthTextSlot->SetVerticalAlignment(VAlign_Center);
+		}
 
 		HealthProgressBar = WidgetTree->ConstructWidget<UProgressBar>(UProgressBar::StaticClass(), TEXT("HealthProgressBar"));
 		HealthProgressBar->SetPercent(1.0f);
-		HealthProgressBar->SetFillColorAndOpacity(FLinearColor(0.18f, 0.85f, 0.32f, 1.0f));
+		HealthProgressBar->SetFillColorAndOpacity(FLinearColor(0.72f, 0.11f, 0.14f, 1.0f));
 		if (UVerticalBoxSlot* BarSlot = HealthBox->AddChildToVerticalBox(HealthProgressBar))
 		{
 			BarSlot->SetPadding(FMargin(0.0f, 6.0f, 0.0f, 0.0f));
 		}
 
 		// 5. Bottom-Right: Weapon Name + Clip/Reserve + Reload State
-		UVerticalBox* WeaponBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("WeaponBox"));
-		if (UCanvasPanelSlot* WeaponSlot = RootCanvas->AddChildToCanvas(WeaponBox))
+		UBorder* WeaponPanel = CreateHUDPanel(WidgetTree, TEXT("WeaponPanel"));
+		if (UCanvasPanelSlot* WeaponSlot = RootCanvas->AddChildToCanvas(WeaponPanel))
 		{
 			WeaponSlot->SetAnchors(FAnchors(1.0f, 1.0f));
 			WeaponSlot->SetAlignment(FVector2D(1.0f, 1.0f));
-			WeaponSlot->SetPosition(FVector2D(-32.0f, -32.0f));
+			WeaponSlot->SetPosition(FVector2D(-24.0f, -24.0f));
 			WeaponSlot->SetAutoSize(true);
 		}
+		UVerticalBox* WeaponBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("WeaponBox"));
+		WeaponPanel->SetContent(WeaponBox);
 
 		WeaponNameText = CreateHUDText(WidgetTree, TEXT("WeaponNameText"), 16, FLinearColor(0.8f, 0.85f, 0.9f));
 		WeaponNameText->SetText(FText::FromString(TEXT("UNARMED")));
@@ -486,8 +556,8 @@ void USDSMasterHUDWidget::UpdateHealthDisplay(float CurrentHealth, float MaxHeal
 	{
 		HealthProgressBar->SetPercent(Percent);
 		const FLinearColor BarColor = Percent > 0.35f
-			? FLinearColor(0.18f, 0.85f, 0.32f, 1.0f)
-			: FLinearColor(0.95f, 0.22f, 0.22f, 1.0f);
+			? FLinearColor(0.72f, 0.11f, 0.14f, 1.0f)
+			: FLinearColor(0.95f, 0.22f, 0.15f, 1.0f);
 		HealthProgressBar->SetFillColorAndOpacity(BarColor);
 	}
 

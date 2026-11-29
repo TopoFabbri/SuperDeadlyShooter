@@ -6,6 +6,7 @@
 #include "Interaction/SDSInteractableInterface.h"
 #include "SDSDestinyDoor.generated.h"
 
+class UNiagaraComponent;
 class UPointLightComponent;
 class USDSDoorUnlockCondition;
 class UStaticMeshComponent;
@@ -57,6 +58,9 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UTextRenderComponent> DoorStatusLabel;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UNiagaraComponent> DoorAuraComponent;
 
 	UPROPERTY(EditAnywhere, Instanced, BlueprintReadWrite, Category = "Quest|Door")
 	TArray<TObjectPtr<USDSDoorUnlockCondition>> UnlockConditions;

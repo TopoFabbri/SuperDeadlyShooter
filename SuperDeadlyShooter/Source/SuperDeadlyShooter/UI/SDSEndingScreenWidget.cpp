@@ -27,9 +27,9 @@ TSharedRef<SWidget> USDSEndingScreenWidget::RebuildWidget()
 			BackdropSlot->SetOffsets(FMargin(0.0f));
 		}
 
-		// Centered content container
+		// Centered content container (Dark Slate Purgatory Card)
 		UBorder* CardBorder = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("EndingCardBorder"));
-		CardBorder->SetBrushColor(FLinearColor(0.06f, 0.07f, 0.1f, 0.96f));
+		CardBorder->SetBrushColor(FLinearColor(0.10f, 0.11f, 0.12f, 0.96f));
 		CardBorder->SetPadding(FMargin(48.0f, 36.0f));
 		if (UCanvasPanelSlot* CardSlot = RootCanvas->AddChildToCanvas(CardBorder))
 		{
@@ -106,9 +106,9 @@ TSharedRef<SWidget> USDSEndingScreenWidget::RebuildWidget()
 			LoreSlot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 32.0f));
 		}
 
-		// [RESTART RUN] Button
+		// [RESTART RUN] Button (Dried Crimson / Fresh Blood)
 		RestartButton = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), TEXT("RestartRunButton"));
-		RestartButton->SetBackgroundColor(FLinearColor(0.18f, 0.55f, 0.95f, 1.0f));
+		RestartButton->SetBackgroundColor(FLinearColor(0.49f, 0.11f, 0.11f, 1.0f));
 		RestartButton->OnClicked.AddDynamic(this, &USDSEndingScreenWidget::HandleRestartButtonClicked);
 
 		UTextBlock* ButtonLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("RestartRunButtonLabel"));

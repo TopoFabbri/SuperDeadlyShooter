@@ -14,6 +14,8 @@
 #include "GameFramework/Controller.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -41,6 +43,12 @@ ASDSPhysicsProjectile::ASDSPhysicsProjectile()
 	if (SphereMeshAsset.Succeeded())
 	{
 		ProjectileMesh->SetStaticMesh(SphereMeshAsset.Object);
+	}
+
+	static ConstructorHelpers::FObjectFinder<UNiagaraSystem> ExplosionVFXFinder(TEXT("/Game/Art/VFX/NS_Explosion.NS_Explosion"));
+	if (ExplosionVFXFinder.Succeeded())
+	{
+		ExplosionVFX = ExplosionVFXFinder.Object;
 	}
 
 	ProjectileMovement = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("ProjectileMovement"));
@@ -164,6 +172,18 @@ void ASDSPhysicsProjectile::Detonate()
 	World->GetTimerManager().ClearTimer(FuseTimerHandle);
 
 	const FVector Origin = GetActorLocation();
+	if (ExplosionVFX)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+			World,
+			ExplosionVFX,
+			Origin,
+			FRotator::ZeroRotator,
+			FVector::OneVector,
+			true,
+			true,
+			ENCPoolMethod::AutoRelease);
+	}
 	DrawDebugSphere(World, Origin, ExplosionRadius, 20, FColor(255, 90, 20), false, 0.6f, 0, 2.5f);
 
 	if (BaseDamage > 0.f && ExplosionRadius > 0.f)
