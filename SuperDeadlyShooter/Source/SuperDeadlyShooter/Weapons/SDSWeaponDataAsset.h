@@ -8,6 +8,7 @@
 #include "SDSWeaponDataAsset.generated.h"
 
 class UStaticMesh;
+class USoundBase;
 class USDSWeaponFireBehavior;
 
 /**
@@ -56,6 +57,18 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Visuals")
 	TObjectPtr<UStaticMesh> WeaponMesh;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Audio")
+	TObjectPtr<USoundBase> FireSound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Audio")
+	TObjectPtr<USoundBase> ReloadSound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Audio")
+	TObjectPtr<USoundBase> EmptySound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Audio")
+	TObjectPtr<USoundBase> EquipSound;
 
 	/** Creates a runtime preset configured as the default Purgatory Assault Rifle. */
 	UFUNCTION(BlueprintCallable, Category = "Weapon|Presets")

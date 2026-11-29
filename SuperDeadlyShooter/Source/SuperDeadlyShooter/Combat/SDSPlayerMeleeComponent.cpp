@@ -11,10 +11,25 @@
 #include "Engine/World.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
+#include "UObject/ConstructorHelpers.h"
 
 USDSPlayerMeleeComponent::USDSPlayerMeleeComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> SwingFinder(TEXT("/Game/Audio/Cues/SC_Melee_Swing.SC_Melee_Swing"));
+	if (SwingFinder.Succeeded())
+	{
+		SwingSound = SwingFinder.Object;
+	}
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> HitFinder(TEXT("/Game/Audio/Cues/SC_Melee_Hit.SC_Melee_Hit"));
+	if (HitFinder.Succeeded())
+	{
+		HitSound = HitFinder.Object;
+	}
 }
 
 bool USDSPlayerMeleeComponent::TryPerformMelee()
@@ -32,6 +47,11 @@ bool USDSPlayerMeleeComponent::TryPerformMelee()
 		return false;
 	}
 	LastMeleeTimeSeconds = CurrentTime;
+
+	if (SwingSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, SwingSound, OwnerActor->GetActorLocation());
+	}
 
 	FVector PlayerOrigin = OwnerActor->GetActorLocation() + FVector(0.f, 0.f, 64.f);
 	FRotator ViewRotation = OwnerActor->GetActorRotation();
@@ -110,6 +130,10 @@ bool USDSPlayerMeleeComponent::TryPerformMelee()
 #endif
 
 	OnMeleeExecuted.Broadcast(bHitAny, bHitAny ? MeleeDamage : 0.f);
+	if (bHitAny && HitSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, HitSound, TraceEnd);
+	}
 	return true;
 }
 

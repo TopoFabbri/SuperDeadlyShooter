@@ -5,7 +5,19 @@
 #include "Core/SDSGameplayTags.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 #include "TimerManager.h"
+#include "UObject/ConstructorHelpers.h"
+
+USDSEnemyMeleeAttackBehavior::USDSEnemyMeleeAttackBehavior()
+{
+	static ConstructorHelpers::FObjectFinder<USoundBase> AttackSoundFinder(TEXT("/Game/Audio/Cues/SC_Enemy_MeleeAttack.SC_Enemy_MeleeAttack"));
+	if (AttackSoundFinder.Succeeded())
+	{
+		AttackSound = AttackSoundFinder.Object;
+	}
+}
 
 bool USDSEnemyMeleeAttackBehavior::CanAttack_Implementation(ASDSEnemyCharacter* Enemy, AActor* Target) const
 {
@@ -110,6 +122,11 @@ void USDSEnemyMeleeAttackBehavior::PerformMeleeStrike(TWeakObjectPtr<ASDSEnemyCh
 	}
 
 	Enemy->PlayMeleeStrikeFeedback();
+
+	if (AttackSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(Enemy, AttackSound, Enemy->GetActorLocation());
+	}
 
 	UWorld* World = Enemy->GetWorld();
 	if (!World)

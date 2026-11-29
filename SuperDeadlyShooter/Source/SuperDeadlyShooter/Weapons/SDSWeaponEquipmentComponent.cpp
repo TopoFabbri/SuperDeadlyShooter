@@ -10,8 +10,10 @@
 #include "Engine/World.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
+#include "Kismet/GameplayStatics.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
+#include "Sound/SoundBase.h"
 #include "SuperDeadlyShooter.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
@@ -25,6 +27,30 @@ USDSWeaponEquipmentComponent::USDSWeaponEquipmentComponent()
 	if (MuzzleVFXFinder.Succeeded())
 	{
 		MuzzleFlashVFX = MuzzleVFXFinder.Object;
+	}
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> FireSoundFinder(TEXT("/Game/Audio/Cues/SC_Weapon_Rifle_Fire.SC_Weapon_Rifle_Fire"));
+	if (FireSoundFinder.Succeeded())
+	{
+		DefaultFireSound = FireSoundFinder.Object;
+	}
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> ReloadSoundFinder(TEXT("/Game/Audio/Cues/SC_Weapon_Reload.SC_Weapon_Reload"));
+	if (ReloadSoundFinder.Succeeded())
+	{
+		DefaultReloadSound = ReloadSoundFinder.Object;
+	}
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> EmptySoundFinder(TEXT("/Game/Audio/Cues/SC_Weapon_Empty.SC_Weapon_Empty"));
+	if (EmptySoundFinder.Succeeded())
+	{
+		DefaultEmptySound = EmptySoundFinder.Object;
+	}
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> EquipSoundFinder(TEXT("/Game/Audio/Cues/SC_Weapon_Equip.SC_Weapon_Equip"));
+	if (EquipSoundFinder.Succeeded())
+	{
+		DefaultEquipSound = EquipSoundFinder.Object;
 	}
 }
 
@@ -143,6 +169,17 @@ bool USDSWeaponEquipmentComponent::SwitchToSlot(FGameplayTag SlotTag)
 		TargetSlot->CurrentReserveAmmo,
 		TargetSlot->WeaponData->ClipSize);
 
+	if (HasBegunPlay())
+	{
+		if (USoundBase* EquipSfx = TargetSlot->WeaponData->EquipSound ? TargetSlot->WeaponData->EquipSound.Get() : DefaultEquipSound.Get())
+		{
+			if (const AActor* OwnerActor = GetOwner())
+			{
+				UGameplayStatics::PlaySoundAtLocation(this, EquipSfx, OwnerActor->GetActorLocation());
+			}
+		}
+	}
+
 	return true;
 }
 
@@ -201,6 +238,21 @@ void USDSWeaponEquipmentComponent::TryFireOnce()
 		if (WeaponData->bAutoReloadOnEmpty && SlotState->CurrentReserveAmmo > 0)
 		{
 			StartReload();
+		}
+		else if (UWorld* World = GetWorld())
+		{
+			const double Now = World->GetTimeSeconds();
+			if ((Now - LastFireTimeSeconds) >= 0.25)
+			{
+				LastFireTimeSeconds = Now;
+				if (USoundBase* EmptySfx = WeaponData->EmptySound ? WeaponData->EmptySound.Get() : DefaultEmptySound.Get())
+				{
+					if (const AActor* OwnerActor = GetOwner())
+					{
+						UGameplayStatics::PlaySoundAtLocation(this, EmptySfx, OwnerActor->GetActorLocation());
+					}
+				}
+			}
 		}
 		return;
 	}
@@ -304,6 +356,31 @@ void USDSWeaponEquipmentComponent::TryFireOnce()
 			ENCPoolMethod::AutoRelease);
 	}
 
+	USoundBase* FireSfx = WeaponData->FireSound.Get();
+	if (!FireSfx)
+	{
+		if (WeaponData->DamageTypeTag == SDSGameplayTags::Damage_Type_Ranged_Projectile)
+		{
+			FireSfx = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Launcher_Fire.SC_Weapon_Launcher_Fire"));
+		}
+		else if (WeaponData->SlotTag == SDSGameplayTags::Weapon_Slot_SideArm)
+		{
+			FireSfx = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Pistol_Fire.SC_Weapon_Pistol_Fire"));
+		}
+		else if (WeaponData->WeaponName.ToString().Contains(TEXT("Shotgun"), ESearchCase::IgnoreCase))
+		{
+			FireSfx = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Shotgun_Fire.SC_Weapon_Shotgun_Fire"));
+		}
+		else
+		{
+			FireSfx = DefaultFireSound.Get();
+		}
+	}
+	if (FireSfx)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, FireSfx, MuzzleLocation);
+	}
+
 	LastFireTimeSeconds = CurrentTime;
 	SlotState->CurrentClipAmmo = FMath::Max(0, SlotState->CurrentClipAmmo - 1);
 
@@ -353,6 +430,14 @@ void USDSWeaponEquipmentComponent::StartReload()
 
 	const float ReloadDuration = FMath::Max(0.f, WeaponData->ReloadDuration);
 	OnReloadStateChanged.Broadcast(true, ReloadDuration);
+
+	if (USoundBase* ReloadSfx = WeaponData->ReloadSound ? WeaponData->ReloadSound.Get() : DefaultReloadSound.Get())
+	{
+		if (const AActor* OwnerActor = GetOwner())
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, ReloadSfx, OwnerActor->GetActorLocation());
+		}
+	}
 
 	if (ReloadDuration <= KINDA_SMALL_NUMBER)
 	{

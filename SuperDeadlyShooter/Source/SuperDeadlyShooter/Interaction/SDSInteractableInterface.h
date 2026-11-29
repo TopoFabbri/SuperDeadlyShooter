@@ -5,6 +5,8 @@
 #include "UObject/Interface.h"
 #include "SDSInteractableInterface.generated.h"
 
+class USoundBase;
+
 UINTERFACE(MinimalAPI, BlueprintType)
 class USDSInteractableInterface : public UInterface
 {
@@ -33,4 +35,7 @@ public:
 
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Interaction")
 	FText GetInteractionFailMessage(AActor* Instigator, FGameplayTag FailReason) const;
+
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Interaction")
+	USoundBase* GetInteractionFailSound(AActor* Instigator, FGameplayTag FailReason) const;
 };

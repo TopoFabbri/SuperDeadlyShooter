@@ -4,6 +4,7 @@
 
 #include "Core/SDSGameplayTags.h"
 #include "Engine/StaticMesh.h"
+#include "Sound/SoundBase.h"
 #include "UObject/Package.h"
 #include "Weapons/SDSHitscanFireBehavior.h"
 #include "Weapons/SDSProjectileFireBehavior.h"
@@ -32,6 +33,10 @@ USDSWeaponDataAsset* USDSWeaponDataAsset::CreateDefaultMainRiflePreset(UObject* 
 		Preset->DamageTypeTag = SDSGameplayTags::Damage_Type_Ranged_Trace;
 		Preset->FireBehavior = NewObject<USDSHitscanFireBehavior>(Preset);
 		Preset->WeaponMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Weapons/SM_Weapon_Rifle.SM_Weapon_Rifle"));
+		Preset->FireSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Rifle_Fire.SC_Weapon_Rifle_Fire"));
+		Preset->ReloadSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Reload.SC_Weapon_Reload"));
+		Preset->EmptySound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Empty.SC_Weapon_Empty"));
+		Preset->EquipSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Equip.SC_Weapon_Equip"));
 	}
 	return Preset;
 }
@@ -54,6 +59,10 @@ USDSWeaponDataAsset* USDSWeaponDataAsset::CreateDefaultGrenadeLauncherPreset(UOb
 		Preset->DamageTypeTag = SDSGameplayTags::Damage_Type_Ranged_Projectile;
 		Preset->FireBehavior = NewObject<USDSProjectileFireBehavior>(Preset);
 		Preset->WeaponMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Weapons/SM_Weapon_GrenadeLauncher.SM_Weapon_GrenadeLauncher"));
+		Preset->FireSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Launcher_Fire.SC_Weapon_Launcher_Fire"));
+		Preset->ReloadSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Reload.SC_Weapon_Reload"));
+		Preset->EmptySound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Empty.SC_Weapon_Empty"));
+		Preset->EquipSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Equip.SC_Weapon_Equip"));
 	}
 	return Preset;
 }
@@ -85,6 +94,10 @@ USDSWeaponDataAsset* USDSWeaponDataAsset::CreateDefaultShotgunPreset(UObject* Ou
 		}
 		Preset->FireBehavior = ShotgunFire;
 		Preset->WeaponMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Weapons/SM_Weapon_Shotgun.SM_Weapon_Shotgun"));
+		Preset->FireSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Shotgun_Fire.SC_Weapon_Shotgun_Fire"));
+		Preset->ReloadSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Reload.SC_Weapon_Reload"));
+		Preset->EmptySound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Empty.SC_Weapon_Empty"));
+		Preset->EquipSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Equip.SC_Weapon_Equip"));
 	}
 	return Preset;
 }
@@ -114,6 +127,10 @@ USDSWeaponDataAsset* USDSWeaponDataAsset::CreateDefaultSideArmPistolPreset(UObje
 		}
 		Preset->FireBehavior = PistolFire;
 		Preset->WeaponMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Weapons/SM_Weapon_Pistol.SM_Weapon_Pistol"));
+		Preset->FireSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Pistol_Fire.SC_Weapon_Pistol_Fire"));
+		Preset->ReloadSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Reload.SC_Weapon_Reload"));
+		Preset->EmptySound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Empty.SC_Weapon_Empty"));
+		Preset->EquipSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Equip.SC_Weapon_Equip"));
 	}
 	return Preset;
 }

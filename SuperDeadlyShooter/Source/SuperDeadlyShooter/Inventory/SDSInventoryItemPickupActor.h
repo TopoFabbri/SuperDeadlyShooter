@@ -9,6 +9,7 @@
 
 class UStaticMeshComponent;
 class UTextRenderComponent;
+class USoundBase;
 class USDSInventoryItemDataAsset;
 
 /**
@@ -46,4 +47,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory|Pickup")
 	TObjectPtr<USDSInventoryItemDataAsset> ItemData;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory|Audio")
+	TObjectPtr<USoundBase> PickupSound;
 };

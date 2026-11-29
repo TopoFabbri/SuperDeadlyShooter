@@ -9,6 +9,7 @@
 
 class UStaticMeshComponent;
 class UTextRenderComponent;
+class USoundBase;
 class USDSWeaponDataAsset;
 
 /**
@@ -56,4 +57,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Pickup")
 	bool bSwapWithEquippedWeapon = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Audio")
+	TObjectPtr<USoundBase> PickupSound;
 };

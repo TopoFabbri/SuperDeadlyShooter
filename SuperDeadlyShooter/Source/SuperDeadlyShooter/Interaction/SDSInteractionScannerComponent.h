@@ -4,6 +4,8 @@
 #include "Components/ActorComponent.h"
 #include "SDSInteractionScannerComponent.generated.h"
 
+class USoundBase;
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FSDSOnFocusedInteractableChangedSignature, bool, bHasTarget, const FText&, DisplayName, const FText&, ActionPrompt);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FSDSOnInteractionFeedbackSignature, const FText&, FeedbackMessage);
 
@@ -32,6 +34,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction")
 	TEnumAsByte<ECollisionChannel> TraceChannel = ECC_Visibility;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction|Audio")
+	TObjectPtr<USoundBase> DefaultInteractFailSound;
 
 	UPROPERTY(BlueprintAssignable, Category = "Interaction|Events")
 	FSDSOnFocusedInteractableChangedSignature OnFocusedInteractableChanged;

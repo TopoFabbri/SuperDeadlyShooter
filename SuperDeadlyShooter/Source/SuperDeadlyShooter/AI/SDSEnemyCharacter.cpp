@@ -12,6 +12,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Pickups/SDSLootDropComponent.h"
+#include "Sound/SoundBase.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -50,6 +51,21 @@ ASDSEnemyCharacter::ASDSEnemyCharacter()
 	OverheadLabel->SetWorldSize(24.f);
 	OverheadLabel->SetTextRenderColor(FColor::White);
 	OverheadLabel->SetText(FText::FromString(TEXT("ENEMY")));
+
+	if (USDSDamageHandlerComponent* DamageHandler = GetDamageHandlerComponent())
+	{
+		static ConstructorHelpers::FObjectFinder<USoundBase> EnemyHurtFinder(TEXT("/Game/Audio/Cues/SC_Enemy_Hurt.SC_Enemy_Hurt"));
+		if (EnemyHurtFinder.Succeeded())
+		{
+			DamageHandler->HurtSound = EnemyHurtFinder.Object;
+		}
+
+		static ConstructorHelpers::FObjectFinder<USoundBase> EnemyDeathFinder(TEXT("/Game/Audio/Cues/SC_Enemy_Death.SC_Enemy_Death"));
+		if (EnemyDeathFinder.Succeeded())
+		{
+			DamageHandler->DeathSound = EnemyDeathFinder.Object;
+		}
+	}
 }
 
 void ASDSEnemyCharacter::BeginPlay()

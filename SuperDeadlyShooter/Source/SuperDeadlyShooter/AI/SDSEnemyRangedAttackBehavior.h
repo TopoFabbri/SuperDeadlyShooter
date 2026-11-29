@@ -6,6 +6,7 @@
 
 class ASDSEnemyCharacter;
 class ASDSPhysicsProjectile;
+class USoundBase;
 
 UENUM(BlueprintType)
 enum class ESDSRangedFireMode : uint8
@@ -64,6 +65,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Ranged")
 	FColor TelegraphLaserColor = FColor::Red;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Audio")
+	TObjectPtr<USoundBase> FireSound;
 
 	virtual float GetPreferredCombatRange_Implementation() const override;
 	virtual bool HasLineOfSightToTarget_Implementation(ASDSEnemyCharacter* Enemy, AActor* Target) const override;

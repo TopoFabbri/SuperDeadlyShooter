@@ -199,9 +199,17 @@ bool ASDSPickupActor::TryConsumeByActor(AActor* Consumer)
 
 	bConsumed = true;
 
-	if (PickupData->PickupSound)
+	USoundBase* SoundToPlay = PickupData->PickupSound.Get();
+	if (!SoundToPlay)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, PickupData->PickupSound, GetActorLocation());
+		const TCHAR* FallbackCuePath = (PickupData->PickupTypeTag == SDSGameplayTags::Pickup_Type_Health)
+			? TEXT("/Game/Audio/Cues/SC_Pickup_Health.SC_Pickup_Health")
+			: TEXT("/Game/Audio/Cues/SC_Pickup_Ammo.SC_Pickup_Ammo");
+		SoundToPlay = LoadObject<USoundBase>(nullptr, FallbackCuePath);
+	}
+	if (SoundToPlay)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, SoundToPlay, GetActorLocation());
 	}
 
 	SDS_LOG(Log, TEXT("Pickup collected: %s (+%.0f) by %s"),

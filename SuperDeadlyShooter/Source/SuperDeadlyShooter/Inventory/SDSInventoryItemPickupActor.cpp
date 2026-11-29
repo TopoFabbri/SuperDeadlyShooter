@@ -6,7 +6,10 @@
 #include "Engine/StaticMesh.h"
 #include "Inventory/SDSInventoryComponent.h"
 #include "Inventory/SDSInventoryItemDataAsset.h"
+#include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Sound/SoundBase.h"
+#include "UObject/ConstructorHelpers.h"
 
 ASDSInventoryItemPickupActor::ASDSInventoryItemPickupActor()
 {
@@ -28,6 +31,12 @@ ASDSInventoryItemPickupActor::ASDSInventoryItemPickupActor()
 	LabelText->SetVerticalAlignment(EVerticalTextAligment::EVRTA_TextCenter);
 	LabelText->SetWorldSize(20.0f);
 	LabelText->SetTextRenderColor(FColor::Yellow);
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> PickupSoundFinder(TEXT("/Game/Audio/Cues/SC_Pickup_Item.SC_Pickup_Item"));
+	if (PickupSoundFinder.Succeeded())
+	{
+		PickupSound = PickupSoundFinder.Object;
+	}
 }
 
 void ASDSInventoryItemPickupActor::OnConstruction(const FTransform& Transform)
@@ -54,6 +63,10 @@ void ASDSInventoryItemPickupActor::Interact_Implementation(AActor* InteractingAc
 	{
 		if (InventoryComp->AddItem(ItemData))
 		{
+			if (PickupSound)
+			{
+				UGameplayStatics::PlaySoundAtLocation(this, PickupSound, GetActorLocation());
+			}
 			Destroy();
 		}
 	}

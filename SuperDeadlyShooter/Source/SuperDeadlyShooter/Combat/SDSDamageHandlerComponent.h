@@ -9,6 +9,7 @@
 class UAbilitySystemComponent;
 class UMaterialInstanceDynamic;
 class UNiagaraSystem;
+class USoundBase;
 class USDSAttributeSet;
 
 UENUM(BlueprintType)
@@ -96,6 +97,12 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Feedback")
 	TObjectPtr<UNiagaraSystem> BloodImpactVFX;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Audio")
+	TObjectPtr<USoundBase> HurtSound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Audio")
+	TObjectPtr<USoundBase> DeathSound;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Health", meta = (ClampMin = "1.0"))
 	float FallbackMaxHealth = 100.0f;

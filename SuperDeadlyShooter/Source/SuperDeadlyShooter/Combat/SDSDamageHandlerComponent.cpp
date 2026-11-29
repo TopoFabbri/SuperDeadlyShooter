@@ -9,9 +9,11 @@
 #include "Core/SDSGameplayTags.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
+#include "Sound/SoundBase.h"
 #include "SuperDeadlyShooterGameModeBase.h"
 #include "Tools/SDSDamagePopupActor.h"
 #include "UObject/ConstructorHelpers.h"
@@ -24,6 +26,18 @@ USDSDamageHandlerComponent::USDSDamageHandlerComponent()
 	if (BloodVFXFinder.Succeeded())
 	{
 		BloodImpactVFX = BloodVFXFinder.Object;
+	}
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> HurtSoundFinder(TEXT("/Game/Audio/Cues/SC_Player_Hurt.SC_Player_Hurt"));
+	if (HurtSoundFinder.Succeeded())
+	{
+		HurtSound = HurtSoundFinder.Object;
+	}
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> DeathSoundFinder(TEXT("/Game/Audio/Cues/SC_Enemy_Death.SC_Enemy_Death"));
+	if (DeathSoundFinder.Succeeded())
+	{
+		DeathSound = DeathSoundFinder.Object;
 	}
 }
 
@@ -104,6 +118,10 @@ bool USDSDamageHandlerComponent::ApplyDamage(
 	if (NewHealth <= 0.0f)
 	{
 		HandleDeath(InstigatorActor, DamageTypeTag);
+	}
+	else if (HurtSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, HurtSound, Owner->GetActorLocation());
 	}
 
 	return true;
@@ -306,6 +324,11 @@ void USDSDamageHandlerComponent::HandleDeath(AActor* Killer, FGameplayTag Damage
 	if (!Owner)
 	{
 		return;
+	}
+
+	if (DeathSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, DeathSound, Owner->GetActorLocation());
 	}
 
 	if (UAbilitySystemComponent* ASC = ResolveAbilitySystemComponent())

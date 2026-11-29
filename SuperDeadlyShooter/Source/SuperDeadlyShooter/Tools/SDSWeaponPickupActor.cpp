@@ -5,7 +5,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Sound/SoundBase.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Weapons/SDSWeaponDataAsset.h"
 #include "Weapons/SDSWeaponEquipmentComponent.h"
@@ -47,6 +49,12 @@ ASDSWeaponPickupActor::ASDSWeaponPickupActor()
 	LabelText->SetWorldSize(24.f);
 	LabelText->SetTextRenderColor(FColor::White);
 	LabelText->SetText(FText::FromString(TEXT("Weapon Rack")));
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> PickupSoundFinder(TEXT("/Game/Audio/Cues/SC_Weapon_Equip.SC_Weapon_Equip"));
+	if (PickupSoundFinder.Succeeded())
+	{
+		PickupSound = PickupSoundFinder.Object;
+	}
 }
 
 void ASDSWeaponPickupActor::OnConstruction(const FTransform& Transform)
@@ -121,6 +129,11 @@ void ASDSWeaponPickupActor::Interact_Implementation(AActor* InteractingActor)
 		}
 
 		Equipment->EquipWeapon(NewWeapon, true);
+
+		if (USoundBase* SoundToPlay = (NewWeapon && NewWeapon->EquipSound) ? NewWeapon->EquipSound.Get() : PickupSound.Get())
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, SoundToPlay, GetActorLocation());
+		}
 
 		if (bSwapWithEquippedWeapon && PreviousWeapon && PreviousWeapon != NewWeapon)
 		{

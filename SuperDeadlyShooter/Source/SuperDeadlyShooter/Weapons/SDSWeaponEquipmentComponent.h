@@ -10,6 +10,7 @@
 
 class UAbilitySystemComponent;
 class UNiagaraSystem;
+class USoundBase;
 class USDSWeaponDataAsset;
 
 /**
@@ -79,6 +80,18 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|VFX")
 	TObjectPtr<UNiagaraSystem> MuzzleFlashVFX;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Audio")
+	TObjectPtr<USoundBase> DefaultFireSound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Audio")
+	TObjectPtr<USoundBase> DefaultReloadSound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Audio")
+	TObjectPtr<USoundBase> DefaultEmptySound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Audio")
+	TObjectPtr<USoundBase> DefaultEquipSound;
 
 	UPROPERTY(BlueprintAssignable, Category = "Weapon|Events")
 	FSDSOnAmmoChangedSignature OnAmmoChanged;

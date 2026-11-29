@@ -8,6 +8,7 @@
 
 class UNiagaraComponent;
 class UPointLightComponent;
+class USoundBase;
 class USDSDoorUnlockCondition;
 class UStaticMeshComponent;
 class UTextRenderComponent;
@@ -36,6 +37,7 @@ public:
 	virtual FText GetInteractableDisplayName_Implementation() const override;
 	virtual FText GetActionPromptText_Implementation() const override;
 	virtual FText GetInteractionFailMessage_Implementation(AActor* InteractingActor, FGameplayTag FailReason) const override;
+	virtual USoundBase* GetInteractionFailSound_Implementation(AActor* InteractingActor, FGameplayTag FailReason) const override;
 	// ~End ISDSInteractableInterface
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
@@ -76,6 +78,15 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Quest|Door", meta = (ClampMin = "0.5"))
 	float DoorSwingSpeed = 4.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Quest|Audio")
+	TObjectPtr<USoundBase> UnlockSound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Quest|Audio")
+	TObjectPtr<USoundBase> OpenSound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Quest|Audio")
+	TObjectPtr<USoundBase> LockedSound;
 
 	UPROPERTY(BlueprintAssignable, Category = "Quest|Events")
 	FSDSOnPlayerEscapedPurgatorySignature OnPlayerEscapedPurgatory;

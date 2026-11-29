@@ -6,6 +6,8 @@
 #include "Components/ActorComponent.h"
 #include "SDSPlayerMeleeComponent.generated.h"
 
+class USoundBase;
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
 	FSDSOnMeleeExecutedSignature,
 	bool, bHitTarget,
@@ -39,6 +41,12 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Melee|Debug")
 	bool bDrawDebugSweep = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Melee|Audio")
+	TObjectPtr<USoundBase> SwingSound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Melee|Audio")
+	TObjectPtr<USoundBase> HitSound;
 
 	UPROPERTY(BlueprintAssignable, Category = "Melee|Events")
 	FSDSOnMeleeExecutedSignature OnMeleeExecuted;

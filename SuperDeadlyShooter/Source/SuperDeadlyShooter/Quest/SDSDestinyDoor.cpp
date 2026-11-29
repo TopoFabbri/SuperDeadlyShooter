@@ -5,12 +5,14 @@
 #include "Components/TextRenderComponent.h"
 #include "Core/SDSGameplayTags.h"
 #include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
 #include "Quest/SDSDoorUnlockCondition.h"
 #include "Quest/SDSKeyDoorUnlockCondition.h"
 #include "Quest/SDSSurvivalTimerUnlockCondition.h"
+#include "Sound/SoundBase.h"
 #include "SuperDeadlyShooterGameModeBase.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -109,6 +111,24 @@ ASDSDestinyDoor::ASDSDestinyDoor()
 
 	USDSSurvivalTimerUnlockCondition* DefaultSurvivalCondition = CreateDefaultSubobject<USDSSurvivalTimerUnlockCondition>(TEXT("DefaultSurvivalCondition"));
 	UnlockConditions.Add(DefaultSurvivalCondition);
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> UnlockSoundFinder(TEXT("/Game/Audio/Cues/SC_Door_Unlock.SC_Door_Unlock"));
+	if (UnlockSoundFinder.Succeeded())
+	{
+		UnlockSound = UnlockSoundFinder.Object;
+	}
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> OpenSoundFinder(TEXT("/Game/Audio/Cues/SC_Door_Open.SC_Door_Open"));
+	if (OpenSoundFinder.Succeeded())
+	{
+		OpenSound = OpenSoundFinder.Object;
+	}
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> LockedSoundFinder(TEXT("/Game/Audio/Cues/SC_Door_Locked.SC_Door_Locked"));
+	if (LockedSoundFinder.Succeeded())
+	{
+		LockedSound = LockedSoundFinder.Object;
+	}
 }
 
 void ASDSDestinyDoor::BeginPlay()
@@ -185,6 +205,10 @@ void ASDSDestinyDoor::Tick(float DeltaTime)
 		{
 			bIsUnlocked = bNowUnlocked;
 			UpdateLockVisuals(bIsUnlocked);
+			if (bIsUnlocked && UnlockSound)
+			{
+				UGameplayStatics::PlaySoundAtLocation(this, UnlockSound, GetActorLocation());
+			}
 		}
 
 		for (const USDSDoorUnlockCondition* Condition : UnlockConditions)
@@ -216,16 +240,30 @@ bool ASDSDestinyDoor::CanInteract_Implementation(AActor* InteractingActor, FGame
 	return true;
 }
 
+USoundBase* ASDSDestinyDoor::GetInteractionFailSound_Implementation(AActor* InteractingActor, FGameplayTag FailReason) const
+{
+	return !bIsOpened ? LockedSound.Get() : nullptr;
+}
+
 void ASDSDestinyDoor::Interact_Implementation(AActor* InteractingActor)
 {
 	if (bIsOpened || !EvaluateConditions(InteractingActor))
 	{
+		if (!bIsOpened && LockedSound)
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, LockedSound, GetActorLocation());
+		}
 		return;
 	}
 
 	bIsOpened = true;
 	bIsUnlocked = true;
 	UpdateLockVisuals(true);
+
+	if (OpenSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, OpenSound, GetActorLocation());
+	}
 
 	if (DoorStatusLabel)
 	{

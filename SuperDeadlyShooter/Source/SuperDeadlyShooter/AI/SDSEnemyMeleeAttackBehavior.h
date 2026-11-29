@@ -5,6 +5,7 @@
 #include "SDSEnemyMeleeAttackBehavior.generated.h"
 
 class ASDSEnemyCharacter;
+class USoundBase;
 
 /**
  * Melee attack behavior with windup telegraph, yaw-only facing, sphere overlap,
@@ -16,6 +17,8 @@ class SUPERDEADLYSHOOTER_API USDSEnemyMeleeAttackBehavior : public USDSEnemyAtta
 	GENERATED_BODY()
 
 public:
+	USDSEnemyMeleeAttackBehavior();
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Melee")
 	float WindupDuration = 0.35f;
 
@@ -27,6 +30,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Melee")
 	float FallbackDamage = 15.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AttackBehavior|Audio")
+	TObjectPtr<USoundBase> AttackSound;
 
 	virtual bool CanAttack_Implementation(ASDSEnemyCharacter* Enemy, AActor* Target) const override;
 	virtual void ExecuteAttack_Implementation(ASDSEnemyCharacter* Enemy, AActor* Target) override;

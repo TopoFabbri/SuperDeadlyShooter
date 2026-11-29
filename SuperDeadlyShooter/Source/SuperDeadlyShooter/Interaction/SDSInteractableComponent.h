@@ -6,6 +6,8 @@
 #include "Interaction/SDSInteractableInterface.h"
 #include "SDSInteractableComponent.generated.h"
 
+class USoundBase;
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FSDSOnInteractedSignature, AActor*, Instigator, bool, bNewActivatedState);
 
 /**
@@ -79,6 +81,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction|Puzzle")
 	TArray<TObjectPtr<AActor>> LinkedTargetActorsToActivate;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction|Audio")
+	TObjectPtr<USoundBase> InteractSuccessSound;
 
 	UFUNCTION(BlueprintCallable, Category = "Interaction|Puzzle")
 	void ActivateFromLink(AActor* Instigator);

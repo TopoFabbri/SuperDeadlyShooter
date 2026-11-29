@@ -35,7 +35,8 @@ public class SuperDeadlyShooter : ModuleRules
 		{
 			PrivateDependencyModuleNames.AddRange(new string[] {
 				"UnrealEd",
-				"AssetRegistry"
+				"AssetRegistry",
+				"AudioEditor"
 			});
 		}
 	}

@@ -10,6 +10,7 @@
 class AController;
 class UNiagaraSystem;
 class UProjectileMovementComponent;
+class USoundBase;
 class USphereComponent;
 class UStaticMeshComponent;
 
@@ -65,6 +66,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|VFX")
 	TObjectPtr<UNiagaraSystem> ExplosionVFX;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Audio")
+	TObjectPtr<USoundBase> ExplosionSound;
 
 	/** Initializes movement, instigator ignore, bounce binding, and fuse timer after spawn. */
 	UFUNCTION(BlueprintCallable, Category = "Weapon|Projectile")

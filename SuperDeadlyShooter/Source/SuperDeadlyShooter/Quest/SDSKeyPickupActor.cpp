@@ -6,7 +6,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Core/SDSGameplayTags.h"
+#include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Sound/SoundBase.h"
 #include "UObject/ConstructorHelpers.h"
 
 ASDSKeyPickupActor::ASDSKeyPickupActor()
@@ -65,6 +67,12 @@ ASDSKeyPickupActor::ASDSKeyPickupActor()
 	KeyTag = SDSGameplayTags::Item_Key_0001;
 	DisplayName = NSLOCTEXT("SDSQuest", "KeyDisplayName", "Key_asset_0001");
 	ActionPromptText = NSLOCTEXT("SDSQuest", "KeyActionPrompt", "Collect");
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> PickupSoundFinder(TEXT("/Game/Audio/Cues/SC_Pickup_Item.SC_Pickup_Item"));
+	if (PickupSoundFinder.Succeeded())
+	{
+		PickupSound = PickupSoundFinder.Object;
+	}
 }
 
 void ASDSKeyPickupActor::BeginPlay()
@@ -134,6 +142,11 @@ void ASDSKeyPickupActor::Interact_Implementation(AActor* InteractingActor)
 	}
 
 	bIsCollected = true;
+
+	if (PickupSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, PickupSound, GetActorLocation());
+	}
 
 	if (KeyMesh)
 	{

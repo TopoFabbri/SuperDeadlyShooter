@@ -7,6 +7,7 @@
 #include "SDSKeyPickupActor.generated.h"
 
 class UPointLightComponent;
+class USoundBase;
 class UStaticMeshComponent;
 class UTextRenderComponent;
 
@@ -57,6 +58,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Quest|Key")
 	FText ActionPromptText;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Quest|Audio")
+	TObjectPtr<USoundBase> PickupSound;
 
 	UPROPERTY(BlueprintAssignable, Category = "Quest|Events")
 	FSDSOnKeyCollectedSignature OnKeyCollected;

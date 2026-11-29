@@ -4,10 +4,19 @@
 #include "GameFramework/PlayerController.h"
 #include "Interaction/SDSInteractableComponent.h"
 #include "Interaction/SDSInteractableInterface.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
+#include "UObject/ConstructorHelpers.h"
 
 USDSInteractionScannerComponent::USDSInteractionScannerComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> FailSoundFinder(TEXT("/Game/Audio/Cues/SC_Interact_Fail.SC_Interact_Fail"));
+	if (FailSoundFinder.Succeeded())
+	{
+		DefaultInteractFailSound = FailSoundFinder.Object;
+	}
 }
 
 void USDSInteractionScannerComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -80,6 +89,31 @@ bool USDSInteractionScannerComponent::TryInteract()
 		if (!FailMsg.IsEmpty())
 		{
 			OnInteractionFeedback.Broadcast(FailMsg);
+		}
+		USoundBase* FailSound = ISDSInteractableInterface::Execute_GetInteractionFailSound(Target, GetOwner(), FailReason);
+		if (!FailSound)
+		{
+			FailSound = DefaultInteractFailSound.Get();
+		}
+		if (FailSound)
+		{
+			FVector SoundLoc = FVector::ZeroVector;
+			if (const AActor* TargetActor = Cast<AActor>(Target))
+			{
+				SoundLoc = TargetActor->GetActorLocation();
+			}
+			else if (const UActorComponent* TargetComp = Cast<UActorComponent>(Target))
+			{
+				if (const AActor* CompOwner = TargetComp->GetOwner())
+				{
+					SoundLoc = CompOwner->GetActorLocation();
+				}
+			}
+			else if (const AActor* OwnerActor = GetOwner())
+			{
+				SoundLoc = OwnerActor->GetActorLocation();
+			}
+			UGameplayStatics::PlaySoundAtLocation(this, FailSound, SoundLoc);
 		}
 		return false;
 	}

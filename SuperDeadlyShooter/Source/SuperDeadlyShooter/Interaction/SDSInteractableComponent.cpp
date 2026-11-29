@@ -3,11 +3,20 @@
 #include "Core/SDSGameplayTags.h"
 #include "Inventory/SDSInventoryComponent.h"
 #include "Inventory/SDSInventoryItemDataAsset.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
+#include "UObject/ConstructorHelpers.h"
 
 USDSInteractableComponent::USDSInteractableComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
 	PrimaryComponentTick.bStartWithTickEnabled = false;
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> SuccessSoundFinder(TEXT("/Game/Audio/Cues/SC_Interact_Success.SC_Interact_Success"));
+	if (SuccessSoundFinder.Succeeded())
+	{
+		InteractSuccessSound = SuccessSoundFinder.Object;
+	}
 }
 
 void USDSInteractableComponent::BeginPlay()
@@ -125,6 +134,14 @@ void USDSInteractableComponent::ActivateFromLink(AActor* Instigator)
 	if (TargetComponentToMove)
 	{
 		SetComponentTickEnabled(true);
+	}
+
+	if (InteractSuccessSound)
+	{
+		if (const AActor* OwnerActor = GetOwner())
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, InteractSuccessSound, OwnerActor->GetActorLocation());
+		}
 	}
 
 	OnInteracted.Broadcast(Instigator, bIsActivated);

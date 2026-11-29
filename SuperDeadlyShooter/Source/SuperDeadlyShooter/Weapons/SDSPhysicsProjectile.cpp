@@ -13,9 +13,11 @@
 #include "Engine/World.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/ProjectileMovementComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
+#include "Sound/SoundBase.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -49,6 +51,12 @@ ASDSPhysicsProjectile::ASDSPhysicsProjectile()
 	if (ExplosionVFXFinder.Succeeded())
 	{
 		ExplosionVFX = ExplosionVFXFinder.Object;
+	}
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> ExplosionSoundFinder(TEXT("/Game/Audio/Cues/SC_Weapon_Explosion.SC_Weapon_Explosion"));
+	if (ExplosionSoundFinder.Succeeded())
+	{
+		ExplosionSound = ExplosionSoundFinder.Object;
 	}
 
 	ProjectileMovement = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("ProjectileMovement"));
@@ -167,6 +175,11 @@ void ASDSPhysicsProjectile::Detonate()
 	{
 		Destroy();
 		return;
+	}
+
+	if (ExplosionSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, ExplosionSound, GetActorLocation());
 	}
 
 	World->GetTimerManager().ClearTimer(FuseTimerHandle);

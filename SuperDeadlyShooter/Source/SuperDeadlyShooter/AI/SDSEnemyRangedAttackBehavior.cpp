@@ -6,7 +6,10 @@
 #include "DrawDebugHelpers.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 #include "TimerManager.h"
+#include "UObject/ConstructorHelpers.h"
 #include "Weapons/SDSPhysicsProjectile.h"
 
 USDSEnemyRangedAttackBehavior::USDSEnemyRangedAttackBehavior()
@@ -14,6 +17,12 @@ USDSEnemyRangedAttackBehavior::USDSEnemyRangedAttackBehavior()
 	AttackRange = 1350.f;
 	AttackCooldown = 2.0f;
 	ProjectileClass = ASDSPhysicsProjectile::StaticClass();
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> RangedFireFinder(TEXT("/Game/Audio/Cues/SC_Enemy_RangedFire.SC_Enemy_RangedFire"));
+	if (RangedFireFinder.Succeeded())
+	{
+		FireSound = RangedFireFinder.Object;
+	}
 }
 
 float USDSEnemyRangedAttackBehavior::GetPreferredCombatRange_Implementation() const
@@ -298,6 +307,11 @@ void USDSEnemyRangedAttackBehavior::FireSingleShot(ASDSEnemyCharacter* Enemy, AA
 	const FVector MuzzleLoc = GetMuzzleLocation(Enemy);
 	const FVector TargetLoc = Target->GetActorLocation() + FVector(0.f, 0.f, 35.f);
 	const float SpreadRad = FMath::DegreesToRadians(FMath::Max(0.f, AccuracySpread));
+
+	if (FireSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(Enemy, FireSound, MuzzleLoc);
+	}
 
 	if (FireMode == ESDSRangedFireMode::Trace)
 	{
