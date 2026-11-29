@@ -28,11 +28,12 @@ ASDSEnemySpawnPortal::ASDSEnemySpawnPortal()
 	PortalBaseMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 6.0f));
 	PortalBaseMesh->SetRelativeScale3D(FVector(2.2f, 2.2f, 0.12f));
 	PortalBaseMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	PortalBaseMesh->SetVisibility(false);
 
 	PortalFrameMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PortalFrameMesh"));
 	PortalFrameMesh->SetupAttachment(RootScene);
-	PortalFrameMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 150.0f));
-	PortalFrameMesh->SetRelativeScale3D(FVector(0.35f, 2.2f, 3.0f));
+	PortalFrameMesh->SetRelativeLocation(FVector::ZeroVector);
+	PortalFrameMesh->SetRelativeScale3D(FVector::OneVector);
 	PortalFrameMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderFinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
@@ -41,10 +42,18 @@ ASDSEnemySpawnPortal::ASDSEnemySpawnPortal()
 		PortalBaseMesh->SetStaticMesh(CylinderFinder.Object);
 	}
 
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeFinder(TEXT("/Engine/BasicShapes/Cube.Cube"));
-	if (CubeFinder.Succeeded())
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> PortalArchFinder(TEXT("/Game/Art/Environment/SM_Env_SpawnPortal.SM_Env_SpawnPortal"));
+	if (PortalArchFinder.Succeeded())
 	{
-		PortalFrameMesh->SetStaticMesh(CubeFinder.Object);
+		PortalFrameMesh->SetStaticMesh(PortalArchFinder.Object);
+	}
+	else
+	{
+		static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeFinder(TEXT("/Engine/BasicShapes/Cube.Cube"));
+		if (CubeFinder.Succeeded())
+		{
+			PortalFrameMesh->SetStaticMesh(CubeFinder.Object);
+		}
 	}
 
 	PortalLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("PortalLight"));
@@ -69,11 +78,11 @@ void ASDSEnemySpawnPortal::BeginPlay()
 {
 	Super::BeginPlay();
 
-	auto ApplyColorToMesh = [this](UStaticMeshComponent* MeshComp)
+	auto ApplyColorToMesh = [this](UStaticMeshComponent* MeshComp, int32 MaterialSlotIndex)
 	{
-		if (MeshComp)
+		if (MeshComp && MeshComp->GetNumMaterials() > MaterialSlotIndex)
 		{
-			if (UMaterialInstanceDynamic* DynMat = MeshComp->CreateAndSetMaterialInstanceDynamic(0))
+			if (UMaterialInstanceDynamic* DynMat = MeshComp->CreateAndSetMaterialInstanceDynamic(MaterialSlotIndex))
 			{
 				DynMat->SetVectorParameterValue(TEXT("Color"), PortalColor);
 				DynMat->SetVectorParameterValue(TEXT("BaseColor"), PortalColor);
@@ -81,8 +90,8 @@ void ASDSEnemySpawnPortal::BeginPlay()
 		}
 	};
 
-	ApplyColorToMesh(PortalBaseMesh);
-	ApplyColorToMesh(PortalFrameMesh);
+	ApplyColorToMesh(PortalBaseMesh, 0);
+	ApplyColorToMesh(PortalFrameMesh, 1);
 
 	if (PortalLight)
 	{
