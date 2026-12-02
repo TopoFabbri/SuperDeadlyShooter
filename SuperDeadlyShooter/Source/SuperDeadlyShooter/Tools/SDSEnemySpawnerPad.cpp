@@ -7,6 +7,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Encounters/SDSEnemyPoolSubsystem.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
@@ -139,22 +140,32 @@ void ASDSEnemySpawnerPad::TriggerSpawn(AActor* TriggeringPlayer)
 			Offset = FVector(FMath::Cos(AngleRad) * SpawnSpreadRadius, FMath::Sin(AngleRad) * SpawnSpreadRadius, 0.f);
 		}
 
-		FActorSpawnParameters SpawnParams;
-		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+		const FTransform SpawnTransform(GetActorRotation(), BaseSpawnLoc + Offset);
+		ASDSEnemyCharacter* Spawned = nullptr;
 
-		ASDSEnemyCharacter* Spawned = World->SpawnActor<ASDSEnemyCharacter>(
-			ASDSEnemyCharacter::StaticClass(),
-			BaseSpawnLoc + Offset,
-			GetActorRotation(),
-			SpawnParams);
-
-		if (Spawned)
+		if (USDSEnemyPoolSubsystem* EnemyPool = World->GetSubsystem<USDSEnemyPoolSubsystem>())
 		{
-			if (EnemyArchetype)
+			Spawned = EnemyPool->AcquireEnemy(SpawnTransform, EnemyArchetype);
+		}
+		else
+		{
+			FActorSpawnParameters SpawnParams;
+			SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+
+			Spawned = World->SpawnActor<ASDSEnemyCharacter>(
+				ASDSEnemyCharacter::StaticClass(),
+				SpawnTransform.GetLocation(),
+				SpawnTransform.GetRotation().Rotator(),
+				SpawnParams);
+
+			if (Spawned && EnemyArchetype)
 			{
 				Spawned->ApplyArchetype(EnemyArchetype);
 			}
+		}
 
+		if (Spawned)
+		{
 			if (bAutoAggroPlayerOnSpawn && TriggeringPlayer)
 			{
 				if (USDSEnemyAIComponent* AIComp = Spawned->GetEnemyAIComponent())

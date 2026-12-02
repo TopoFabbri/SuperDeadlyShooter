@@ -7,6 +7,7 @@
 #include "Combat/SDSDamageHandlerComponent.h"
 #include "Combat/SDSDamageableInterface.h"
 #include "Core/SDSDeveloperSettings.h"
+#include "Encounters/SDSEnemyPoolSubsystem.h"
 #include "Encounters/SDSEnemySpawnPortal.h"
 #include "Encounters/SDSWaveConfigDataAsset.h"
 #include "Engine/World.h"
@@ -49,6 +50,14 @@ void ASDSEncounterDirector::BeginPlay()
 		if (ASuperDeadlyShooterGameModeBase* GameMode = Cast<ASuperDeadlyShooterGameModeBase>(World->GetAuthGameMode()))
 		{
 			GameMode->OnEndingEvaluated.AddUniqueDynamic(this, &ASDSEncounterDirector::HandleEndingEvaluated);
+		}
+
+		if (bUseEnemyPool && InitialPoolSize > 0)
+		{
+			if (USDSEnemyPoolSubsystem* EnemyPool = World->GetSubsystem<USDSEnemyPoolSubsystem>())
+			{
+				EnemyPool->PrewarmPool(InitialPoolSize);
+			}
 		}
 	}
 
@@ -208,21 +217,38 @@ ASDSEnemyCharacter* ASDSEncounterDirector::TrySpawnOneEnemy()
 	}
 
 	const FTransform SpawnTransform = SelectedPortal->GetSpawnTransform();
-	FActorSpawnParameters SpawnParams;
-	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+	ASDSEnemyCharacter* SpawnedEnemy = nullptr;
 
-	ASDSEnemyCharacter* SpawnedEnemy = World->SpawnActor<ASDSEnemyCharacter>(
-		ASDSEnemyCharacter::StaticClass(),
-		SpawnTransform.GetLocation(),
-		SpawnTransform.GetRotation().Rotator(),
-		SpawnParams);
+	if (bUseEnemyPool)
+	{
+		if (USDSEnemyPoolSubsystem* EnemyPool = World->GetSubsystem<USDSEnemyPoolSubsystem>())
+		{
+			SpawnedEnemy = EnemyPool->AcquireEnemy(SpawnTransform, SelectedArchetype);
+		}
+	}
+
+	if (!SpawnedEnemy)
+	{
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+
+		SpawnedEnemy = World->SpawnActor<ASDSEnemyCharacter>(
+			ASDSEnemyCharacter::StaticClass(),
+			SpawnTransform.GetLocation(),
+			SpawnTransform.GetRotation().Rotator(),
+			SpawnParams);
+
+		if (SpawnedEnemy)
+		{
+			SpawnedEnemy->ApplyArchetype(SelectedArchetype);
+		}
+	}
 
 	if (!SpawnedEnemy)
 	{
 		return nullptr;
 	}
 
-	SpawnedEnemy->ApplyArchetype(SelectedArchetype);
 	EnsureDefaultBehaviorAndLoot(SpawnedEnemy, SelectedArchetype);
 
 	if (Config->bAutoAggroSpawnedEnemies && PlayerPawn)

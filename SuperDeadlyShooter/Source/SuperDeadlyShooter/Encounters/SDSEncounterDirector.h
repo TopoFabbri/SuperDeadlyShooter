@@ -40,6 +40,12 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Encounter", meta = (ClampMin = "0.0"))
 	float InitialStartDelay = 1.5f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Encounter|Pool")
+	bool bUseEnemyPool = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Encounter|Pool", meta = (ClampMin = "0"))
+	int32 InitialPoolSize = 8;
+
 	UPROPERTY(BlueprintAssignable, Category = "Encounter|Events")
 	FSDSOnEncounterEnemySpawnedSignature OnEncounterEnemySpawned;
 

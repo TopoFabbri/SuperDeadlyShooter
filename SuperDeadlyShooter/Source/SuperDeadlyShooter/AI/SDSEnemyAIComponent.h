@@ -48,6 +48,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Enemy|AI")
 	void SetAutoAggroByRadius(bool bEnabled) { bAutoAggroByRadius = bEnabled; }
 
+	/** Resets AI state, target, and attack cooldown for enemy pooling/reuse. */
+	UFUNCTION(BlueprintCallable, Category = "Enemy|AI")
+	void ResetAI();
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|AI")
 	bool bAutoAggroByRadius = true;
 

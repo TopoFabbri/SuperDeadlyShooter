@@ -166,6 +166,13 @@ void USDSEnemyAIComponent::TriggerAggro(AActor* NewTarget)
 	}
 }
 
+void USDSEnemyAIComponent::ResetAI()
+{
+	TargetActor.Reset();
+	LastAttackTime = -100.f;
+	SetAIState(ESDSEnemyAIState::Idle);
+}
+
 void USDSEnemyAIComponent::SetAIState(ESDSEnemyAIState NewState)
 {
 	if (CurrentState != NewState)

@@ -7,6 +7,7 @@
 class UAnimInstance;
 class UAnimMontage;
 class USDSEnemyAIComponent;
+class USDSEnemyPoolSubsystem;
 class USDSLootDropComponent;
 class UStaticMeshComponent;
 class UTextRenderComponent;
@@ -43,6 +44,20 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Enemy|Visuals")
 	void ResetBodyVisuals();
 
+	void SetOwningPool(USDSEnemyPoolSubsystem* InPool);
+
+	UFUNCTION(BlueprintPure, Category = "Enemy|Pool")
+	bool IsInPool() const { return bInPool; }
+
+	void ActivateFromPool(const FTransform& SpawnTransform);
+	void DeactivateForPool();
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Death")
+	bool bAutoRemoveCorpse = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Death", meta = (ClampMin = "0.0"))
+	float CorpseLifetimeSeconds = 5.0f;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -55,6 +70,8 @@ protected:
 
 	UFUNCTION()
 	void HandleEnemyDied(AActor* Victim, AActor* Killer, FGameplayTag DamageTypeTag);
+
+	void HandleCorpseLifetimeExpired();
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation")
 	TSubclassOf<UAnimInstance> SharedAnimBPClass;
@@ -75,6 +92,9 @@ protected:
 	FLinearColor BaseBodyColor = FLinearColor::Red;
 	FText CachedArchetypeName = FText::FromString(TEXT("ENEMY"));
 	FTimerHandle StrikeFeedbackTimerHandle;
+	FTimerHandle CorpseRemovalTimerHandle;
+	TWeakObjectPtr<USDSEnemyPoolSubsystem> OwningPool;
+	bool bInPool = false;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Enemy|AI")
 	TObjectPtr<USDSEnemyAIComponent> EnemyAIComponent;

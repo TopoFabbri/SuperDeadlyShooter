@@ -1,4 +1,5 @@
 #include "AI/SDSEnemyCharacter.h"
+#include "AbilitySystemComponent.h"
 #include "AbilitySystem/SDSAttributeSet.h"
 #include "AI/SDSEnemyAIController.h"
 #include "AI/SDSEnemyAIComponent.h"
@@ -11,7 +12,10 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Core/SDSGameplayTags.h"
+#include "Encounters/SDSEnemyPoolSubsystem.h"
 #include "Engine/SkeletalMesh.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Pickups/SDSLootDropComponent.h"
 #include "Sound/SoundBase.h"
@@ -113,6 +117,7 @@ void ASDSEnemyCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(StrikeFeedbackTimerHandle);
+		World->GetTimerManager().ClearTimer(CorpseRemovalTimerHandle);
 	}
 
 	if (const USDSEnemyArchetypeDataAsset* EnemyArch = Cast<USDSEnemyArchetypeDataAsset>(GetActiveArchetype()))
@@ -149,6 +154,7 @@ void ASDSEnemyCharacter::ApplyArchetype(USDSCharacterArchetypeDataAsset* NewArch
 
 	if (NewArchetype->CharacterMesh && GetMesh())
 	{
+		GetMesh()->EmptyOverrideMaterials();
 		GetMesh()->SetSkeletalMeshAsset(NewArchetype->CharacterMesh);
 		if (SharedAnimBPClass)
 		{
@@ -173,6 +179,7 @@ void ASDSEnemyCharacter::ApplyArchetype(USDSCharacterArchetypeDataAsset* NewArch
 		}
 		BodyMesh->SetVisibility(true);
 		BodyMesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		BodyMesh->SetRelativeLocation(FVector(0.f, 0.f, -10.f));
 		BodyMesh->SetRelativeScale3D(BaseBodyScale);
 		if (UMaterialInstanceDynamic* DynMat = BodyMesh->CreateAndSetMaterialInstanceDynamic(0))
 		{
@@ -306,4 +313,214 @@ void ASDSEnemyCharacter::HandleEnemyDied(AActor* Victim, AActor* Killer, FGamepl
 		BodyMesh->SetRelativeScale3D(FVector(1.0f, 1.0f, 0.12f));
 		BodyMesh->SetRelativeLocation(FVector(0.f, 0.f, -80.f));
 	}
+
+	if (bAutoRemoveCorpse)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			World->GetTimerManager().ClearTimer(CorpseRemovalTimerHandle);
+			const float Delay = FMath::Max(0.1f, CorpseLifetimeSeconds);
+			World->GetTimerManager().SetTimer(
+				CorpseRemovalTimerHandle,
+				this,
+				&ASDSEnemyCharacter::HandleCorpseLifetimeExpired,
+				Delay,
+				false);
+		}
+	}
+}
+
+void ASDSEnemyCharacter::HandleCorpseLifetimeExpired()
+{
+	if (OwningPool.IsValid())
+	{
+		OwningPool->ReleaseEnemy(this);
+	}
+	else
+	{
+		Destroy();
+	}
+}
+
+void ASDSEnemyCharacter::SetOwningPool(USDSEnemyPoolSubsystem* InPool)
+{
+	OwningPool = InPool;
+}
+
+void ASDSEnemyCharacter::ActivateFromPool(const FTransform& SpawnTransform)
+{
+	bInPool = false;
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(StrikeFeedbackTimerHandle);
+		World->GetTimerManager().ClearTimer(CorpseRemovalTimerHandle);
+	}
+
+	const bool bHasSkeletalMesh = GetMesh() && GetMesh()->GetSkeletalMeshAsset() != nullptr;
+	if (USkeletalMeshComponent* SkelMesh = GetMesh())
+	{
+		SkelMesh->SetSimulatePhysics(false);
+		SkelMesh->SetAllBodiesSimulatePhysics(false);
+		SkelMesh->SetCollisionProfileName(TEXT("CharacterMesh"));
+		if (UCapsuleComponent* Capsule = GetCapsuleComponent())
+		{
+			SkelMesh->AttachToComponent(Capsule, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+			const float HalfHeight = Capsule->GetUnscaledCapsuleHalfHeight();
+			SkelMesh->SetRelativeLocation(FVector(0.f, 0.f, -HalfHeight));
+			SkelMesh->SetRelativeRotation(FRotator::ZeroRotator);
+		}
+		SkelMesh->SetVisibility(bHasSkeletalMesh);
+		SkelMesh->SetComponentTickEnabled(true);
+	}
+
+	if (BodyMesh)
+	{
+		BodyMesh->SetRelativeLocation(FVector(0.f, 0.f, -10.f));
+		BodyMesh->SetRelativeScale3D(BaseBodyScale);
+		BodyMesh->SetCollisionEnabled(bHasSkeletalMesh ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryOnly);
+		BodyMesh->SetVisibility(!bHasSkeletalMesh);
+	}
+
+	SetActorTransform(SpawnTransform, false, nullptr, ETeleportType::TeleportPhysics);
+	SetActorHiddenInGame(false);
+	SetActorEnableCollision(true);
+	SetActorTickEnabled(true);
+
+	if (UCapsuleComponent* Capsule = GetCapsuleComponent())
+	{
+		Capsule->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		Capsule->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	}
+
+	if (OverheadLabel)
+	{
+		OverheadLabel->SetTextRenderColor(FColor::White);
+		OverheadLabel->SetVisibility(true);
+	}
+
+	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
+	{
+		MoveComp->StopMovementImmediately();
+		MoveComp->SetMovementMode(MOVE_Walking);
+		MoveComp->SetComponentTickEnabled(true);
+	}
+
+	if (USDSDamageHandlerComponent* DamageHandler = GetDamageHandlerComponent())
+	{
+		DamageHandler->ResetHealth();
+		if (OverheadLabel)
+		{
+			OverheadLabel->SetText(FText::FromString(FString::Printf(
+				TEXT("%s\nHP %.0f / %.0f"),
+				*CachedArchetypeName.ToString(),
+				DamageHandler->GetCurrentHealth(),
+				DamageHandler->GetMaxHealth())));
+		}
+	}
+
+	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponent())
+	{
+		if (!ASC->HasMatchingGameplayTag(SDSGameplayTags::State_Alive))
+		{
+			ASC->AddLooseGameplayTag(SDSGameplayTags::State_Alive);
+		}
+	}
+
+	if (EnemyAIComponent)
+	{
+		EnemyAIComponent->ResetAI();
+		EnemyAIComponent->SetComponentTickEnabled(true);
+	}
+
+	if (GetController() == nullptr)
+	{
+		SpawnDefaultController();
+	}
+	if (AController* Ctrl = GetController())
+	{
+		Ctrl->SetActorTickEnabled(true);
+	}
+}
+
+void ASDSEnemyCharacter::DeactivateForPool()
+{
+	bInPool = true;
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(StrikeFeedbackTimerHandle);
+		World->GetTimerManager().ClearTimer(CorpseRemovalTimerHandle);
+	}
+
+	if (const USDSEnemyArchetypeDataAsset* EnemyArch = Cast<USDSEnemyArchetypeDataAsset>(GetActiveArchetype()))
+	{
+		if (EnemyArch->AttackBehavior)
+		{
+			EnemyArch->AttackBehavior->CancelAttack(this);
+		}
+	}
+
+	if (EnemyAIComponent)
+	{
+		EnemyAIComponent->ResetAI();
+		EnemyAIComponent->SetComponentTickEnabled(false);
+	}
+
+	if (AController* Ctrl = GetController())
+	{
+		if (AAIController* AICtrl = Cast<AAIController>(Ctrl))
+		{
+			AICtrl->StopMovement();
+		}
+		Ctrl->SetActorTickEnabled(false);
+	}
+
+	if (USDSDamageHandlerComponent* DamageHandler = GetDamageHandlerComponent())
+	{
+		DamageHandler->PrepareForPool();
+	}
+
+	if (USkeletalMeshComponent* SkelMesh = GetMesh())
+	{
+		if (UAnimInstance* AnimInst = SkelMesh->GetAnimInstance())
+		{
+			AnimInst->StopAllMontages(0.0f);
+		}
+		SkelMesh->SetSimulatePhysics(false);
+		SkelMesh->SetAllBodiesSimulatePhysics(false);
+		SkelMesh->PutAllRigidBodiesToSleep();
+		SkelMesh->SetCollisionProfileName(TEXT("CharacterMesh"));
+		SkelMesh->EmptyOverrideMaterials();
+		SkelMesh->SetVisibility(false);
+		SkelMesh->SetComponentTickEnabled(false);
+	}
+
+	if (BodyMesh)
+	{
+		BodyMesh->EmptyOverrideMaterials();
+		BodyMesh->SetVisibility(false);
+		BodyMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+
+	if (OverheadLabel)
+	{
+		OverheadLabel->SetVisibility(false);
+	}
+
+	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
+	{
+		MoveComp->StopMovementImmediately();
+		MoveComp->DisableMovement();
+		MoveComp->SetComponentTickEnabled(false);
+	}
+
+	if (UCapsuleComponent* Capsule = GetCapsuleComponent())
+	{
+		Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+
+	SetActorEnableCollision(false);
+	SetActorHiddenInGame(true);
+	SetActorTickEnabled(false);
 }

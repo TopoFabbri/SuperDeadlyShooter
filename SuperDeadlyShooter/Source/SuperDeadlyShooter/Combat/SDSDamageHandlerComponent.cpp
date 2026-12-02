@@ -181,10 +181,7 @@ float USDSDamageHandlerComponent::GetHealthNormalized() const
 
 void USDSDamageHandlerComponent::ResetHealth()
 {
-	if (UWorld* World = GetWorld())
-	{
-		World->GetTimerManager().ClearTimer(RagdollTimerHandle);
-	}
+	PrepareForPool();
 	bIsDead = false;
 	if (USDSAttributeSet* AttrSet = ResolveAttributeSet())
 	{
@@ -202,6 +199,21 @@ void USDSDamageHandlerComponent::ResetHealth()
 	{
 		ASC->RemoveLooseGameplayTag(SDSGameplayTags::State_Dead);
 	}
+}
+
+void USDSDamageHandlerComponent::PrepareForPool()
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(HitFlashTimerHandle);
+		World->GetTimerManager().ClearTimer(RagdollTimerHandle);
+		World->GetTimerManager().ClearTimer(DestroyTimerHandle);
+	}
+
+	ClearHitFlash();
+	CachedDynamicMaterials.Empty();
+	OriginalMaterialColors.Empty();
+	CachedMaterialParamNames.Empty();
 }
 
 void USDSDamageHandlerComponent::TriggerHitFlash()

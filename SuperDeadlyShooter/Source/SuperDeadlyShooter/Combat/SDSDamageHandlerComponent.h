@@ -71,6 +71,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Combat|Damage")
 	void ResetHealth();
 
+	/** Clears active hit-flash/ragdoll/destroy timers and cached dynamic materials before pooling. */
+	UFUNCTION(BlueprintCallable, Category = "Combat|Damage")
+	void PrepareForPool();
+
 	UPROPERTY(BlueprintAssignable, Category = "Combat|Damage")
 	FSDSOnDamageTakenSignature OnDamageTaken;
 
