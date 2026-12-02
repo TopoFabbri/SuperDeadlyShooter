@@ -4,6 +4,8 @@
 #include "AI/SDSEnemyAIComponent.h"
 #include "AI/SDSEnemyArchetypeDataAsset.h"
 #include "AI/SDSEnemyAttackBehavior.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
 #include "Combat/SDSDamageHandlerComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -66,11 +68,34 @@ ASDSEnemyCharacter::ASDSEnemyCharacter()
 			DamageHandler->DeathSound = EnemyDeathFinder.Object;
 		}
 	}
+
+	static ConstructorHelpers::FClassFinder<UAnimInstance> SharedAnimBP(TEXT("/Game/Art/Characters/Animations/ABP_SDS_Character"));
+	if (SharedAnimBP.Succeeded())
+	{
+		SharedAnimBPClass = SharedAnimBP.Class;
+	}
+
+	static ConstructorHelpers::FObjectFinder<UAnimMontage> MeleeFinder(TEXT("/Game/Art/Characters/Animations/AM_Melee.AM_Melee"));
+	if (MeleeFinder.Succeeded()) { MeleeMontage = MeleeFinder.Object; }
+
+	static ConstructorHelpers::FObjectFinder<UAnimMontage> RangedFireFinder(TEXT("/Game/Art/Characters/Animations/AM_Fire_Rifle.AM_Fire_Rifle"));
+	if (RangedFireFinder.Succeeded()) { RangedFireMontage = RangedFireFinder.Object; }
+
+	static ConstructorHelpers::FObjectFinder<UAnimMontage> HitReactFinder(TEXT("/Game/Art/Characters/Animations/AM_HitReact.AM_HitReact"));
+	if (HitReactFinder.Succeeded()) { HitReactMontage = HitReactFinder.Object; }
+
+	static ConstructorHelpers::FObjectFinder<UAnimMontage> DeathFinder(TEXT("/Game/Art/Characters/Animations/AM_Death.AM_Death"));
+	if (DeathFinder.Succeeded()) { DeathMontage = DeathFinder.Object; }
 }
 
 void ASDSEnemyCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (SharedAnimBPClass && GetMesh() && GetMesh()->GetSkeletalMeshAsset() && GetMesh()->GetAnimInstance() == nullptr)
+	{
+		GetMesh()->SetAnimInstanceClass(SharedAnimBPClass);
+	}
 
 	if (USDSAttributeSet* AttrSet = GetAttributeSet())
 	{
@@ -78,6 +103,7 @@ void ASDSEnemyCharacter::BeginPlay()
 	}
 	if (USDSDamageHandlerComponent* DamageHandler = GetDamageHandlerComponent())
 	{
+		DamageHandler->OnDamageTaken.AddDynamic(this, &ASDSEnemyCharacter::HandleEnemyDamageTaken);
 		DamageHandler->OnCharacterDied.AddDynamic(this, &ASDSEnemyCharacter::HandleEnemyDied);
 	}
 }
@@ -124,6 +150,10 @@ void ASDSEnemyCharacter::ApplyArchetype(USDSCharacterArchetypeDataAsset* NewArch
 	if (NewArchetype->CharacterMesh && GetMesh())
 	{
 		GetMesh()->SetSkeletalMeshAsset(NewArchetype->CharacterMesh);
+		if (SharedAnimBPClass)
+		{
+			GetMesh()->SetAnimInstanceClass(SharedAnimBPClass);
+		}
 		const float HalfHeight = GetCapsuleComponent() ? GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() : 88.f;
 		GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -HalfHeight));
 		GetMesh()->SetRelativeRotation(FRotator::ZeroRotator);
@@ -178,6 +208,11 @@ void ASDSEnemyCharacter::PlayMeleeTelegraph()
 
 void ASDSEnemyCharacter::PlayMeleeStrikeFeedback()
 {
+	if (MeleeMontage && !ISDSDamageableInterface::Execute_IsDead(this))
+	{
+		PlayAnimMontage(MeleeMontage);
+	}
+
 	if (!BodyMesh)
 	{
 		return;
@@ -194,6 +229,14 @@ void ASDSEnemyCharacter::PlayMeleeStrikeFeedback()
 	{
 		World->GetTimerManager().ClearTimer(StrikeFeedbackTimerHandle);
 		World->GetTimerManager().SetTimer(StrikeFeedbackTimerHandle, this, &ASDSEnemyCharacter::ResetBodyVisuals, 0.15f, false);
+	}
+}
+
+void ASDSEnemyCharacter::PlayRangedFireFeedback()
+{
+	if (RangedFireMontage && !ISDSDamageableInterface::Execute_IsDead(this))
+	{
+		PlayAnimMontage(RangedFireMontage);
 	}
 }
 
@@ -224,8 +267,20 @@ void ASDSEnemyCharacter::HandleEnemyHealthChanged(float OldHealth, float NewHeal
 	}
 }
 
+void ASDSEnemyCharacter::HandleEnemyDamageTaken(AActor* Victim, float DamageAmount, FGameplayTag DamageTypeTag, AActor* InstigatorActor)
+{
+	if (HitReactMontage && !ISDSDamageableInterface::Execute_IsDead(this))
+	{
+		PlayAnimMontage(HitReactMontage);
+	}
+}
+
 void ASDSEnemyCharacter::HandleEnemyDied(AActor* Victim, AActor* Killer, FGameplayTag DamageTypeTag)
 {
+	if (DeathMontage)
+	{
+		PlayAnimMontage(DeathMontage);
+	}
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(StrikeFeedbackTimerHandle);

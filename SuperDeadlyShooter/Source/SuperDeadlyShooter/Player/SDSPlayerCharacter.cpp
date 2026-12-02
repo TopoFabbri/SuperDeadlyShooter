@@ -1,10 +1,14 @@
 #include "Player/SDSPlayerCharacter.h"
 
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
 #include "Camera/SDSCameraComponent.h"
+#include "Combat/SDSDamageHandlerComponent.h"
 #include "Combat/SDSPlayerMeleeComponent.h"
 #include "Core/SDSGameplayTags.h"
 #include "Interaction/SDSInteractionScannerComponent.h"
 #include "Inventory/SDSInventoryComponent.h"
+#include "Weapons/SDSWeaponDataAsset.h"
 #include "Weapons/SDSWeaponEquipmentComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -85,6 +89,31 @@ ASDSPlayerCharacter::ASDSPlayerCharacter()
 		GetMesh()->SetRelativeRotation(FRotator::ZeroRotator);
 	}
 
+	static ConstructorHelpers::FClassFinder<UAnimInstance> SharedAnimBP(TEXT("/Game/Art/Characters/Animations/ABP_SDS_Character"));
+	if (SharedAnimBP.Succeeded())
+	{
+		SharedAnimBPClass = SharedAnimBP.Class;
+		if (GetMesh())
+		{
+			GetMesh()->SetAnimInstanceClass(SharedAnimBPClass);
+		}
+	}
+
+	static ConstructorHelpers::FObjectFinder<UAnimMontage> FireRifleFinder(TEXT("/Game/Art/Characters/Animations/AM_Fire_Rifle.AM_Fire_Rifle"));
+	if (FireRifleFinder.Succeeded()) { FireRifleMontage = FireRifleFinder.Object; }
+
+	static ConstructorHelpers::FObjectFinder<UAnimMontage> FirePistolFinder(TEXT("/Game/Art/Characters/Animations/AM_Fire_Pistol.AM_Fire_Pistol"));
+	if (FirePistolFinder.Succeeded()) { FirePistolMontage = FirePistolFinder.Object; }
+
+	static ConstructorHelpers::FObjectFinder<UAnimMontage> MeleeFinder(TEXT("/Game/Art/Characters/Animations/AM_Melee.AM_Melee"));
+	if (MeleeFinder.Succeeded()) { MeleeMontage = MeleeFinder.Object; }
+
+	static ConstructorHelpers::FObjectFinder<UAnimMontage> HitReactFinder(TEXT("/Game/Art/Characters/Animations/AM_HitReact.AM_HitReact"));
+	if (HitReactFinder.Succeeded()) { HitReactMontage = HitReactFinder.Object; }
+
+	static ConstructorHelpers::FObjectFinder<UAnimMontage> DeathFinder(TEXT("/Game/Art/Characters/Animations/AM_Death.AM_Death"));
+	if (DeathFinder.Succeeded()) { DeathMontage = DeathFinder.Object; }
+
 	InteractionScannerComponent = CreateDefaultSubobject<USDSInteractionScannerComponent>(TEXT("InteractionScannerComponent"));
 
 	WeaponEquipmentComponent = CreateDefaultSubobject<USDSWeaponEquipmentComponent>(TEXT("WeaponEquipmentComponent"));
@@ -104,6 +133,25 @@ void ASDSPlayerCharacter::BeginPlay()
 		FirstPersonCamera->OnCameraPerspectiveChanged.AddDynamic(this, &ASDSPlayerCharacter::HandleCameraPerspectiveChanged);
 		FirstPersonCamera->ApplyCameraProfile();
 		UpdateThirdPersonVisualVisibility(FirstPersonCamera->GetCurrentPerspective());
+	}
+
+	if (SharedAnimBPClass && GetMesh() && GetMesh()->GetAnimInstance() == nullptr)
+	{
+		GetMesh()->SetAnimInstanceClass(SharedAnimBPClass);
+	}
+
+	if (WeaponEquipmentComponent)
+	{
+		WeaponEquipmentComponent->OnWeaponFired.AddDynamic(this, &ASDSPlayerCharacter::HandleWeaponFired);
+	}
+	if (MeleeComponent)
+	{
+		MeleeComponent->OnMeleeExecuted.AddDynamic(this, &ASDSPlayerCharacter::HandleMeleeExecuted);
+	}
+	if (USDSDamageHandlerComponent* DamageHandler = GetDamageHandlerComponent())
+	{
+		DamageHandler->OnDamageTaken.AddDynamic(this, &ASDSPlayerCharacter::HandlePlayerDamageTaken);
+		DamageHandler->OnCharacterDied.AddDynamic(this, &ASDSPlayerCharacter::HandlePlayerDied);
 	}
 }
 
@@ -297,6 +345,49 @@ void ASDSPlayerCharacter::HandleSwapShoulder(const FInputActionValue& Value)
 void ASDSPlayerCharacter::HandleCameraPerspectiveChanged(ESDSCameraPerspective NewPerspective)
 {
 	UpdateThirdPersonVisualVisibility(NewPerspective);
+}
+
+void ASDSPlayerCharacter::HandleWeaponFired(USDSWeaponDataAsset* WeaponData, const FSDSWeaponFireResult& FireResult)
+{
+	if (ISDSDamageableInterface::Execute_IsDead(this))
+	{
+		return;
+	}
+
+	UAnimMontage* MontageToPlay = FireRifleMontage;
+	if (WeaponData && WeaponData->SlotTag == SDSGameplayTags::Weapon_Slot_SideArm && FirePistolMontage)
+	{
+		MontageToPlay = FirePistolMontage;
+	}
+
+	if (MontageToPlay)
+	{
+		PlayAnimMontage(MontageToPlay);
+	}
+}
+
+void ASDSPlayerCharacter::HandleMeleeExecuted(bool bHitTarget, float DamageDealt)
+{
+	if (MeleeMontage && !ISDSDamageableInterface::Execute_IsDead(this))
+	{
+		PlayAnimMontage(MeleeMontage);
+	}
+}
+
+void ASDSPlayerCharacter::HandlePlayerDamageTaken(AActor* Victim, float DamageAmount, FGameplayTag DamageTypeTag, AActor* InstigatorActor)
+{
+	if (HitReactMontage && !ISDSDamageableInterface::Execute_IsDead(this))
+	{
+		PlayAnimMontage(HitReactMontage);
+	}
+}
+
+void ASDSPlayerCharacter::HandlePlayerDied(AActor* Victim, AActor* Killer, FGameplayTag DamageTypeTag)
+{
+	if (DeathMontage)
+	{
+		PlayAnimMontage(DeathMontage);
+	}
 }
 
 void ASDSPlayerCharacter::EnsureProceduralThirdPersonVisuals()

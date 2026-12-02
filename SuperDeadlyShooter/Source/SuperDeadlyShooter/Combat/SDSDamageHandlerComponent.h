@@ -134,5 +134,6 @@ protected:
 	TArray<FName> CachedMaterialParamNames;
 
 	FTimerHandle HitFlashTimerHandle;
+	FTimerHandle RagdollTimerHandle;
 	FTimerHandle DestroyTimerHandle;
 };

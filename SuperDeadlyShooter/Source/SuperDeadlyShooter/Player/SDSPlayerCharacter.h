@@ -6,14 +6,18 @@
 #include "InputActionValue.h"
 #include "SDSPlayerCharacter.generated.h"
 
+class UAnimInstance;
+class UAnimMontage;
 class UInputAction;
 class UInputMappingContext;
 class USDSCameraComponent;
 class USDSInteractionScannerComponent;
 class USDSInventoryComponent;
 class USDSPlayerMeleeComponent;
+class USDSWeaponDataAsset;
 class USDSWeaponEquipmentComponent;
 class USpringArmComponent;
+struct FSDSWeaponFireResult;
 
 /**
  * Playable protagonist ("Bob") for SuperDeadlyShooter.
@@ -128,8 +132,38 @@ protected:
 	virtual void HandleToggleCamera(const FInputActionValue& Value);
 	virtual void HandleSwapShoulder(const FInputActionValue& Value);
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation")
+	TSubclassOf<UAnimInstance> SharedAnimBPClass;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation")
+	TObjectPtr<UAnimMontage> FireRifleMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation")
+	TObjectPtr<UAnimMontage> FirePistolMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation")
+	TObjectPtr<UAnimMontage> MeleeMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation")
+	TObjectPtr<UAnimMontage> HitReactMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation")
+	TObjectPtr<UAnimMontage> DeathMontage;
+
 	UFUNCTION()
 	void HandleCameraPerspectiveChanged(ESDSCameraPerspective NewPerspective);
+
+	UFUNCTION()
+	void HandleWeaponFired(USDSWeaponDataAsset* WeaponData, const FSDSWeaponFireResult& FireResult);
+
+	UFUNCTION()
+	void HandleMeleeExecuted(bool bHitTarget, float DamageDealt);
+
+	UFUNCTION()
+	void HandlePlayerDamageTaken(AActor* Victim, float DamageAmount, FGameplayTag DamageTypeTag, AActor* InstigatorActor);
+
+	UFUNCTION()
+	void HandlePlayerDied(AActor* Victim, AActor* Killer, FGameplayTag DamageTypeTag);
 
 private:
 	void EnsureProceduralThirdPersonVisuals();

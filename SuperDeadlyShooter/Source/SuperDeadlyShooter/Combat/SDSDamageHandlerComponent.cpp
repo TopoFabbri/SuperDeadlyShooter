@@ -3,6 +3,8 @@
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemInterface.h"
 #include "AbilitySystem/SDSAttributeSet.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/MeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -179,6 +181,10 @@ float USDSDamageHandlerComponent::GetHealthNormalized() const
 
 void USDSDamageHandlerComponent::ResetHealth()
 {
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(RagdollTimerHandle);
+	}
 	bIsDead = false;
 	if (USDSAttributeSet* AttrSet = ResolveAttributeSet())
 	{
@@ -361,8 +367,31 @@ void USDSDamageHandlerComponent::HandleDeath(AActor* Killer, FGameplayTag Damage
 			}
 			if (USkeletalMeshComponent* SkelMesh = CharacterOwner->GetMesh())
 			{
-				SkelMesh->SetCollisionProfileName(TEXT("Ragdoll"));
-				SkelMesh->SetSimulatePhysics(true);
+				UAnimInstance* AnimInst = SkelMesh->GetAnimInstance();
+				UAnimMontage* ActiveMontage = AnimInst ? AnimInst->GetCurrentActiveMontage() : nullptr;
+				if (ActiveMontage && GetWorld())
+				{
+					const float RagdollDelay = FMath::Max(0.1f, ActiveMontage->GetPlayLength() * 0.85f);
+					GetWorld()->GetTimerManager().ClearTimer(RagdollTimerHandle);
+					GetWorld()->GetTimerManager().SetTimer(
+						RagdollTimerHandle,
+						[WeakMesh = TWeakObjectPtr<USkeletalMeshComponent>(SkelMesh)]()
+						{
+							if (WeakMesh.IsValid())
+							{
+								WeakMesh->SetCollisionProfileName(TEXT("Ragdoll"));
+								WeakMesh->SetSimulatePhysics(true);
+							}
+						},
+						RagdollDelay,
+						false
+					);
+				}
+				else
+				{
+					SkelMesh->SetCollisionProfileName(TEXT("Ragdoll"));
+					SkelMesh->SetSimulatePhysics(true);
+				}
 			}
 		}
 	}

@@ -4,6 +4,8 @@
 #include "Character/SDSBaseCharacter.h"
 #include "SDSEnemyCharacter.generated.h"
 
+class UAnimInstance;
+class UAnimMontage;
 class USDSEnemyAIComponent;
 class USDSLootDropComponent;
 class UStaticMeshComponent;
@@ -36,6 +38,9 @@ public:
 	void PlayMeleeStrikeFeedback();
 
 	UFUNCTION(BlueprintCallable, Category = "Enemy|Visuals")
+	void PlayRangedFireFeedback();
+
+	UFUNCTION(BlueprintCallable, Category = "Enemy|Visuals")
 	void ResetBodyVisuals();
 
 protected:
@@ -46,7 +51,25 @@ protected:
 	void HandleEnemyHealthChanged(float OldHealth, float NewHealth, float MaxHealth);
 
 	UFUNCTION()
+	void HandleEnemyDamageTaken(AActor* Victim, float DamageAmount, FGameplayTag DamageTypeTag, AActor* InstigatorActor);
+
+	UFUNCTION()
 	void HandleEnemyDied(AActor* Victim, AActor* Killer, FGameplayTag DamageTypeTag);
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation")
+	TSubclassOf<UAnimInstance> SharedAnimBPClass;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation")
+	TObjectPtr<UAnimMontage> MeleeMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation")
+	TObjectPtr<UAnimMontage> RangedFireMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation")
+	TObjectPtr<UAnimMontage> HitReactMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation")
+	TObjectPtr<UAnimMontage> DeathMontage;
 
 	FVector BaseBodyScale = FVector(0.7f, 0.7f, 1.5f);
 	FLinearColor BaseBodyColor = FLinearColor::Red;

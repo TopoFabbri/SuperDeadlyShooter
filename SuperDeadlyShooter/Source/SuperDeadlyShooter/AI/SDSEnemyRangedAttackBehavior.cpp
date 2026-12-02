@@ -294,6 +294,7 @@ void USDSEnemyRangedAttackBehavior::FireSingleShot(ASDSEnemyCharacter* Enemy, AA
 	}
 
 	FaceTargetYawOnly(Enemy, Target);
+	Enemy->PlayRangedFireFeedback();
 
 	float DamageAmount = FallbackDamage;
 	if (const USDSAttributeSet* Attrs = Enemy->GetAttributeSet())
