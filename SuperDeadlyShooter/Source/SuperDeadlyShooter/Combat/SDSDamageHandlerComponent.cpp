@@ -413,23 +413,38 @@ void USDSDamageHandlerComponent::HandleDeath(AActor* Killer, FGameplayTag Damage
 				{
 					AnimInst->StopAllMontages(0.05f);
 				}
-				SkelMesh->SetCollisionProfileName(TEXT("Ragdoll"));
-				SkelMesh->SetCollisionResponseToChannel(ECC_WeaponTrace, ECR_Ignore);
-				SkelMesh->SetSimulatePhysics(true);
-
-				if (HitResult.bBlockingHit && RagdollDeathImpulse > 0.0f)
+				const bool bHasScaledRootBone = (SkelMesh->GetNumBones() > 0)
+					&& (SkelMesh->GetBoneTransform(0).GetScale3D().GetAbsMax() > 2.0f);
+				if (bHasScaledRootBone)
 				{
-					FVector ImpulseDir = FVector(HitResult.TraceEnd - HitResult.TraceStart).GetSafeNormal();
-					if (ImpulseDir.IsNearlyZero())
+					Owner->SetActorEnableCollision(false);
+					SkelMesh->SetSimulatePhysics(false);
+					SkelMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+					SkelMesh->bPauseAnims = true;
+					SkelMesh->AddLocalRotation(FRotator(-90.f, 0.f, 0.f));
+				}
+				else
+				{
+					SkelMesh->SetCollisionProfileName(TEXT("Ragdoll"));
+					SkelMesh->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
+					SkelMesh->SetCollisionResponseToChannel(ECC_WeaponTrace, ECR_Ignore);
+					SkelMesh->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
+					SkelMesh->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+					SkelMesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+					SkelMesh->SetSimulatePhysics(true);
+
+					if (HitResult.bBlockingHit && RagdollDeathImpulse > 0.0f)
 					{
-						ImpulseDir = -FVector(HitResult.ImpactNormal).GetSafeNormal();
-					}
-					if (!ImpulseDir.IsNearlyZero())
-					{
-						SkelMesh->AddImpulseAtLocation(
-							ImpulseDir * RagdollDeathImpulse,
-							FVector(HitResult.ImpactPoint),
-							HitResult.BoneName);
+						FVector ImpulseDir = FVector(HitResult.TraceEnd - HitResult.TraceStart).GetSafeNormal();
+						if (ImpulseDir.IsNearlyZero())
+						{
+							ImpulseDir = -FVector(HitResult.ImpactNormal).GetSafeNormal();
+						}
+						if (!ImpulseDir.IsNearlyZero())
+						{
+							const float VelChange = FMath::Clamp(RagdollDeathImpulse, 0.0f, 600.0f);
+							SkelMesh->AddImpulse(ImpulseDir * VelChange, HitResult.BoneName, true);
+						}
 					}
 				}
 			}

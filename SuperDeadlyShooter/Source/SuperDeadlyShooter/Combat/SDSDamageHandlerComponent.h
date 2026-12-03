@@ -89,7 +89,7 @@ public:
 	float DestroyDelaySeconds = 3.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Death", meta = (ClampMin = "0.0"))
-	float RagdollDeathImpulse = 18000.0f;
+	float RagdollDeathImpulse = 350.0f;
 
 	/** Optional hit-zone multiplier config mapping skeleton bones to damage multipliers. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|HitZones")

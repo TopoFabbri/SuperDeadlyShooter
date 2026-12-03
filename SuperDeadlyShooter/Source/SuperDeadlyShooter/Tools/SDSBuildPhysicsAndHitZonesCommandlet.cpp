@@ -152,6 +152,8 @@ namespace
 			BodySetup->BoneName = BoneName;
 			BodySetup->PhysicsType = PhysType_Default;
 			BodySetup->CollisionReponse = EBodyCollisionResponse::BodyCollision_Enabled;
+			BodySetup->DefaultInstance.LinearDamping = 0.5f;
+			BodySetup->DefaultInstance.AngularDamping = 1.5f;
 
 			if (Lower.Contains(TEXT("head")))
 			{
@@ -233,6 +235,9 @@ namespace
 			Constraint->DefaultInstance.SetAngularSwing1Limit(EAngularConstraintMotion::ACM_Limited, 40.0f);
 			Constraint->DefaultInstance.SetAngularSwing2Limit(EAngularConstraintMotion::ACM_Limited, 30.0f);
 			Constraint->DefaultInstance.SetAngularTwistLimit(EAngularConstraintMotion::ACM_Limited, 25.0f);
+			Constraint->DefaultInstance.ProfileInstance.bEnableProjection = true;
+			Constraint->DefaultInstance.ProfileInstance.ProjectionLinearTolerance = 2.0f;
+			Constraint->DefaultInstance.ProfileInstance.ProjectionAngularTolerance = 10.0f;
 
 			PhysAsset->ConstraintSetup.Add(Constraint);
 		}

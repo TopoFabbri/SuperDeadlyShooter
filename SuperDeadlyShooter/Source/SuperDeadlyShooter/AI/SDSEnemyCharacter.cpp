@@ -525,6 +525,7 @@ void ASDSEnemyCharacter::ActivateFromPool(const FTransform& SpawnTransform)
 		SkelMesh->SetSimulatePhysics(false);
 		SkelMesh->SetAllBodiesSimulatePhysics(false);
 		SkelMesh->PutAllRigidBodiesToSleep();
+		SkelMesh->bPauseAnims = false;
 		SkelMesh->SetCollisionProfileName(TEXT("CharacterMesh"));
 		SkelMesh->SetCollisionEnabled(bHasSkeletalMesh ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 		SkelMesh->SetCollisionResponseToChannel(ECC_WeaponTrace, bHasSkeletalMesh ? ECR_Block : ECR_Ignore);
@@ -650,6 +651,7 @@ void ASDSEnemyCharacter::DeactivateForPool()
 		SkelMesh->SetSimulatePhysics(false);
 		SkelMesh->SetAllBodiesSimulatePhysics(false);
 		SkelMesh->PutAllRigidBodiesToSleep();
+		SkelMesh->bPauseAnims = false;
 		SkelMesh->SetCollisionProfileName(TEXT("CharacterMesh"));
 		SkelMesh->EmptyOverrideMaterials();
 		SkelMesh->SetVisibility(false);
