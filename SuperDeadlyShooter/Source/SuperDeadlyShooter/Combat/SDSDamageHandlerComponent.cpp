@@ -5,12 +5,16 @@
 #include "AbilitySystem/SDSAttributeSet.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
+#include "Combat/SDSHitZoneDataAsset.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/MeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Core/SDSCollisionChannels.h"
 #include "Core/SDSGameplayTags.h"
+#include "DrawDebugHelpers.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NiagaraFunctionLibrary.h"
@@ -71,18 +75,44 @@ bool USDSDamageHandlerComponent::ApplyDamage(
 		}
 	}
 
+	float FinalDamage = DamageAmount;
+	FLinearColor PopupColor = HitFlashColor;
+	if (HitZoneConfig && HitResult.bBlockingHit)
+	{
+		const FSDSHitZoneResolveResult Zone = HitZoneConfig->ResolveBone(HitResult.BoneName);
+		FinalDamage = DamageAmount * Zone.DamageMultiplier;
+		PopupColor = Zone.PopupColor;
+
+		if (const IConsoleVariable* DebugCVar = IConsoleManager::Get().FindConsoleVariable(TEXT("sds.DebugColliders")))
+		{
+			if (DebugCVar->GetInt() > 0 && GetWorld())
+			{
+				const FString DebugText = FString::Printf(
+					TEXT("%s [%s x%.2f]"),
+					*HitResult.BoneName.ToString(),
+					*Zone.ZoneName.ToString(),
+					Zone.DamageMultiplier);
+				DrawDebugString(GetWorld(), HitResult.ImpactPoint, DebugText, nullptr, PopupColor.ToFColor(true), 1.5f, true, 1.2f);
+			}
+		}
+	}
+	if (FinalDamage <= 0.0f)
+	{
+		return false;
+	}
+
 	float NewHealth = 0.0f;
 	if (USDSAttributeSet* AttrSet = ResolveAttributeSet())
 	{
 		const float ClampedMax = FMath::Max(1.0f, AttrSet->GetMaxHealth());
 		const float OldHealth = AttrSet->GetHealth();
-		NewHealth = FMath::Clamp(OldHealth - DamageAmount, 0.0f, ClampedMax);
+		NewHealth = FMath::Clamp(OldHealth - FinalDamage, 0.0f, ClampedMax);
 		AttrSet->SetHealth(NewHealth);
 		AttrSet->OnHealthChanged.Broadcast(OldHealth, NewHealth, ClampedMax);
 	}
 	else
 	{
-		FallbackHealth = FMath::Clamp(FallbackHealth - DamageAmount, 0.0f, FallbackMaxHealth);
+		FallbackHealth = FMath::Clamp(FallbackHealth - FinalDamage, 0.0f, FallbackMaxHealth);
 		NewHealth = FallbackHealth;
 	}
 
@@ -112,14 +142,14 @@ bool USDSDamageHandlerComponent::ApplyDamage(
 		const FVector PopupLocation = HitResult.bBlockingHit
 			? FVector(HitResult.ImpactPoint)
 			: Owner->GetActorLocation() + FVector(0.0f, 0.0f, 195.0f);
-		SpawnDamagePopup(DamageAmount, PopupLocation);
+		SpawnDamagePopup(FinalDamage, PopupLocation, PopupColor);
 	}
 
-	OnDamageTaken.Broadcast(Owner, DamageAmount, DamageTypeTag, InstigatorActor);
+	OnDamageTaken.Broadcast(Owner, FinalDamage, DamageTypeTag, InstigatorActor);
 
 	if (NewHealth <= 0.0f)
 	{
-		HandleDeath(InstigatorActor, DamageTypeTag);
+		HandleDeath(InstigatorActor, DamageTypeTag, HitResult);
 	}
 	else if (HurtSound)
 	{
@@ -309,7 +339,7 @@ void USDSDamageHandlerComponent::ClearHitFlash()
 	}
 }
 
-void USDSDamageHandlerComponent::SpawnDamagePopup(float DamageAmount, const FVector& WorldLocation)
+void USDSDamageHandlerComponent::SpawnDamagePopup(float DamageAmount, const FVector& WorldLocation, const FLinearColor& PopupColor)
 {
 	UWorld* World = GetWorld();
 	if (!World)
@@ -326,11 +356,11 @@ void USDSDamageHandlerComponent::SpawnDamagePopup(float DamageAmount, const FVec
 		FRotator::ZeroRotator,
 		SpawnParams))
 	{
-		Popup->InitDamagePopup(DamageAmount, HitFlashColor);
+		Popup->InitDamagePopup(DamageAmount, PopupColor);
 	}
 }
 
-void USDSDamageHandlerComponent::HandleDeath(AActor* Killer, FGameplayTag DamageTypeTag)
+void USDSDamageHandlerComponent::HandleDeath(AActor* Killer, FGameplayTag DamageTypeTag, const FHitResult& HitResult)
 {
 	if (bIsDead)
 	{
@@ -379,30 +409,28 @@ void USDSDamageHandlerComponent::HandleDeath(AActor* Killer, FGameplayTag Damage
 			}
 			if (USkeletalMeshComponent* SkelMesh = CharacterOwner->GetMesh())
 			{
-				UAnimInstance* AnimInst = SkelMesh->GetAnimInstance();
-				UAnimMontage* ActiveMontage = AnimInst ? AnimInst->GetCurrentActiveMontage() : nullptr;
-				if (ActiveMontage && GetWorld())
+				if (UAnimInstance* AnimInst = SkelMesh->GetAnimInstance())
 				{
-					const float RagdollDelay = FMath::Max(0.1f, ActiveMontage->GetPlayLength() * 0.85f);
-					GetWorld()->GetTimerManager().ClearTimer(RagdollTimerHandle);
-					GetWorld()->GetTimerManager().SetTimer(
-						RagdollTimerHandle,
-						[WeakMesh = TWeakObjectPtr<USkeletalMeshComponent>(SkelMesh)]()
-						{
-							if (WeakMesh.IsValid())
-							{
-								WeakMesh->SetCollisionProfileName(TEXT("Ragdoll"));
-								WeakMesh->SetSimulatePhysics(true);
-							}
-						},
-						RagdollDelay,
-						false
-					);
+					AnimInst->StopAllMontages(0.05f);
 				}
-				else
+				SkelMesh->SetCollisionProfileName(TEXT("Ragdoll"));
+				SkelMesh->SetCollisionResponseToChannel(ECC_WeaponTrace, ECR_Ignore);
+				SkelMesh->SetSimulatePhysics(true);
+
+				if (HitResult.bBlockingHit && RagdollDeathImpulse > 0.0f)
 				{
-					SkelMesh->SetCollisionProfileName(TEXT("Ragdoll"));
-					SkelMesh->SetSimulatePhysics(true);
+					FVector ImpulseDir = FVector(HitResult.TraceEnd - HitResult.TraceStart).GetSafeNormal();
+					if (ImpulseDir.IsNearlyZero())
+					{
+						ImpulseDir = -FVector(HitResult.ImpactNormal).GetSafeNormal();
+					}
+					if (!ImpulseDir.IsNearlyZero())
+					{
+						SkelMesh->AddImpulseAtLocation(
+							ImpulseDir * RagdollDeathImpulse,
+							FVector(HitResult.ImpactPoint),
+							HitResult.BoneName);
+					}
 				}
 			}
 		}

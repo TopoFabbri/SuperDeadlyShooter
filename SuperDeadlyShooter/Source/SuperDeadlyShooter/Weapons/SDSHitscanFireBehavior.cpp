@@ -2,12 +2,16 @@
 
 #include "Weapons/SDSHitscanFireBehavior.h"
 
+#include "AI/SDSEnemyCharacter.h"
 #include "Combat/SDSDamageHandlerComponent.h"
 #include "Combat/SDSDamageableInterface.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Core/SDSGameplayTags.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/Actor.h"
+#include "HAL/IConsoleManager.h"
 #include "Weapons/SDSWeaponDataAsset.h"
 
 bool USDSHitscanFireBehavior::ExecuteFire(const FSDSWeaponFireContext& Context, FSDSWeaponFireResult& OutResult)
@@ -53,6 +57,38 @@ bool USDSHitscanFireBehavior::ExecuteFire(const FSDSWeaponFireContext& Context, 
 			QueryParams);
 
 		const FVector TraceEnd = bHit ? HitResult.ImpactPoint : MaxTraceEnd;
+
+		if (const IConsoleVariable* DebugCVar = IConsoleManager::Get().FindConsoleVariable(TEXT("sds.DebugColliders")))
+		{
+			if (DebugCVar->GetInt() > 0)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("[HitscanDebug] Ch=%d bHit=%d Actor=%s Comp=%s Bone=%s"),
+					(int32)TraceChannel.GetValue(),
+					bHit ? 1 : 0,
+					HitResult.GetActor() ? *HitResult.GetActor()->GetName() : TEXT("NONE"),
+					HitResult.GetComponent() ? *HitResult.GetComponent()->GetName() : TEXT("NONE"),
+					*HitResult.BoneName.ToString());
+
+				if (!HitResult.GetActor() || !HitResult.GetActor()->IsA(ASDSEnemyCharacter::StaticClass()))
+				{
+					for (TActorIterator<ASDSEnemyCharacter> It(World); It; ++It)
+					{
+						ASDSEnemyCharacter* E = *It;
+						if (E && !E->IsInPool() && E->GetMesh())
+						{
+							FHitResult CompHit;
+							if (E->GetMesh()->LineTraceComponent(CompHit, TraceStart, MaxTraceEnd, QueryParams))
+							{
+								UE_LOG(LogTemp, Error, TEXT("[HitscanDebug-COMP-HIT] LineTraceComponent HIT %s Bone=%s Dist=%.1f (World trace hit %s at Dist=%.1f)!"),
+									*E->GetName(), *CompHit.BoneName.ToString(), CompHit.Distance,
+									HitResult.GetActor() ? *HitResult.GetActor()->GetName() : TEXT("NONE"),
+									HitResult.Distance);
+							}
+						}
+					}
+				}
+			}
+		}
 
 		if (PelletIdx == 0)
 		{

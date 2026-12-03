@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Core/SDSCollisionChannels.h"
 #include "Engine/EngineTypes.h"
 #include "Weapons/SDSWeaponFireBehavior.h"
 #include "SDSHitscanFireBehavior.generated.h"
@@ -21,7 +22,7 @@ public:
 	float MaxRange = 10000.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Hitscan")
-	TEnumAsByte<ECollisionChannel> TraceChannel = ECC_Visibility;
+	TEnumAsByte<ECollisionChannel> TraceChannel = ECC_WeaponTrace;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Hitscan")
 	float BaseHitProbability = 1.0f;

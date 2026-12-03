@@ -6,6 +6,7 @@
 
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemInterface.h"
+#include "Core/SDSCollisionChannels.h"
 #include "Core/SDSGameplayTags.h"
 #include "Engine/World.h"
 #include "GameFramework/Controller.h"
@@ -313,7 +314,7 @@ void USDSWeaponEquipmentComponent::TryFireOnce()
 	const FVector UpDir = AimMatrix.GetUnitAxis(EAxis::Z);
 	const FVector MuzzleLocation = PlayerEyesLocation + (ViewDir * 40.f) + (RightDir * (14.f * ShoulderSign)) - (UpDir * 10.f);
 
-	const float StartOffset = FMath::Max(0.f, FVector::DotProduct(MuzzleLocation - ViewLocation, ViewDir));
+	const float StartOffset = FMath::Max(0.f, FVector::DotProduct(PlayerEyesLocation - ViewLocation, ViewDir));
 	const FVector CamTraceStart = ViewLocation + (ViewDir * StartOffset);
 	const FVector CamTraceEnd = CamTraceStart + (ViewDir * 10000.f);
 
@@ -324,7 +325,7 @@ void USDSWeaponEquipmentComponent::TryFireOnce()
 	}
 
 	FHitResult AimHit;
-	const bool bAimHit = World->LineTraceSingleByChannel(AimHit, CamTraceStart, CamTraceEnd, ECC_Visibility, AimQueryParams);
+	const bool bAimHit = World->LineTraceSingleByChannel(AimHit, CamTraceStart, CamTraceEnd, ECC_WeaponTrace, AimQueryParams);
 	const FVector AimPoint = bAimHit ? AimHit.ImpactPoint : CamTraceEnd;
 	const FVector ToAim = AimPoint - MuzzleLocation;
 	const FVector AimDirection = (FVector::DotProduct(ToAim, ViewDir) <= 25.f)
@@ -337,8 +338,8 @@ void USDSWeaponEquipmentComponent::TryFireOnce()
 	FireContext.InstigatorController = OwnerController;
 	FireContext.WeaponData = WeaponData;
 	FireContext.MuzzleLocation = MuzzleLocation;
-	FireContext.AimOrigin = MuzzleLocation;
-	FireContext.AimDirection = AimDirection.IsNearlyZero() ? ViewDir : AimDirection;
+	FireContext.AimOrigin = CamTraceStart;
+	FireContext.AimDirection = ViewDir;
 
 	FSDSWeaponFireResult FireResult;
 	WeaponData->FireBehavior->ExecuteFire(FireContext, FireResult);

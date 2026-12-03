@@ -7,6 +7,7 @@
 #include "GameplayTagContainer.h"
 #include "SDSCharacterArchetypeDataAsset.generated.h"
 
+class USDSHitZoneDataAsset;
 class USkeletalMesh;
 
 /**
@@ -50,6 +51,10 @@ public:
 	/** Visual scale applied to the character mesh/actor. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Archetype")
 	FVector VisualScale = FVector::OneVector;
+
+	/** Optional hit-zone damage multiplier override for characters using this archetype. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Archetype|Combat")
+	TObjectPtr<USDSHitZoneDataAsset> HitZoneConfigOverride;
 
 	/** Debug color used for visualization and prototyping. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Archetype")

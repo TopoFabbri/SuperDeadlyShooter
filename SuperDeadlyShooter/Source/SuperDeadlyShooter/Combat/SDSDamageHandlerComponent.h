@@ -9,8 +9,9 @@
 class UAbilitySystemComponent;
 class UMaterialInstanceDynamic;
 class UNiagaraSystem;
-class USoundBase;
 class USDSAttributeSet;
+class USDSHitZoneDataAsset;
+class USoundBase;
 
 UENUM(BlueprintType)
 enum class ESDSDeathBehavior : uint8
@@ -87,6 +88,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Death", meta = (ClampMin = "0.0"))
 	float DestroyDelaySeconds = 3.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Death", meta = (ClampMin = "0.0"))
+	float RagdollDeathImpulse = 18000.0f;
+
+	/** Optional hit-zone multiplier config mapping skeleton bones to damage multipliers. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|HitZones")
+	TObjectPtr<USDSHitZoneDataAsset> HitZoneConfig;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Feedback", meta = (ClampMin = "0.01"))
 	float HitFlashDuration = 0.25f;
 
@@ -116,8 +124,8 @@ protected:
 
 	void TriggerHitFlash();
 	void ClearHitFlash();
-	void SpawnDamagePopup(float DamageAmount, const FVector& WorldLocation);
-	void HandleDeath(AActor* Killer, FGameplayTag DamageTypeTag);
+	void SpawnDamagePopup(float DamageAmount, const FVector& WorldLocation, const FLinearColor& PopupColor);
+	void HandleDeath(AActor* Killer, FGameplayTag DamageTypeTag, const FHitResult& HitResult);
 
 	UAbilitySystemComponent* ResolveAbilitySystemComponent() const;
 	USDSAttributeSet* ResolveAttributeSet() const;

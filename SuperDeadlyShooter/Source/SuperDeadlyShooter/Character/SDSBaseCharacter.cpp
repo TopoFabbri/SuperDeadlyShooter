@@ -4,6 +4,7 @@
 #include "AbilitySystem/SDSAttributeSet.h"
 #include "Character/SDSCharacterArchetypeDataAsset.h"
 #include "Combat/SDSDamageHandlerComponent.h"
+#include "Combat/SDSHitZoneDataAsset.h"
 #include "Core/SDSGameplayTags.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
@@ -78,6 +79,11 @@ void ASDSBaseCharacter::ApplyArchetype(USDSCharacterArchetypeDataAsset* NewArche
 	}
 
 	ActiveArchetype = NewArchetype;
+
+	if (DamageHandlerComponent && NewArchetype->HitZoneConfigOverride)
+	{
+		DamageHandlerComponent->HitZoneConfig = NewArchetype->HitZoneConfigOverride;
+	}
 
 	const float OldHealth = AttributeSet->GetHealth();
 	const float OldMaxHealth = AttributeSet->GetMaxHealth();
