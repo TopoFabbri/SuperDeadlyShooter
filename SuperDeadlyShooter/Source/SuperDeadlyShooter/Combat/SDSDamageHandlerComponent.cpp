@@ -442,7 +442,7 @@ void USDSDamageHandlerComponent::HandleDeath(AActor* Killer, FGameplayTag Damage
 						}
 						if (!ImpulseDir.IsNearlyZero())
 						{
-							const float VelChange = FMath::Clamp(RagdollDeathImpulse, 0.0f, 600.0f);
+							const float VelChange = FMath::Clamp(RagdollDeathImpulse, 0.0f, 250.0f);
 							SkelMesh->AddImpulse(ImpulseDir * VelChange, HitResult.BoneName, true);
 						}
 					}
