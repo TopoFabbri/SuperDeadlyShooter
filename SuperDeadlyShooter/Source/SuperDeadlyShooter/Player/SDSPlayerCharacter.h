@@ -70,6 +70,12 @@ protected:
 	TObjectPtr<USceneComponent> ThirdPersonVisualRoot;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Weapon")
+	TObjectPtr<UStaticMeshComponent> FirstPersonWeaponMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Weapon")
+	TObjectPtr<UStaticMeshComponent> ThirdPersonWeaponMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Weapon")
 	TObjectPtr<USDSWeaponEquipmentComponent> WeaponEquipmentComponent;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction")
@@ -157,6 +163,9 @@ protected:
 	void HandleWeaponFired(USDSWeaponDataAsset* WeaponData, const FSDSWeaponFireResult& FireResult);
 
 	UFUNCTION()
+	void HandleActiveWeaponChanged(FGameplayTag NewSlotTag, USDSWeaponDataAsset* NewWeaponData);
+
+	UFUNCTION()
 	void HandleMeleeExecuted(bool bHitTarget, float DamageDealt);
 
 	UFUNCTION()
@@ -168,4 +177,5 @@ protected:
 private:
 	void EnsureProceduralThirdPersonVisuals();
 	void UpdateThirdPersonVisualVisibility(ESDSCameraPerspective Perspective);
+	void UpdateWeaponVisuals(USDSWeaponDataAsset* WeaponData);
 };

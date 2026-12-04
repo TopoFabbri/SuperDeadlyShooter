@@ -81,6 +81,17 @@ ASDSPlayerCharacter::ASDSPlayerCharacter()
 	ThirdPersonVisualRoot = CreateDefaultSubobject<USceneComponent>(TEXT("ThirdPersonVisualRoot"));
 	ThirdPersonVisualRoot->SetupAttachment(GetCapsuleComponent());
 
+	FirstPersonWeaponMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FirstPersonWeaponMesh"));
+	FirstPersonWeaponMesh->SetupAttachment(FirstPersonCamera);
+	FirstPersonWeaponMesh->SetRelativeLocation(FVector(45.f, 20.f, -18.f));
+	FirstPersonWeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	FirstPersonWeaponMesh->SetCastShadow(false);
+	FirstPersonWeaponMesh->SetOnlyOwnerSee(true);
+
+	ThirdPersonWeaponMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ThirdPersonWeaponMesh"));
+	ThirdPersonWeaponMesh->SetupAttachment(GetMesh() ? Cast<USceneComponent>(GetMesh()) : ThirdPersonVisualRoot.Get(), TEXT("hand_r"));
+	ThirdPersonWeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
 	static ConstructorHelpers::FObjectFinder<USkeletalMesh> HeroMesh(TEXT("/Game/Art/Characters/SK_Hero_Bob.SK_Hero_Bob"));
 	if (HeroMesh.Succeeded() && GetMesh())
 	{
@@ -143,6 +154,8 @@ void ASDSPlayerCharacter::BeginPlay()
 	if (WeaponEquipmentComponent)
 	{
 		WeaponEquipmentComponent->OnWeaponFired.AddDynamic(this, &ASDSPlayerCharacter::HandleWeaponFired);
+		WeaponEquipmentComponent->OnActiveWeaponChanged.AddDynamic(this, &ASDSPlayerCharacter::HandleActiveWeaponChanged);
+		UpdateWeaponVisuals(WeaponEquipmentComponent->GetActiveWeaponData());
 	}
 	if (MeleeComponent)
 	{
@@ -366,6 +379,11 @@ void ASDSPlayerCharacter::HandleWeaponFired(USDSWeaponDataAsset* WeaponData, con
 	}
 }
 
+void ASDSPlayerCharacter::HandleActiveWeaponChanged(FGameplayTag NewSlotTag, USDSWeaponDataAsset* NewWeaponData)
+{
+	UpdateWeaponVisuals(NewWeaponData);
+}
+
 void ASDSPlayerCharacter::HandleMeleeExecuted(bool bHitTarget, float DamageDealt)
 {
 	if (MeleeMontage && !ISDSDamageableInterface::Execute_IsDead(this))
@@ -445,5 +463,40 @@ void ASDSPlayerCharacter::UpdateThirdPersonVisualVisibility(ESDSCameraPerspectiv
 	if (ThirdPersonVisualRoot)
 	{
 		ThirdPersonVisualRoot->SetVisibility(bShowThirdPerson, true);
+	}
+
+	if (FirstPersonWeaponMesh)
+	{
+		FirstPersonWeaponMesh->SetVisibility(!bShowThirdPerson);
+	}
+
+	if (ThirdPersonWeaponMesh)
+	{
+		ThirdPersonWeaponMesh->SetOwnerNoSee(!bShowThirdPerson);
+		ThirdPersonWeaponMesh->SetVisibility(bShowThirdPerson);
+	}
+}
+
+void ASDSPlayerCharacter::UpdateWeaponVisuals(USDSWeaponDataAsset* WeaponData)
+{
+	UStaticMesh* MeshAsset = WeaponData ? WeaponData->WeaponMesh.Get() : nullptr;
+
+	if (FirstPersonWeaponMesh)
+	{
+		FirstPersonWeaponMesh->SetStaticMesh(MeshAsset);
+	}
+
+	if (ThirdPersonWeaponMesh)
+	{
+		if (GetMesh() && GetMesh()->DoesSocketExist(TEXT("hand_r")))
+		{
+			ThirdPersonWeaponMesh->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("hand_r"));
+		}
+		else if (ThirdPersonVisualRoot)
+		{
+			ThirdPersonWeaponMesh->AttachToComponent(ThirdPersonVisualRoot, FAttachmentTransformRules::KeepRelativeTransform);
+			ThirdPersonWeaponMesh->SetRelativeLocation(FVector(35.f, 20.f, 25.f));
+		}
+		ThirdPersonWeaponMesh->SetStaticMesh(MeshAsset);
 	}
 }
