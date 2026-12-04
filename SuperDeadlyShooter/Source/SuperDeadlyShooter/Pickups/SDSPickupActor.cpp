@@ -114,6 +114,7 @@ void ASDSPickupActor::InitializeFromData(USDSPickupDataAsset* InPickupData)
 			PickupMesh->SetStaticMesh(PickupData->DisplayMesh);
 		}
 
+		PickupMesh->EmptyOverrideMaterials();
 		PickupMesh->SetRelativeScale3D(PickupData->MeshScale);
 
 		if (UMaterialInstanceDynamic* MID = PickupMesh->CreateAndSetMaterialInstanceDynamic(0))
