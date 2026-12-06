@@ -3,6 +3,9 @@
 #include "AudioDevice.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundClass.h"
+#include "Sound/SoundMix.h"
 
 USDSGameUserSettings::USDSGameUserSettings(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -61,6 +64,22 @@ void USDSGameUserSettings::ApplyAudioSettings(const UObject* WorldContextObject)
 		if (FAudioDeviceHandle AudioDevice = World->GetAudioDevice())
 		{
 			AudioDevice->SetTransientPrimaryVolume(MasterVolume);
+		}
+
+		USoundMix* AudioMix = LoadObject<USoundMix>(nullptr, TEXT("/Game/Audio/SM_SDS_AudioSettings.SM_SDS_AudioSettings"));
+		USoundClass* MusicClass = LoadObject<USoundClass>(nullptr, TEXT("/Game/Audio/SC_SDS_Music.SC_SDS_Music"));
+		USoundClass* SFXClass = LoadObject<USoundClass>(nullptr, TEXT("/Game/Audio/SC_SDS_SFX.SC_SDS_SFX"));
+		if (AudioMix)
+		{
+			if (MusicClass)
+			{
+				UGameplayStatics::SetSoundMixClassOverride(World, AudioMix, MusicClass, MusicVolume, 1.0f, 0.0f, true);
+			}
+			if (SFXClass)
+			{
+				UGameplayStatics::SetSoundMixClassOverride(World, AudioMix, SFXClass, SFXVolume, 1.0f, 0.0f, true);
+			}
+			UGameplayStatics::PushSoundMixModifier(World, AudioMix);
 		}
 	}
 }

@@ -13,7 +13,9 @@
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Sound/SoundAttenuation.h"
+#include "Sound/SoundClass.h"
 #include "Sound/SoundCue.h"
+#include "Sound/SoundMix.h"
 #include "Sound/SoundNodeModulator.h"
 #include "Sound/SoundNodeWavePlayer.h"
 #include "Sound/SoundWave.h"
@@ -99,13 +101,48 @@ namespace SDSAudioGen
 		FFileHelper::SaveArrayToFile(Bytes, *FilePath);
 	}
 
-	USoundWave* ImportWavAsSoundWave(const FString& WavPath, const FString& WavePackagePath, const FString& WaveAssetName)
+	USoundClass* CreateSoundClass(const FString& PackagePath, const FString& AssetName)
+	{
+		UPackage* Package = CreatePackage(*PackagePath);
+		if (!Package)
+		{
+			return nullptr;
+		}
+		Package->FullyLoad();
+		USoundClass* SoundClass = NewObject<USoundClass>(Package, FName(*AssetName), RF_Public | RF_Standalone);
+		if (!SoundClass)
+		{
+			return nullptr;
+		}
+		SaveAssetPackage(SoundClass, PackagePath);
+		return SoundClass;
+	}
+
+	USoundMix* CreateSoundMix(const FString& PackagePath, const FString& AssetName)
+	{
+		UPackage* Package = CreatePackage(*PackagePath);
+		if (!Package)
+		{
+			return nullptr;
+		}
+		Package->FullyLoad();
+		USoundMix* SoundMix = NewObject<USoundMix>(Package, FName(*AssetName), RF_Public | RF_Standalone);
+		if (!SoundMix)
+		{
+			return nullptr;
+		}
+		SaveAssetPackage(SoundMix, PackagePath);
+		return SoundMix;
+	}
+
+	USoundWave* ImportWavAsSoundWave(const FString& WavPath, const FString& WavePackagePath, const FString& WaveAssetName, USoundClass* SoundClass = nullptr)
 	{
 		UPackage* Package = CreatePackage(*WavePackagePath);
 		if (!Package)
 		{
 			return nullptr;
 		}
+		Package->FullyLoad();
 
 		USoundFactory* SoundFactory = NewObject<USoundFactory>();
 		SoundFactory->bAutoCreateCue = false;
@@ -123,6 +160,10 @@ namespace SDSAudioGen
 		USoundWave* SoundWave = Cast<USoundWave>(Imported);
 		if (SoundWave)
 		{
+			if (SoundClass)
+			{
+				SoundWave->SoundClassObject = SoundClass;
+			}
 			SaveAssetPackage(SoundWave, WavePackagePath);
 		}
 		return SoundWave;
@@ -149,7 +190,7 @@ namespace SDSAudioGen
 		return Attenuation;
 	}
 
-	USoundCue* CreateModulatedSoundCue(USoundWave* SoundWave, USoundAttenuation* Attenuation, const FString& CuePackagePath, const FString& CueAssetName, float PitchMin, float PitchMax, float VolumeMin, float VolumeMax)
+	USoundCue* CreateModulatedSoundCue(USoundWave* SoundWave, USoundAttenuation* Attenuation, const FString& CuePackagePath, const FString& CueAssetName, float PitchMin, float PitchMax, float VolumeMin, float VolumeMax, USoundClass* SoundClass = nullptr)
 	{
 		if (!SoundWave)
 		{
@@ -161,6 +202,7 @@ namespace SDSAudioGen
 		{
 			return nullptr;
 		}
+		Package->FullyLoad();
 
 		USoundCue* SoundCue = NewObject<USoundCue>(Package, FName(*CueAssetName), RF_Public | RF_Standalone);
 		if (!SoundCue)
@@ -169,6 +211,10 @@ namespace SDSAudioGen
 		}
 
 		SoundCue->AttenuationSettings = Attenuation;
+		if (SoundClass)
+		{
+			SoundCue->SoundClassObject = SoundClass;
+		}
 
 		USoundNodeWavePlayer* WavePlayer = SoundCue->ConstructSoundNode<USoundNodeWavePlayer>();
 		WavePlayer->SetSoundWave(SoundWave);
@@ -188,7 +234,7 @@ namespace SDSAudioGen
 		return SoundCue;
 	}
 
-	USoundCue* CreateLoopingMusicCue(USoundWave* SoundWave, const FString& CuePackagePath, const FString& CueAssetName, float VolumeMultiplier)
+	USoundCue* CreateLoopingMusicCue(USoundWave* SoundWave, const FString& CuePackagePath, const FString& CueAssetName, float VolumeMultiplier, USoundClass* SoundClass = nullptr)
 	{
 		if (!SoundWave)
 		{
@@ -196,8 +242,13 @@ namespace SDSAudioGen
 		}
 
 		SoundWave->bLooping = true;
+		if (SoundClass)
+		{
+			SoundWave->SoundClassObject = SoundClass;
+		}
 		if (UPackage* WavePkg = SoundWave->GetOutermost())
 		{
+			WavePkg->FullyLoad();
 			SaveAssetPackage(SoundWave, WavePkg->GetName());
 		}
 
@@ -206,6 +257,7 @@ namespace SDSAudioGen
 		{
 			return nullptr;
 		}
+		Package->FullyLoad();
 
 		USoundCue* SoundCue = NewObject<USoundCue>(Package, FName(*CueAssetName), RF_Public | RF_Standalone);
 		if (!SoundCue)
@@ -214,6 +266,10 @@ namespace SDSAudioGen
 		}
 
 		SoundCue->VolumeMultiplier = VolumeMultiplier;
+		if (SoundClass)
+		{
+			SoundCue->SoundClassObject = SoundClass;
+		}
 
 		USoundNodeWavePlayer* WavePlayer = SoundCue->ConstructSoundNode<USoundNodeWavePlayer>();
 		WavePlayer->SetSoundWave(SoundWave);
@@ -639,6 +695,10 @@ int32 USDSBuildAudioAssetsCommandlet::Main(const FString& Params)
 		return S;
 	}});
 
+	CreateSoundMix(TEXT("/Game/Audio/SM_SDS_AudioSettings"), TEXT("SM_SDS_AudioSettings"));
+	USoundClass* MusicClass = CreateSoundClass(TEXT("/Game/Audio/SC_SDS_Music"), TEXT("SC_SDS_Music"));
+	USoundClass* SFXClass = CreateSoundClass(TEXT("/Game/Audio/SC_SDS_SFX"), TEXT("SC_SDS_SFX"));
+
 	USoundAttenuation* SpatialAttenuation = CreateSpatialAttenuation(TEXT("/Game/Audio/SA_SDS_World3D"), TEXT("SA_SDS_World3D"));
 
 	TMap<FString, USoundCue*> CreatedCues;
@@ -649,7 +709,7 @@ int32 USDSBuildAudioAssetsCommandlet::Main(const FString& Params)
 		WriteWavFile(WavPath, Samples);
 
 		const FString WavePkgPath = FString::Printf(TEXT("/Game/Audio/SFX/%s"), *Spec.WaveName);
-		USoundWave* Wave = ImportWavAsSoundWave(WavPath, WavePkgPath, Spec.WaveName);
+		USoundWave* Wave = ImportWavAsSoundWave(WavPath, WavePkgPath, Spec.WaveName, SFXClass);
 		if (!Wave)
 		{
 			UE_LOG(LogSuperDeadlyShooter, Error, TEXT("Failed to import SoundWave %s"), *WavePkgPath);
@@ -657,7 +717,7 @@ int32 USDSBuildAudioAssetsCommandlet::Main(const FString& Params)
 		}
 
 		const FString CuePkgPath = FString::Printf(TEXT("/Game/Audio/Cues/%s"), *Spec.CueName);
-		USoundCue* Cue = CreateModulatedSoundCue(Wave, SpatialAttenuation, CuePkgPath, Spec.CueName, Spec.PitchMin, Spec.PitchMax, 0.92f, 1.0f);
+		USoundCue* Cue = CreateModulatedSoundCue(Wave, SpatialAttenuation, CuePkgPath, Spec.CueName, Spec.PitchMin, Spec.PitchMax, 0.92f, 1.0f, SFXClass);
 		if (Cue)
 		{
 			CreatedCues.Add(Spec.CueName, Cue);
@@ -682,22 +742,36 @@ int32 USDSBuildAudioAssetsCommandlet::Main(const FString& Params)
 	for (const FMusicSpec& Music : MusicSpecs)
 	{
 		const FString WavPath = MusicSourceDir / Music.WavFileName;
+		const FString WavePkgPath = FString::Printf(TEXT("/Game/Audio/Music/%s"), Music.WaveAssetName);
+		const FString CuePkgPath = FString::Printf(TEXT("/Game/Audio/Music/%s"), Music.CueAssetName);
+
 		if (!FPaths::FileExists(WavPath))
 		{
-			UE_LOG(LogSuperDeadlyShooter, Warning, TEXT("Music WAV not found, skipping: %s"), *WavPath);
+			UE_LOG(LogSuperDeadlyShooter, Warning, TEXT("Music WAV not found, assigning SoundClass on existing assets: %s"), *WavPath);
+			if (MusicClass)
+			{
+				if (USoundBase* ExistingWave = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("%s.%s"), *WavePkgPath, Music.WaveAssetName)))
+				{
+					ExistingWave->SoundClassObject = MusicClass;
+					SaveAssetPackage(ExistingWave, WavePkgPath);
+				}
+				if (USoundBase* ExistingCue = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("%s.%s"), *CuePkgPath, Music.CueAssetName)))
+				{
+					ExistingCue->SoundClassObject = MusicClass;
+					SaveAssetPackage(ExistingCue, CuePkgPath);
+				}
+			}
 			continue;
 		}
 
-		const FString WavePkgPath = FString::Printf(TEXT("/Game/Audio/Music/%s"), Music.WaveAssetName);
-		USoundWave* Wave = ImportWavAsSoundWave(WavPath, WavePkgPath, Music.WaveAssetName);
+		USoundWave* Wave = ImportWavAsSoundWave(WavPath, WavePkgPath, Music.WaveAssetName, MusicClass);
 		if (!Wave)
 		{
 			UE_LOG(LogSuperDeadlyShooter, Error, TEXT("Failed to import music SoundWave %s"), *WavePkgPath);
 			continue;
 		}
 
-		const FString CuePkgPath = FString::Printf(TEXT("/Game/Audio/Music/%s"), Music.CueAssetName);
-		if (USoundCue* Cue = CreateLoopingMusicCue(Wave, CuePkgPath, Music.CueAssetName, Music.VolumeMultiplier))
+		if (USoundCue* Cue = CreateLoopingMusicCue(Wave, CuePkgPath, Music.CueAssetName, Music.VolumeMultiplier, MusicClass))
 		{
 			UE_LOG(LogSuperDeadlyShooter, Log, TEXT("Created looping music SoundWave + SoundCue: %s"), *CuePkgPath);
 		}
