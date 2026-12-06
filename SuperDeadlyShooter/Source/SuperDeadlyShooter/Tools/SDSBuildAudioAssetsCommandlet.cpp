@@ -17,6 +17,7 @@
 #include "Sound/SoundNodeModulator.h"
 #include "Sound/SoundNodeWavePlayer.h"
 #include "Sound/SoundWave.h"
+#include "Tools/SDSCommandletAssetUtils.h"
 #include "UObject/SavePackage.h"
 #endif
 
@@ -34,20 +35,7 @@ namespace SDSAudioGen
 {
 	constexpr int32 SampleRate = 44100;
 
-	bool SaveAssetPackage(UPackage* Package, UObject* Asset, const FString& PackagePath)
-	{
-		if (!Package || !Asset)
-		{
-			return false;
-		}
-		Package->MarkPackageDirty();
-		FAssetRegistryModule::AssetCreated(Asset);
-		const FString Filename = FPackageName::LongPackageNameToFilename(PackagePath, FPackageName::GetAssetPackageExtension());
-		FSavePackageArgs SaveArgs;
-		SaveArgs.TopLevelFlags = RF_Public | RF_Standalone;
-		SaveArgs.SaveFlags = SAVE_NoError;
-		return UPackage::SavePackage(Package, Asset, *Filename, SaveArgs);
-	}
+	using SDSCommandletAssetUtils::SaveAssetPackage;
 
 	float ExpDecay(float t, float Tau)
 	{
@@ -135,7 +123,7 @@ namespace SDSAudioGen
 		USoundWave* SoundWave = Cast<USoundWave>(Imported);
 		if (SoundWave)
 		{
-			SaveAssetPackage(Package, SoundWave, WavePackagePath);
+			SaveAssetPackage(SoundWave, WavePackagePath);
 		}
 		return SoundWave;
 	}
@@ -157,7 +145,7 @@ namespace SDSAudioGen
 		Attenuation->Attenuation.AttenuationShape = EAttenuationShape::Sphere;
 		Attenuation->Attenuation.AttenuationShapeExtents = FVector(350.0f, 0.0f, 0.0f);
 		Attenuation->Attenuation.FalloffDistance = 3200.0f;
-		SaveAssetPackage(Package, Attenuation, PackagePath);
+		SaveAssetPackage(Attenuation, PackagePath);
 		return Attenuation;
 	}
 
@@ -196,7 +184,7 @@ namespace SDSAudioGen
 		SoundCue->FirstNode = Modulator;
 		SoundCue->LinkGraphNodesFromSoundNodes();
 
-		SaveAssetPackage(Package, SoundCue, CuePackagePath);
+		SaveAssetPackage(SoundCue, CuePackagePath);
 		return SoundCue;
 	}
 
@@ -210,7 +198,7 @@ namespace SDSAudioGen
 		SoundWave->bLooping = true;
 		if (UPackage* WavePkg = SoundWave->GetOutermost())
 		{
-			SaveAssetPackage(WavePkg, SoundWave, WavePkg->GetName());
+			SaveAssetPackage(SoundWave, WavePkg->GetName());
 		}
 
 		UPackage* Package = CreatePackage(*CuePackagePath);
@@ -233,7 +221,7 @@ namespace SDSAudioGen
 
 		SoundCue->FirstNode = WavePlayer;
 		SoundCue->LinkGraphNodesFromSoundNodes();
-		SaveAssetPackage(Package, SoundCue, CuePackagePath);
+		SaveAssetPackage(SoundCue, CuePackagePath);
 		return SoundCue;
 	}
 

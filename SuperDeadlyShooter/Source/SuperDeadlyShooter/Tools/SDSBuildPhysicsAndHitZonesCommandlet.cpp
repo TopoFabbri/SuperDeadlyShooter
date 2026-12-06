@@ -24,6 +24,7 @@
 #include "PhysicsEngine/PhysicsConstraintTemplate.h"
 #include "PhysicsEngine/SkeletalBodySetup.h"
 #include "ReferenceSkeleton.h"
+#include "Tools/SDSCommandletAssetUtils.h"
 #include "UObject/Package.h"
 #include "UObject/SavePackage.h"
 #endif
@@ -85,19 +86,7 @@ namespace
 		return true;
 	}
 
-	static bool SaveAssetPackage(UObject* Asset)
-	{
-		if (!Asset)
-		{
-			return false;
-		}
-		UPackage* Pkg = Asset->GetOutermost();
-		Pkg->MarkPackageDirty();
-		const FString Filename = FPackageName::LongPackageNameToFilename(Pkg->GetName(), FPackageName::GetAssetPackageExtension());
-		FSavePackageArgs SaveArgs;
-		SaveArgs.TopLevelFlags = RF_Public | RF_Standalone;
-		return UPackage::SavePackage(Pkg, Asset, *Filename, SaveArgs);
-	}
+	using SDSCommandletAssetUtils::SaveAssetPackage;
 
 	static UPhysicsAsset* RebuildPhysicsAssetForMesh(const TCHAR* MeshPath, const TCHAR* PhysAssetPath, float RadiusScale = 1.0f)
 	{

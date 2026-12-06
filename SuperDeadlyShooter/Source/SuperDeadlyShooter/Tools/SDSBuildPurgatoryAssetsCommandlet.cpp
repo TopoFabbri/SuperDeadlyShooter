@@ -66,6 +66,7 @@
 #include "Misc/PackageName.h"
 #include "NavMesh/NavMeshBoundsVolume.h"
 #include "NavigationSystem.h"
+#include "Tools/SDSCommandletAssetUtils.h"
 #include "UObject/SavePackage.h"
 #endif
 
@@ -80,51 +81,8 @@ USDSBuildPurgatoryAssetsCommandlet::USDSBuildPurgatoryAssetsCommandlet()
 #if WITH_EDITOR
 namespace SDSCommandletHelpers
 {
-	template <typename TAsset>
-	TAsset* CreateOrReplaceAsset(const FString& PackagePath, bool& bOutSuccess)
-	{
-		bOutSuccess = false;
-		UPackage* Package = CreatePackage(*PackagePath);
-		if (!Package)
-		{
-			return nullptr;
-		}
-		Package->FullyLoad();
-
-		const FName AssetName = FPackageName::GetShortFName(*PackagePath);
-		TAsset* Existing = FindObject<TAsset>(Package, *AssetName.ToString());
-		TAsset* Asset = Existing ? Existing : NewObject<TAsset>(Package, AssetName, RF_Public | RF_Standalone);
-		if (Asset)
-		{
-			Asset->SetFlags(RF_Public | RF_Standalone);
-			if (!Existing)
-			{
-				FAssetRegistryModule::AssetCreated(Asset);
-			}
-			bOutSuccess = true;
-		}
-		return Asset;
-	}
-
-	bool SaveAssetPackage(UObject* Asset, const FString& PackagePath)
-	{
-		if (!Asset)
-		{
-			return false;
-		}
-		UPackage* Package = Asset->GetOutermost();
-		Package->MarkPackageDirty();
-
-		const FString Extension = Asset->IsA<UWorld>()
-			? FPackageName::GetMapPackageExtension()
-			: FPackageName::GetAssetPackageExtension();
-		const FString Filename = FPackageName::LongPackageNameToFilename(PackagePath, Extension);
-
-		FSavePackageArgs SaveArgs;
-		SaveArgs.TopLevelFlags = RF_Public | RF_Standalone;
-		SaveArgs.SaveFlags = SAVE_NoError;
-		return UPackage::SavePackage(Package, Asset, *Filename, SaveArgs);
-	}
+	using SDSCommandletAssetUtils::CreateOrReplaceAsset;
+	using SDSCommandletAssetUtils::SaveAssetPackage;
 
 	UMaterialInstanceConstant* CreatePurgatoryMaterial(
 		const FString& PackagePath,
@@ -408,41 +366,27 @@ int32 USDSBuildPurgatoryAssetsCommandlet::Main(const FString& Params)
 	USDSWeaponDataAsset* MainRifle = CreateOrReplaceAsset<USDSWeaponDataAsset>(TEXT("/Game/Weapons/DA_Weapon_MainRifle"), bCreated);
 	if (MainRifle)
 	{
-		MainRifle->WeaponName = FText::FromString(TEXT("Purgatory Assault Rifle"));
-		MainRifle->SlotTag = SDSGameplayTags::Weapon_Slot_MainArm;
-		MainRifle->DamageTypeTag = SDSGameplayTags::Damage_Type_Ranged_Trace;
-		MainRifle->Damage = 25.0f;
-		MainRifle->ClipSize = 10;
-		MainRifle->AmmoCapacity = 30;
-		MainRifle->FireRate = 5.0f;
-		MainRifle->bAutomaticFire = true;
-		MainRifle->ReloadDuration = 1.5f;
-		MainRifle->bAutoReloadOnEmpty = true;
-		MainRifle->FireBehavior = NewObject<USDSHitscanFireBehavior>(MainRifle);
-		SaveAssetPackage(MainRifle, TEXT("/Game/Weapons/DA_Weapon_MainRifle"));
+		if (USDSWeaponDataAsset* Template = USDSWeaponDataAsset::CreateDefaultMainRiflePreset(GetTransientPackage()))
+		{
+			UEngine::CopyPropertiesForUnrelatedObjects(Template, MainRifle);
+			MainRifle->FireBehavior = Template->FireBehavior
+				? DuplicateObject<USDSWeaponFireBehavior>(Template->FireBehavior, MainRifle)
+				: NewObject<USDSHitscanFireBehavior>(MainRifle);
+			SaveAssetPackage(MainRifle, TEXT("/Game/Weapons/DA_Weapon_MainRifle"));
+		}
 	}
 
 	USDSWeaponDataAsset* SideArmPistol = CreateOrReplaceAsset<USDSWeaponDataAsset>(TEXT("/Game/Weapons/DA_Weapon_SideArmPistol"), bCreated);
 	if (SideArmPistol)
 	{
-		SideArmPistol->WeaponName = FText::FromString(TEXT("Purgatory Sidearm Pistol"));
-		SideArmPistol->SlotTag = SDSGameplayTags::Weapon_Slot_SideArm;
-		SideArmPistol->DamageTypeTag = SDSGameplayTags::Damage_Type_Ranged_Trace;
-		SideArmPistol->Damage = 18.0f;
-		SideArmPistol->ClipSize = 8;
-		SideArmPistol->AmmoCapacity = 48;
-		SideArmPistol->FireRate = 4.0f;
-		SideArmPistol->bAutomaticFire = false;
-		SideArmPistol->ReloadDuration = 1.2f;
-		SideArmPistol->bAutoReloadOnEmpty = true;
-		USDSHitscanFireBehavior* PistolFire = NewObject<USDSHitscanFireBehavior>(SideArmPistol);
-		if (PistolFire)
+		if (USDSWeaponDataAsset* Template = USDSWeaponDataAsset::CreateDefaultSideArmPistolPreset(GetTransientPackage()))
 		{
-			PistolFire->MaxRange = 6000.0f;
-			PistolFire->TracerColor = FColor(255, 215, 60);
+			UEngine::CopyPropertiesForUnrelatedObjects(Template, SideArmPistol);
+			SideArmPistol->FireBehavior = Template->FireBehavior
+				? DuplicateObject<USDSWeaponFireBehavior>(Template->FireBehavior, SideArmPistol)
+				: NewObject<USDSHitscanFireBehavior>(SideArmPistol);
+			SaveAssetPackage(SideArmPistol, TEXT("/Game/Weapons/DA_Weapon_SideArmPistol"));
 		}
-		SideArmPistol->FireBehavior = PistolFire;
-		SaveAssetPackage(SideArmPistol, TEXT("/Game/Weapons/DA_Weapon_SideArmPistol"));
 	}
 
 	// 6. Core DataAssets (/Game/Data)

@@ -142,6 +142,16 @@ void ASDSEnemyCharacter::BeginPlay()
 
 void ASDSEnemyCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (USDSAttributeSet* AttrSet = GetAttributeSet())
+	{
+		AttrSet->OnHealthChanged.RemoveDynamic(this, &ASDSEnemyCharacter::HandleEnemyHealthChanged);
+	}
+	if (USDSDamageHandlerComponent* DamageHandler = GetDamageHandlerComponent())
+	{
+		DamageHandler->OnDamageTaken.RemoveDynamic(this, &ASDSEnemyCharacter::HandleEnemyDamageTaken);
+		DamageHandler->OnCharacterDied.RemoveDynamic(this, &ASDSEnemyCharacter::HandleEnemyDied);
+	}
+
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(StrikeFeedbackTimerHandle);

@@ -58,6 +58,12 @@ void USDSMasterHUDWidget::NativeDestruct()
 		BoundWeaponComp->OnWeaponFired.RemoveDynamic(this, &USDSMasterHUDWidget::HandleWeaponFired);
 	}
 
+	if (BoundInventoryComp.IsValid())
+	{
+		BoundInventoryComp->OnCurrentObjectChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleCurrentObjectChanged);
+		BoundInventoryComp.Reset();
+	}
+
 	if (BoundGameMode.IsValid())
 	{
 		BoundGameMode->OnKillCountChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleKillCountChanged);

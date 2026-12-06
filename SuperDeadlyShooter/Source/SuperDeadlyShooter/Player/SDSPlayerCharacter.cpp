@@ -197,6 +197,31 @@ void ASDSPlayerCharacter::BeginPlay()
 	}
 }
 
+void ASDSPlayerCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (FirstPersonCamera)
+	{
+		FirstPersonCamera->OnCameraPerspectiveChanged.RemoveDynamic(this, &ASDSPlayerCharacter::HandleCameraPerspectiveChanged);
+	}
+	if (WeaponEquipmentComponent)
+	{
+		WeaponEquipmentComponent->OnWeaponFired.RemoveDynamic(this, &ASDSPlayerCharacter::HandleWeaponFired);
+		WeaponEquipmentComponent->OnActiveWeaponChanged.RemoveDynamic(this, &ASDSPlayerCharacter::HandleActiveWeaponChanged);
+		WeaponEquipmentComponent->OnReloadStateChanged.RemoveDynamic(this, &ASDSPlayerCharacter::HandleReloadStateChanged);
+	}
+	if (MeleeComponent)
+	{
+		MeleeComponent->OnMeleeExecuted.RemoveDynamic(this, &ASDSPlayerCharacter::HandleMeleeExecuted);
+	}
+	if (USDSDamageHandlerComponent* DamageHandler = GetDamageHandlerComponent())
+	{
+		DamageHandler->OnDamageTaken.RemoveDynamic(this, &ASDSPlayerCharacter::HandlePlayerDamageTaken);
+		DamageHandler->OnCharacterDied.RemoveDynamic(this, &ASDSPlayerCharacter::HandlePlayerDied);
+	}
+
+	Super::EndPlay(EndPlayReason);
+}
+
 void ASDSPlayerCharacter::EnsureDefaultInputAssets()
 {
 	if (!MoveAction) { MoveAction = SDSInputHelpers::MakeAction(this, TEXT("IA_Move"), EInputActionValueType::Axis2D); }

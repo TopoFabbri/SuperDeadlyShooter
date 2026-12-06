@@ -360,26 +360,7 @@ void USDSWeaponEquipmentComponent::TryFireOnce()
 			ENCPoolMethod::AutoRelease);
 	}
 
-	USoundBase* FireSfx = WeaponData->FireSound.Get();
-	if (!FireSfx)
-	{
-		if (WeaponData->DamageTypeTag == SDSGameplayTags::Damage_Type_Ranged_Projectile)
-		{
-			FireSfx = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Launcher_Fire.SC_Weapon_Launcher_Fire"));
-		}
-		else if (WeaponData->SlotTag == SDSGameplayTags::Weapon_Slot_SideArm)
-		{
-			FireSfx = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Pistol_Fire.SC_Weapon_Pistol_Fire"));
-		}
-		else if (WeaponData->WeaponName.ToString().Contains(TEXT("Shotgun"), ESearchCase::IgnoreCase))
-		{
-			FireSfx = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Shotgun_Fire.SC_Weapon_Shotgun_Fire"));
-		}
-		else
-		{
-			FireSfx = DefaultFireSound.Get();
-		}
-	}
+	USoundBase* FireSfx = WeaponData->FireSound ? WeaponData->FireSound.Get() : DefaultFireSound.Get();
 	if (FireSfx)
 	{
 		UGameplayStatics::PlaySoundAtLocation(this, FireSfx, MuzzleLocation);

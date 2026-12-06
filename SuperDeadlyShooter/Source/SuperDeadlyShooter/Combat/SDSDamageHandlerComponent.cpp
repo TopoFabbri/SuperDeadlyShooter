@@ -54,6 +54,19 @@ void USDSDamageHandlerComponent::BeginPlay()
 	bIsDead = false;
 }
 
+void USDSDamageHandlerComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (UWorld* World = GetWorld())
+	{
+		FTimerManager& TimerManager = World->GetTimerManager();
+		TimerManager.ClearTimer(HitFlashTimerHandle);
+		TimerManager.ClearTimer(RagdollTimerHandle);
+		TimerManager.ClearTimer(DestroyTimerHandle);
+	}
+
+	Super::EndPlay(EndPlayReason);
+}
+
 bool USDSDamageHandlerComponent::ApplyDamage(
 	float DamageAmount,
 	FGameplayTag DamageTypeTag,
