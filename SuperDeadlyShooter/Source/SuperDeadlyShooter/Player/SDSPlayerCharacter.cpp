@@ -3,8 +3,10 @@
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
 #include "Camera/SDSCameraComponent.h"
+#include "Character/SDSCharacterArchetypeDataAsset.h"
 #include "Combat/SDSDamageHandlerComponent.h"
 #include "Combat/SDSPlayerMeleeComponent.h"
+#include "Core/SDSGameInstance.h"
 #include "Core/SDSGameplayTags.h"
 #include "Interaction/SDSInteractionScannerComponent.h"
 #include "Inventory/SDSInventoryComponent.h"
@@ -137,6 +139,19 @@ ASDSPlayerCharacter::ASDSPlayerCharacter()
 void ASDSPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (USDSGameInstance* GI = Cast<USDSGameInstance>(GetGameInstance()))
+	{
+		const bool bHasSelectedArchetype = (GI->SelectedPlayerArchetype != nullptr);
+		if (DefaultArchetype == nullptr || bHasSelectedArchetype)
+		{
+			if (USDSCharacterArchetypeDataAsset* Selected = GI->GetOrLoadSelectedArchetype())
+			{
+				ApplyArchetype(Selected);
+			}
+		}
+	}
+
 	EnsureDefaultInputAssets();
 	EnsureProceduralThirdPersonVisuals();
 	if (FirstPersonCamera)

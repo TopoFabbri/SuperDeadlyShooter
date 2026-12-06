@@ -10,6 +10,7 @@ class UButton;
 class UTextBlock;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FSDSOnRestartRunRequestedSignature);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FSDSOnMainMenuRequestedSignature);
 
 /**
  * Full-screen narrative ending modal displaying the evaluated FSDSEndingTier,
@@ -27,6 +28,9 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Ending|UI")
 	FSDSOnRestartRunRequestedSignature OnRestartRunRequested;
 
+	UPROPERTY(BlueprintAssignable, Category = "Ending|UI")
+	FSDSOnMainMenuRequestedSignature OnMainMenuRequested;
+
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeDestruct() override;
@@ -34,6 +38,9 @@ protected:
 private:
 	UFUNCTION()
 	void HandleRestartButtonClicked();
+
+	UFUNCTION()
+	void HandleMainMenuButtonClicked();
 
 	UPROPERTY()
 	TObjectPtr<UBorder> AccentBar;
@@ -52,4 +59,7 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UButton> RestartButton;
+
+	UPROPERTY()
+	TObjectPtr<UButton> MainMenuButton;
 };

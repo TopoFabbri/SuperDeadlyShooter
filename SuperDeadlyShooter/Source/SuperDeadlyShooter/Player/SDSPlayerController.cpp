@@ -159,6 +159,7 @@ void ASDSPlayerController::HandleEndingEvaluated(const FSDSEndingTier& Evaluated
 		if (EndingScreenWidget)
 		{
 			EndingScreenWidget->OnRestartRunRequested.AddDynamic(this, &ASDSPlayerController::RestartCurrentRun);
+			EndingScreenWidget->OnMainMenuRequested.AddDynamic(this, &ASDSPlayerController::ReturnToMainMenu);
 			EndingScreenWidget->AddToViewport(10);
 		}
 	}
@@ -190,6 +191,18 @@ void ASDSPlayerController::RestartCurrentRun()
 	{
 		UGameplayStatics::OpenLevel(this, FName(*LevelName));
 	}
+}
+
+void ASDSPlayerController::ReturnToMainMenu()
+{
+	SetIgnoreMoveInput(false);
+	SetIgnoreLookInput(false);
+
+	FInputModeGameOnly InputMode;
+	SetInputMode(InputMode);
+	bShowMouseCursor = false;
+
+	UGameplayStatics::OpenLevel(this, FName(TEXT("/Game/Maps/L_MainMenu")));
 }
 
 void ASDSPlayerController::RegisterPlayerInputContext()

@@ -25,6 +25,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "UI|Ending")
 	void RestartCurrentRun();
 
+	UFUNCTION(BlueprintCallable, Category = "UI|Ending")
+	void ReturnToMainMenu();
+
 	UFUNCTION(BlueprintCallable, Category = "UI|Telemetry")
 	void ToggleTelemetryOverlay();
 

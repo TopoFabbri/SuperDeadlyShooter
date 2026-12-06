@@ -12,6 +12,7 @@ class UAbilitySystemComponent;
 class UImage;
 class UProgressBar;
 class USDSAttributeSet;
+class USDSCharacterArchetypeDataAsset;
 class USDSCrosshairInteractionWidget;
 class USDSInteractionScannerComponent;
 class USDSInventoryComponent;
@@ -72,7 +73,11 @@ private:
 	UFUNCTION()
 	void HandleSurvivalTimerUpdated(float RemainingSeconds, bool bTimerCompleted);
 
+	UFUNCTION()
+	void HandleArchetypeApplied(USDSCharacterArchetypeDataAsset* AppliedArchetype);
+
 	void UpdateHealthDisplay(float CurrentHealth, float MaxHealth);
+	void UpdateArchetypeDisplay(const USDSCharacterArchetypeDataAsset* Archetype);
 	void UpdateAmmoDisplay(int32 CurrentClip, int32 CurrentReserve);
 	void UpdateWeaponSlotDisplays();
 	void UpdateObjectiveDisplay(bool bHasKey);
@@ -89,6 +94,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UTextBlock> HealthValueText;
+
+	UPROPERTY()
+	TObjectPtr<UTextBlock> ArchetypeText;
 
 	// Bottom-Right: Weapon & Ammo
 	UPROPERTY()
@@ -132,6 +140,7 @@ private:
 	TObjectPtr<UTextBlock> SurvivalTimerHookText;
 
 	TWeakObjectPtr<USDSAttributeSet> BoundAttributeSet;
+	TWeakObjectPtr<ASDSPlayerCharacter> BoundPlayerCharacter;
 	TWeakObjectPtr<USDSWeaponEquipmentComponent> BoundWeaponComp;
 	TWeakObjectPtr<USDSInventoryComponent> BoundInventoryComp;
 	TWeakObjectPtr<USDSInteractionScannerComponent> BoundScannerComp;

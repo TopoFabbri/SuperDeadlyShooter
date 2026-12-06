@@ -5,6 +5,8 @@
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
@@ -106,6 +108,14 @@ TSharedRef<SWidget> USDSEndingScreenWidget::RebuildWidget()
 			LoreSlot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 32.0f));
 		}
 
+		// Action Buttons Row: [RESTART RUN] + [MAIN MENU]
+		UHorizontalBox* ActionsRow = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("EndingActionsRow"));
+		if (UVerticalBoxSlot* ActionsSlot = ContentBox->AddChildToVerticalBox(ActionsRow))
+		{
+			ActionsSlot->SetHorizontalAlignment(HAlign_Center);
+			ActionsSlot->SetPadding(FMargin(0.0f, 8.0f, 0.0f, 0.0f));
+		}
+
 		// [RESTART RUN] Button (Dried Crimson / Fresh Blood)
 		RestartButton = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), TEXT("RestartRunButton"));
 		RestartButton->SetBackgroundColor(FLinearColor(0.49f, 0.11f, 0.11f, 1.0f));
@@ -115,16 +125,33 @@ TSharedRef<SWidget> USDSEndingScreenWidget::RebuildWidget()
 		ButtonLabel->SetText(FText::FromString(TEXT("RESTART RUN")));
 		ButtonLabel->SetColorAndOpacity(FSlateColor(FLinearColor::White));
 		ButtonLabel->SetJustification(ETextJustify::Center);
+		ButtonLabel->SetMargin(FMargin(18.0f, 8.0f));
 		FSlateFontInfo BtnFont = ButtonLabel->GetFont();
 		BtnFont.Size = 18;
 		ButtonLabel->SetFont(BtnFont);
 		RestartButton->SetContent(ButtonLabel);
 
-		if (UVerticalBoxSlot* BtnSlot = ContentBox->AddChildToVerticalBox(RestartButton))
+		if (UHorizontalBoxSlot* RestartSlot = ActionsRow->AddChildToHorizontalBox(RestartButton))
 		{
-			BtnSlot->SetHorizontalAlignment(HAlign_Center);
-			BtnSlot->SetPadding(FMargin(0.0f, 8.0f, 0.0f, 0.0f));
+			RestartSlot->SetPadding(FMargin(0.0f, 0.0f, 16.0f, 0.0f));
 		}
+
+		// [MAIN MENU] Button (Dark Slate Secondary)
+		MainMenuButton = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), TEXT("MainMenuButton"));
+		MainMenuButton->SetBackgroundColor(FLinearColor(0.18f, 0.20f, 0.22f, 1.0f));
+		MainMenuButton->OnClicked.AddDynamic(this, &USDSEndingScreenWidget::HandleMainMenuButtonClicked);
+
+		UTextBlock* MainMenuLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("MainMenuButtonLabel"));
+		MainMenuLabel->SetText(FText::FromString(TEXT("MAIN MENU")));
+		MainMenuLabel->SetColorAndOpacity(FSlateColor(FLinearColor::White));
+		MainMenuLabel->SetJustification(ETextJustify::Center);
+		MainMenuLabel->SetMargin(FMargin(18.0f, 8.0f));
+		FSlateFontInfo MenuBtnFont = MainMenuLabel->GetFont();
+		MenuBtnFont.Size = 18;
+		MainMenuLabel->SetFont(MenuBtnFont);
+		MainMenuButton->SetContent(MainMenuLabel);
+
+		ActionsRow->AddChildToHorizontalBox(MainMenuButton);
 	}
 
 	return Super::RebuildWidget();
@@ -135,6 +162,11 @@ void USDSEndingScreenWidget::NativeDestruct()
 	if (RestartButton)
 	{
 		RestartButton->OnClicked.RemoveDynamic(this, &USDSEndingScreenWidget::HandleRestartButtonClicked);
+	}
+
+	if (MainMenuButton)
+	{
+		MainMenuButton->OnClicked.RemoveDynamic(this, &USDSEndingScreenWidget::HandleMainMenuButtonClicked);
 	}
 
 	Super::NativeDestruct();
@@ -172,4 +204,9 @@ void USDSEndingScreenWidget::SetEndingData(const FSDSEndingTier& EvaluatedEnding
 void USDSEndingScreenWidget::HandleRestartButtonClicked()
 {
 	OnRestartRunRequested.Broadcast();
+}
+
+void USDSEndingScreenWidget::HandleMainMenuButtonClicked()
+{
+	OnMainMenuRequested.Broadcast();
 }

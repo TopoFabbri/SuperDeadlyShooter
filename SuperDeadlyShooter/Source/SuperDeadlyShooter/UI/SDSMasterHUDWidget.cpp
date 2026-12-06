@@ -5,6 +5,7 @@
 #include "AbilitySystemComponent.h"
 #include "AbilitySystem/SDSAttributeSet.h"
 #include "Blueprint/WidgetTree.h"
+#include "Character/SDSCharacterArchetypeDataAsset.h"
 #include "Components/Border.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
@@ -179,6 +180,13 @@ TSharedRef<SWidget> USDSMasterHUDWidget::RebuildWidget()
 			BarSlot->SetPadding(FMargin(0.0f, 6.0f, 0.0f, 0.0f));
 		}
 
+		ArchetypeText = CreateHUDText(WidgetTree, TEXT("ArchetypeText"), 13, FLinearColor(0.78f, 0.82f, 0.88f));
+		ArchetypeText->SetText(FText::FromString(TEXT("ARCHETYPE: DEFAULT")));
+		if (UVerticalBoxSlot* ArchSlot = HealthBox->AddChildToVerticalBox(ArchetypeText))
+		{
+			ArchSlot->SetPadding(FMargin(0.0f, 6.0f, 0.0f, 0.0f));
+		}
+
 		// 5. Bottom-Right: Weapon Name + Clip/Reserve + Reload State
 		UBorder* WeaponPanel = CreateHUDPanel(WidgetTree, TEXT("WeaponPanel"));
 		if (UCanvasPanelSlot* WeaponSlot = RootCanvas->AddChildToCanvas(WeaponPanel))
@@ -263,6 +271,12 @@ void USDSMasterHUDWidget::NativeDestruct()
 	if (BoundAttributeSet.IsValid())
 	{
 		BoundAttributeSet->OnHealthChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleHealthChanged);
+	}
+
+	if (BoundPlayerCharacter.IsValid())
+	{
+		BoundPlayerCharacter->OnArchetypeApplied.RemoveDynamic(this, &USDSMasterHUDWidget::HandleArchetypeApplied);
+		BoundPlayerCharacter.Reset();
 	}
 
 	if (BoundWeaponComp.IsValid())
@@ -371,10 +385,20 @@ void USDSMasterHUDWidget::BindToPlayer(ASDSPlayerCharacter* InPlayer)
 		BoundDestinyDoor.Reset();
 	}
 
+	if (BoundPlayerCharacter.IsValid())
+	{
+		BoundPlayerCharacter->OnArchetypeApplied.RemoveDynamic(this, &USDSMasterHUDWidget::HandleArchetypeApplied);
+		BoundPlayerCharacter.Reset();
+	}
+
 	if (!InPlayer)
 	{
 		return;
 	}
+
+	BoundPlayerCharacter = InPlayer;
+	InPlayer->OnArchetypeApplied.AddUniqueDynamic(this, &USDSMasterHUDWidget::HandleArchetypeApplied);
+	UpdateArchetypeDisplay(InPlayer->GetActiveArchetype());
 
 	if (UWorld* World = InPlayer->GetWorld())
 	{
@@ -480,6 +504,32 @@ void USDSMasterHUDWidget::BindToPlayer(ASDSPlayerCharacter* InPlayer)
 void USDSMasterHUDWidget::HandleHealthChanged(float OldValue, float NewValue, float MaxHealth)
 {
 	UpdateHealthDisplay(NewValue, MaxHealth);
+}
+
+void USDSMasterHUDWidget::HandleArchetypeApplied(USDSCharacterArchetypeDataAsset* AppliedArchetype)
+{
+	UpdateArchetypeDisplay(AppliedArchetype);
+}
+
+void USDSMasterHUDWidget::UpdateArchetypeDisplay(const USDSCharacterArchetypeDataAsset* Archetype)
+{
+	if (!ArchetypeText)
+	{
+		return;
+	}
+
+	if (!Archetype)
+	{
+		ArchetypeText->SetText(FText::FromString(TEXT("ARCHETYPE: DEFAULT")));
+		return;
+	}
+
+	const FString UpperName = Archetype->ArchetypeName.ToString().ToUpper();
+	ArchetypeText->SetText(FText::FromString(FString::Printf(
+		TEXT("ARCHETYPE: %s  |  SPD %d  |  MEL %d"),
+		*UpperName,
+		FMath::RoundToInt(Archetype->MoveSpeed),
+		FMath::RoundToInt(Archetype->BaseMeleeDamage))));
 }
 
 void USDSMasterHUDWidget::HandleAmmoChanged(FGameplayTag SlotTag, int32 CurrentClip, int32 CurrentReserve, int32 ClipSize)
