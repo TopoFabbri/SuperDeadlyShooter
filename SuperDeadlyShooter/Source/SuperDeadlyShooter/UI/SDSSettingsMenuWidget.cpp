@@ -1,0 +1,346 @@
+#include "UI/SDSSettingsMenuWidget.h"
+
+#include "Components/Button.h"
+#include "Components/CheckBox.h"
+#include "Components/ComboBoxString.h"
+#include "Components/Slider.h"
+#include "Components/TextBlock.h"
+#include "Core/SDSGameUserSettings.h"
+
+namespace
+{
+	const FString WindowModeOptions[] = { TEXT("Fullscreen"), TEXT("Windowed Fullscreen"), TEXT("Windowed") };
+	const FString ResolutionOptions[] = { TEXT("1280x720"), TEXT("1600x900"), TEXT("1920x1080"), TEXT("2560x1440"), TEXT("3840x2160") };
+	const FString QualityOptions[] = { TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Epic") };
+
+	EWindowMode::Type StringToWindowMode(const FString& Option)
+	{
+		if (Option == TEXT("Fullscreen")) return EWindowMode::Fullscreen;
+		if (Option == TEXT("Windowed")) return EWindowMode::Windowed;
+		return EWindowMode::WindowedFullscreen;
+	}
+
+	FString WindowModeToString(EWindowMode::Type Mode)
+	{
+		switch (Mode)
+		{
+		case EWindowMode::Fullscreen: return TEXT("Fullscreen");
+		case EWindowMode::Windowed: return TEXT("Windowed");
+		case EWindowMode::WindowedFullscreen:
+		default: return TEXT("Windowed Fullscreen");
+		}
+	}
+
+	FIntPoint StringToResolution(const FString& Option)
+	{
+		FString Left, Right;
+		if (Option.Split(TEXT("x"), &Left, &Right))
+		{
+			return FIntPoint(FCString::Atoi(*Left), FCString::Atoi(*Right));
+		}
+		return FIntPoint(1920, 1080);
+	}
+
+	int32 StringToQualityLevel(const FString& Option)
+	{
+		if (Option == TEXT("Low")) return 0;
+		if (Option == TEXT("Medium")) return 1;
+		if (Option == TEXT("High")) return 2;
+		if (Option == TEXT("Epic")) return 3;
+		return 2;
+	}
+
+	FString QualityLevelToString(int32 Level)
+	{
+		switch (Level)
+		{
+		case 0: return TEXT("Low");
+		case 1: return TEXT("Medium");
+		case 2: return TEXT("High");
+		case 3: return TEXT("Epic");
+		default: return TEXT("High");
+		}
+	}
+}
+
+void USDSSettingsMenuWidget::NativeConstruct()
+{
+	Super::NativeConstruct();
+
+	PopulateComboBoxes();
+
+	if (MasterVolumeSlider)
+	{
+		MasterVolumeSlider->SetMinValue(0.0f);
+		MasterVolumeSlider->SetMaxValue(1.0f);
+		MasterVolumeSlider->OnValueChanged.AddDynamic(this, &USDSSettingsMenuWidget::HandleMasterVolumeChanged);
+	}
+
+	if (MusicVolumeSlider)
+	{
+		MusicVolumeSlider->SetMinValue(0.0f);
+		MusicVolumeSlider->SetMaxValue(1.0f);
+		MusicVolumeSlider->OnValueChanged.AddDynamic(this, &USDSSettingsMenuWidget::HandleMusicVolumeChanged);
+	}
+
+	if (SFXVolumeSlider)
+	{
+		SFXVolumeSlider->SetMinValue(0.0f);
+		SFXVolumeSlider->SetMaxValue(1.0f);
+		SFXVolumeSlider->OnValueChanged.AddDynamic(this, &USDSSettingsMenuWidget::HandleSFXVolumeChanged);
+	}
+
+	if (MouseSensitivitySlider)
+	{
+		MouseSensitivitySlider->SetMinValue(0.1f);
+		MouseSensitivitySlider->SetMaxValue(3.0f);
+		MouseSensitivitySlider->OnValueChanged.AddDynamic(this, &USDSSettingsMenuWidget::HandleMouseSensitivityChanged);
+	}
+
+	if (ApplyButton)
+	{
+		ApplyButton->OnClicked.AddDynamic(this, &USDSSettingsMenuWidget::HandleApplyClicked);
+	}
+
+	if (ResetDefaultsButton)
+	{
+		ResetDefaultsButton->OnClicked.AddDynamic(this, &USDSSettingsMenuWidget::HandleResetDefaultsClicked);
+	}
+
+	if (BackButton)
+	{
+		BackButton->OnClicked.AddDynamic(this, &USDSSettingsMenuWidget::HandleBackClicked);
+	}
+
+	RefreshFromSettings();
+}
+
+void USDSSettingsMenuWidget::NativeDestruct()
+{
+	if (MasterVolumeSlider)
+	{
+		MasterVolumeSlider->OnValueChanged.RemoveDynamic(this, &USDSSettingsMenuWidget::HandleMasterVolumeChanged);
+	}
+	if (MusicVolumeSlider)
+	{
+		MusicVolumeSlider->OnValueChanged.RemoveDynamic(this, &USDSSettingsMenuWidget::HandleMusicVolumeChanged);
+	}
+	if (SFXVolumeSlider)
+	{
+		SFXVolumeSlider->OnValueChanged.RemoveDynamic(this, &USDSSettingsMenuWidget::HandleSFXVolumeChanged);
+	}
+	if (MouseSensitivitySlider)
+	{
+		MouseSensitivitySlider->OnValueChanged.RemoveDynamic(this, &USDSSettingsMenuWidget::HandleMouseSensitivityChanged);
+	}
+	if (ApplyButton)
+	{
+		ApplyButton->OnClicked.RemoveDynamic(this, &USDSSettingsMenuWidget::HandleApplyClicked);
+	}
+	if (ResetDefaultsButton)
+	{
+		ResetDefaultsButton->OnClicked.RemoveDynamic(this, &USDSSettingsMenuWidget::HandleResetDefaultsClicked);
+	}
+	if (BackButton)
+	{
+		BackButton->OnClicked.RemoveDynamic(this, &USDSSettingsMenuWidget::HandleBackClicked);
+	}
+
+	Super::NativeDestruct();
+}
+
+void USDSSettingsMenuWidget::PopulateComboBoxes()
+{
+	if (WindowModeComboBox)
+	{
+		WindowModeComboBox->ClearOptions();
+		for (const FString& Option : WindowModeOptions)
+		{
+			WindowModeComboBox->AddOption(Option);
+		}
+	}
+
+	if (ResolutionComboBox)
+	{
+		ResolutionComboBox->ClearOptions();
+		for (const FString& Option : ResolutionOptions)
+		{
+			ResolutionComboBox->AddOption(Option);
+		}
+	}
+
+	if (QualityComboBox)
+	{
+		QualityComboBox->ClearOptions();
+		for (const FString& Option : QualityOptions)
+		{
+			QualityComboBox->AddOption(Option);
+		}
+	}
+}
+
+void USDSSettingsMenuWidget::RefreshFromSettings()
+{
+	const USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings();
+	if (!Settings)
+	{
+		return;
+	}
+
+	if (MasterVolumeSlider)
+	{
+		MasterVolumeSlider->SetValue(Settings->GetMasterVolume());
+		UpdateVolumeText(MasterVolumeValueText, Settings->GetMasterVolume());
+	}
+
+	if (MusicVolumeSlider)
+	{
+		MusicVolumeSlider->SetValue(Settings->GetMusicVolume());
+		UpdateVolumeText(MusicVolumeValueText, Settings->GetMusicVolume());
+	}
+
+	if (SFXVolumeSlider)
+	{
+		SFXVolumeSlider->SetValue(Settings->GetSFXVolume());
+		UpdateVolumeText(SFXVolumeValueText, Settings->GetSFXVolume());
+	}
+
+	if (WindowModeComboBox)
+	{
+		WindowModeComboBox->SetSelectedOption(WindowModeToString(Settings->GetFullscreenMode()));
+	}
+
+	if (ResolutionComboBox)
+	{
+		const FIntPoint Res = Settings->GetScreenResolution();
+		const FString ResString = FString::Printf(TEXT("%dx%d"), Res.X, Res.Y);
+		if (ResolutionComboBox->FindOptionIndex(ResString) == INDEX_NONE)
+		{
+			ResolutionComboBox->AddOption(ResString);
+		}
+		ResolutionComboBox->SetSelectedOption(ResString);
+	}
+
+	if (VSyncCheckBox)
+	{
+		VSyncCheckBox->SetIsChecked(Settings->IsVSyncEnabled());
+	}
+
+	if (QualityComboBox)
+	{
+		QualityComboBox->SetSelectedOption(QualityLevelToString(Settings->GetOverallScalabilityLevel()));
+	}
+
+	if (MouseSensitivitySlider)
+	{
+		MouseSensitivitySlider->SetValue(Settings->GetMouseSensitivity());
+		UpdateSensitivityText(Settings->GetMouseSensitivity());
+	}
+
+	if (InvertYCheckBox)
+	{
+		InvertYCheckBox->SetIsChecked(Settings->GetInvertY());
+	}
+}
+
+void USDSSettingsMenuWidget::UpdateVolumeText(UTextBlock* TextWidget, float Value) const
+{
+	if (TextWidget)
+	{
+		TextWidget->SetText(FText::FromString(FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Value * 100.0f))));
+	}
+}
+
+void USDSSettingsMenuWidget::UpdateSensitivityText(float Value) const
+{
+	if (MouseSensitivityValueText)
+	{
+		MouseSensitivityValueText->SetText(FText::FromString(FString::Printf(TEXT("%.2fx"), Value)));
+	}
+}
+
+void USDSSettingsMenuWidget::HandleMasterVolumeChanged(float Value)
+{
+	UpdateVolumeText(MasterVolumeValueText, Value);
+}
+
+void USDSSettingsMenuWidget::HandleMusicVolumeChanged(float Value)
+{
+	UpdateVolumeText(MusicVolumeValueText, Value);
+}
+
+void USDSSettingsMenuWidget::HandleSFXVolumeChanged(float Value)
+{
+	UpdateVolumeText(SFXVolumeValueText, Value);
+}
+
+void USDSSettingsMenuWidget::HandleMouseSensitivityChanged(float Value)
+{
+	UpdateSensitivityText(Value);
+}
+
+void USDSSettingsMenuWidget::HandleApplyClicked()
+{
+	USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings();
+	if (!Settings)
+	{
+		return;
+	}
+
+	if (MasterVolumeSlider)
+	{
+		Settings->SetMasterVolume(MasterVolumeSlider->GetValue());
+	}
+	if (MusicVolumeSlider)
+	{
+		Settings->SetMusicVolume(MusicVolumeSlider->GetValue());
+	}
+	if (SFXVolumeSlider)
+	{
+		Settings->SetSFXVolume(SFXVolumeSlider->GetValue());
+	}
+	if (WindowModeComboBox)
+	{
+		Settings->SetFullscreenMode(StringToWindowMode(WindowModeComboBox->GetSelectedOption()));
+	}
+	if (ResolutionComboBox)
+	{
+		Settings->SetScreenResolution(StringToResolution(ResolutionComboBox->GetSelectedOption()));
+	}
+	if (VSyncCheckBox)
+	{
+		Settings->SetVSyncEnabled(VSyncCheckBox->IsChecked());
+	}
+	if (QualityComboBox)
+	{
+		Settings->SetOverallScalabilityLevel(StringToQualityLevel(QualityComboBox->GetSelectedOption()));
+	}
+	if (MouseSensitivitySlider)
+	{
+		Settings->SetMouseSensitivity(MouseSensitivitySlider->GetValue());
+	}
+	if (InvertYCheckBox)
+	{
+		Settings->SetInvertY(InvertYCheckBox->IsChecked());
+	}
+
+	Settings->ApplyAllSettings(this);
+}
+
+void USDSSettingsMenuWidget::HandleResetDefaultsClicked()
+{
+	USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings();
+	if (!Settings)
+	{
+		return;
+	}
+
+	Settings->SetToDefaults();
+	Settings->ApplyAllSettings(this);
+	RefreshFromSettings();
+}
+
+void USDSSettingsMenuWidget::HandleBackClicked()
+{
+	OnBackRequested.Broadcast();
+}

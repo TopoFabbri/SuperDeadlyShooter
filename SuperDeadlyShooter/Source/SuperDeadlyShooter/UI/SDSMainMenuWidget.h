@@ -6,6 +6,7 @@
 
 class UButton;
 class USDSCharacterArchetypeDataAsset;
+class USDSSettingsMenuWidget;
 class UTextBlock;
 class UWidgetSwitcher;
 
@@ -79,7 +80,10 @@ protected:
 	TObjectPtr<UButton> ArchetypeBackButton;
 
 	// View 2: Settings Hook
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidget))
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
+	TObjectPtr<USDSSettingsMenuWidget> SettingsMenuWidget;
+
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
 	TObjectPtr<UButton> SettingsBackButton;
 
 private:

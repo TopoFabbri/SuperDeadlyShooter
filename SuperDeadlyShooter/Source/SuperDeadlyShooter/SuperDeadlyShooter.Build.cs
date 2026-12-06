@@ -39,7 +39,8 @@ public class SuperDeadlyShooter : ModuleRules
 				"AssetRegistry",
 				"AudioEditor",
 				"AnimGraph",
-				"BlueprintGraph"
+				"BlueprintGraph",
+				"UMGEditor"
 			});
 		}
 	}

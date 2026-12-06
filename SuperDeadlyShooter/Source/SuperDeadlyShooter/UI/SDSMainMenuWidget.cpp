@@ -5,9 +5,11 @@
 #include "Components/TextBlock.h"
 #include "Components/WidgetSwitcher.h"
 #include "Core/SDSGameInstance.h"
+#include "Core/SDSGameUserSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "SuperDeadlyShooter.h"
+#include "UI/SDSSettingsMenuWidget.h"
 
 namespace SDSMainMenuUI
 {
@@ -58,6 +60,15 @@ void USDSMainMenuWidget::NativeConstruct()
 	if (SettingsBackButton)
 	{
 		SettingsBackButton->OnClicked.AddDynamic(this, &USDSMainMenuWidget::HandleBackToMainMenuClicked);
+	}
+	if (SettingsMenuWidget)
+	{
+		SettingsMenuWidget->OnBackRequested.AddDynamic(this, &USDSMainMenuWidget::HandleBackToMainMenuClicked);
+	}
+
+	if (const USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings())
+	{
+		Settings->ApplyAudioSettings(this);
 	}
 
 	if (MenuSwitcher)
@@ -118,6 +129,10 @@ void USDSMainMenuWidget::NativeDestruct()
 	if (SettingsBackButton)
 	{
 		SettingsBackButton->OnClicked.RemoveDynamic(this, &USDSMainMenuWidget::HandleBackToMainMenuClicked);
+	}
+	if (SettingsMenuWidget)
+	{
+		SettingsMenuWidget->OnBackRequested.RemoveDynamic(this, &USDSMainMenuWidget::HandleBackToMainMenuClicked);
 	}
 
 	Super::NativeDestruct();
@@ -252,6 +267,10 @@ void USDSMainMenuWidget::HandleSettingsClicked()
 	if (MenuSwitcher)
 	{
 		MenuSwitcher->SetActiveWidgetIndex(2);
+	}
+	if (SettingsMenuWidget)
+	{
+		SettingsMenuWidget->RefreshFromSettings();
 	}
 	OnSettingsOpened.Broadcast();
 }

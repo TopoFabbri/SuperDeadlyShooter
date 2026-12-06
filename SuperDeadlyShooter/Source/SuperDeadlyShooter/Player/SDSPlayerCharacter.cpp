@@ -7,6 +7,7 @@
 #include "Combat/SDSDamageHandlerComponent.h"
 #include "Combat/SDSPlayerMeleeComponent.h"
 #include "Core/SDSGameInstance.h"
+#include "Core/SDSGameUserSettings.h"
 #include "Core/SDSGameplayTags.h"
 #include "Interaction/SDSInteractionScannerComponent.h"
 #include "Inventory/SDSInventoryComponent.h"
@@ -286,9 +287,15 @@ void ASDSPlayerCharacter::HandleLook(const FInputActionValue& Value)
 		return;
 	}
 
-	const float Sensitivity = FirstPersonCamera ? FirstPersonCamera->GetLookSensitivity() : 1.0f;
+	float Sensitivity = FirstPersonCamera ? FirstPersonCamera->GetLookSensitivity() : 1.0f;
+	float InvertYMultiplier = 1.0f;
+	if (const USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings())
+	{
+		Sensitivity *= Settings->GetMouseSensitivity();
+		InvertYMultiplier = Settings->GetInvertY() ? -1.0f : 1.0f;
+	}
 	AddControllerYawInput(LookAxis.X * Sensitivity);
-	AddControllerPitchInput(LookAxis.Y * Sensitivity);
+	AddControllerPitchInput(LookAxis.Y * Sensitivity * InvertYMultiplier);
 }
 
 void ASDSPlayerCharacter::HandleFireStarted(const FInputActionValue& Value)

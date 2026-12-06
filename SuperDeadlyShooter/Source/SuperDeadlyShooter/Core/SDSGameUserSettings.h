@@ -1,0 +1,78 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/GameUserSettings.h"
+#include "SDSGameUserSettings.generated.h"
+
+/**
+ * Persistent user settings for SuperDeadlyShooter (Audio, Display, Controls).
+ * Stored in GameUserSettings.ini via UPROPERTY(Config).
+ */
+UCLASS()
+class SUPERDEADLYSHOOTER_API USDSGameUserSettings : public UGameUserSettings
+{
+	GENERATED_BODY()
+
+public:
+	USDSGameUserSettings(const FObjectInitializer& ObjectInitializer);
+
+	UFUNCTION(BlueprintPure, Category = "Settings")
+	static USDSGameUserSettings* GetSDSGameUserSettings();
+
+	// Audio
+	UFUNCTION(BlueprintPure, Category = "Settings|Audio")
+	float GetMasterVolume() const { return MasterVolume; }
+
+	UFUNCTION(BlueprintCallable, Category = "Settings|Audio")
+	void SetMasterVolume(float NewVolume);
+
+	UFUNCTION(BlueprintPure, Category = "Settings|Audio")
+	float GetMusicVolume() const { return MusicVolume; }
+
+	UFUNCTION(BlueprintCallable, Category = "Settings|Audio")
+	void SetMusicVolume(float NewVolume);
+
+	UFUNCTION(BlueprintPure, Category = "Settings|Audio")
+	float GetSFXVolume() const { return SFXVolume; }
+
+	UFUNCTION(BlueprintCallable, Category = "Settings|Audio")
+	void SetSFXVolume(float NewVolume);
+
+	// Controls
+	UFUNCTION(BlueprintPure, Category = "Settings|Controls")
+	float GetMouseSensitivity() const { return MouseSensitivity; }
+
+	UFUNCTION(BlueprintCallable, Category = "Settings|Controls")
+	void SetMouseSensitivity(float NewSensitivity);
+
+	UFUNCTION(BlueprintPure, Category = "Settings|Controls")
+	bool GetInvertY() const { return bInvertY; }
+
+	UFUNCTION(BlueprintCallable, Category = "Settings|Controls")
+	void SetInvertY(bool bNewInvertY);
+
+	// Application & Persistence
+	UFUNCTION(BlueprintCallable, Category = "Settings|Audio", meta = (WorldContext = "WorldContextObject"))
+	void ApplyAudioSettings(const UObject* WorldContextObject) const;
+
+	UFUNCTION(BlueprintCallable, Category = "Settings", meta = (WorldContext = "WorldContextObject"))
+	void ApplyAllSettings(const UObject* WorldContextObject);
+
+	virtual void SetToDefaults() override;
+
+protected:
+	UPROPERTY(Config)
+	float MasterVolume = 1.0f;
+
+	UPROPERTY(Config)
+	float MusicVolume = 1.0f;
+
+	UPROPERTY(Config)
+	float SFXVolume = 1.0f;
+
+	UPROPERTY(Config)
+	float MouseSensitivity = 1.0f;
+
+	UPROPERTY(Config)
+	bool bInvertY = false;
+};

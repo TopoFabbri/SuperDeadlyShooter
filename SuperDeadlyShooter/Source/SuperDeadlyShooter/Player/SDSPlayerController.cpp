@@ -1,6 +1,7 @@
 #include "Player/SDSPlayerController.h"
 
 #include "Camera/SDSCameraComponent.h"
+#include "Core/SDSGameUserSettings.h"
 #include "EnhancedInputSubsystems.h"
 #include "Kismet/GameplayStatics.h"
 #include "Player/SDSPlayerCharacter.h"
@@ -58,6 +59,11 @@ void ASDSPlayerController::BeginPlay()
 
 	RegisterPlayerInputContext();
 	BindGameModeDelegates();
+
+	if (const USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings())
+	{
+		Settings->ApplyAudioSettings(this);
+	}
 
 	if (!MasterHUDWidget)
 	{

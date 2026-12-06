@@ -1,0 +1,74 @@
+#include "Core/SDSGameUserSettings.h"
+
+#include "AudioDevice.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+
+USDSGameUserSettings::USDSGameUserSettings(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+}
+
+USDSGameUserSettings* USDSGameUserSettings::GetSDSGameUserSettings()
+{
+	return GEngine ? Cast<USDSGameUserSettings>(GEngine->GetGameUserSettings()) : nullptr;
+}
+
+void USDSGameUserSettings::SetMasterVolume(float NewVolume)
+{
+	MasterVolume = FMath::Clamp(NewVolume, 0.0f, 1.0f);
+}
+
+void USDSGameUserSettings::SetMusicVolume(float NewVolume)
+{
+	MusicVolume = FMath::Clamp(NewVolume, 0.0f, 1.0f);
+}
+
+void USDSGameUserSettings::SetSFXVolume(float NewVolume)
+{
+	SFXVolume = FMath::Clamp(NewVolume, 0.0f, 1.0f);
+}
+
+void USDSGameUserSettings::SetMouseSensitivity(float NewSensitivity)
+{
+	MouseSensitivity = FMath::Clamp(NewSensitivity, 0.1f, 3.0f);
+}
+
+void USDSGameUserSettings::SetInvertY(bool bNewInvertY)
+{
+	bInvertY = bNewInvertY;
+}
+
+void USDSGameUserSettings::ApplyAudioSettings(const UObject* WorldContextObject) const
+{
+	if (!GEngine || !WorldContextObject)
+	{
+		return;
+	}
+
+	if (UWorld* World = GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::ReturnNull))
+	{
+		if (FAudioDeviceHandle AudioDevice = World->GetAudioDevice())
+		{
+			AudioDevice->SetTransientPrimaryVolume(MasterVolume);
+		}
+	}
+}
+
+void USDSGameUserSettings::ApplyAllSettings(const UObject* WorldContextObject)
+{
+	ApplySettings(false);
+	SaveSettings();
+	ApplyAudioSettings(WorldContextObject);
+}
+
+void USDSGameUserSettings::SetToDefaults()
+{
+	Super::SetToDefaults();
+
+	MasterVolume = 1.0f;
+	MusicVolume = 1.0f;
+	SFXVolume = 1.0f;
+	MouseSensitivity = 1.0f;
+	bInvertY = false;
+}
