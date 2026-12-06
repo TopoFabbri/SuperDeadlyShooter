@@ -9,16 +9,40 @@
 #include "UI/SDSMasterHUDWidget.h"
 #include "UI/SDSTelemetryOverlayWidget.h"
 #include "UObject/ConstructorHelpers.h"
+#include "UObject/SoftObjectPath.h"
 #include "Weapons/SDSWeaponEquipmentComponent.h"
+
+namespace
+{
+	constexpr const TCHAR* MasterHUDBlueprintPath = TEXT("/Game/UI/WBP_MasterHUD.WBP_MasterHUD_C");
+	constexpr const TCHAR* EndingScreenBlueprintPath = TEXT("/Game/UI/WBP_EndingScreen.WBP_EndingScreen_C");
+
+	template <typename TWidget>
+	void ResolveBlueprintWidgetClass(TSubclassOf<TWidget>& WidgetClass, const TCHAR* BlueprintClassPath)
+	{
+		if (!WidgetClass || WidgetClass == TWidget::StaticClass())
+		{
+			const FSoftClassPath SoftClassPath(BlueprintClassPath);
+			if (UClass* LoadedClass = SoftClassPath.TryLoadClass<TWidget>())
+			{
+				WidgetClass = LoadedClass;
+			}
+			else if (!WidgetClass)
+			{
+				WidgetClass = TWidget::StaticClass();
+			}
+		}
+	}
+}
 
 ASDSPlayerController::ASDSPlayerController()
 {
 	bShowMouseCursor = false;
 
-	static ConstructorHelpers::FClassFinder<USDSMasterHUDWidget> MasterHUDClassFinder(TEXT("/Game/UI/WBP_MasterHUD.WBP_MasterHUD_C"));
+	static ConstructorHelpers::FClassFinder<USDSMasterHUDWidget> MasterHUDClassFinder(MasterHUDBlueprintPath);
 	MasterHUDWidgetClass = MasterHUDClassFinder.Succeeded() ? MasterHUDClassFinder.Class : TSubclassOf<USDSMasterHUDWidget>(USDSMasterHUDWidget::StaticClass());
 
-	static ConstructorHelpers::FClassFinder<USDSEndingScreenWidget> EndingScreenClassFinder(TEXT("/Game/UI/WBP_EndingScreen.WBP_EndingScreen_C"));
+	static ConstructorHelpers::FClassFinder<USDSEndingScreenWidget> EndingScreenClassFinder(EndingScreenBlueprintPath);
 	EndingScreenWidgetClass = EndingScreenClassFinder.Succeeded() ? EndingScreenClassFinder.Class : TSubclassOf<USDSEndingScreenWidget>(USDSEndingScreenWidget::StaticClass());
 
 	TelemetryOverlayWidgetClass = USDSTelemetryOverlayWidget::StaticClass();
@@ -34,6 +58,11 @@ void ASDSPlayerController::BeginPlay()
 
 	RegisterPlayerInputContext();
 	BindGameModeDelegates();
+
+	if (!MasterHUDWidget)
+	{
+		EnsureMasterHUDWidget(GetPawn());
+	}
 }
 
 void ASDSPlayerController::SetupInputComponent()
@@ -101,6 +130,8 @@ void ASDSPlayerController::EnsureMasterHUDWidget(APawn* InPawn)
 		return;
 	}
 
+	ResolveBlueprintWidgetClass(MasterHUDWidgetClass, MasterHUDBlueprintPath);
+
 	if (!MasterHUDWidget && MasterHUDWidgetClass)
 	{
 		MasterHUDWidget = CreateWidget<USDSMasterHUDWidget>(this, MasterHUDWidgetClass);
@@ -158,6 +189,8 @@ void ASDSPlayerController::HandleEndingEvaluated(const FSDSEndingTier& Evaluated
 
 	SetIgnoreMoveInput(true);
 	SetIgnoreLookInput(true);
+
+	ResolveBlueprintWidgetClass(EndingScreenWidgetClass, EndingScreenBlueprintPath);
 
 	if (!EndingScreenWidget && EndingScreenWidgetClass)
 	{
