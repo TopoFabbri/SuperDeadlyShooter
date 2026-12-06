@@ -763,12 +763,20 @@ int32 USDSBuildPurgatoryAssetsCommandlet::Main(const FString& Params)
 			CubeBuilder->X = 5200.f;
 			CubeBuilder->Y = 5200.f;
 			CubeBuilder->Z = 1600.f;
+
+			UModel* BrushModel = NewObject<UModel>(NavVolume);
+			BrushModel->Initialize(nullptr, true);
+			BrushModel->Bounds = FBoxSphereBounds(FBox(
+				FVector(-CubeBuilder->X * 0.5f, -CubeBuilder->Y * 0.5f, -CubeBuilder->Z * 0.5f),
+				FVector(CubeBuilder->X * 0.5f, CubeBuilder->Y * 0.5f, CubeBuilder->Z * 0.5f)));
+			NavVolume->Brush = BrushModel;
 			NavVolume->BrushBuilder = CubeBuilder;
 			NavVolume->BrushType = EBrushType::Brush_Add;
 			CubeBuilder->Build(World, NavVolume);
 
 			if (UBrushComponent* BrushComp = NavVolume->GetBrushComponent())
 			{
+				BrushComp->Brush = BrushModel;
 				BrushComp->UpdateBounds();
 			}
 			if (UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World))
