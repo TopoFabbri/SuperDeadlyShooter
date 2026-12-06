@@ -17,6 +17,7 @@
 #include "UI/SDSCrosshairInteractionWidget.h"
 #include "Weapons/SDSWeaponDataAsset.h"
 #include "Weapons/SDSWeaponEquipmentComponent.h"
+#include "Weapons/SDSWeaponFireBehavior.h"
 
 void USDSMasterHUDWidget::NativeConstruct()
 {
@@ -54,6 +55,7 @@ void USDSMasterHUDWidget::NativeDestruct()
 		BoundWeaponComp->OnAmmoChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleAmmoChanged);
 		BoundWeaponComp->OnActiveWeaponChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleActiveWeaponChanged);
 		BoundWeaponComp->OnReloadStateChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleReloadStateChanged);
+		BoundWeaponComp->OnWeaponFired.RemoveDynamic(this, &USDSMasterHUDWidget::HandleWeaponFired);
 	}
 
 	if (BoundGameMode.IsValid())
@@ -128,6 +130,7 @@ void USDSMasterHUDWidget::BindToPlayer(ASDSPlayerCharacter* InPlayer)
 		BoundWeaponComp->OnAmmoChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleAmmoChanged);
 		BoundWeaponComp->OnActiveWeaponChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleActiveWeaponChanged);
 		BoundWeaponComp->OnReloadStateChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleReloadStateChanged);
+		BoundWeaponComp->OnWeaponFired.RemoveDynamic(this, &USDSMasterHUDWidget::HandleWeaponFired);
 		BoundWeaponComp.Reset();
 	}
 	if (BoundGameMode.IsValid())
@@ -232,6 +235,7 @@ void USDSMasterHUDWidget::BindToPlayer(ASDSPlayerCharacter* InPlayer)
 		WeaponComp->OnAmmoChanged.AddDynamic(this, &USDSMasterHUDWidget::HandleAmmoChanged);
 		WeaponComp->OnActiveWeaponChanged.AddDynamic(this, &USDSMasterHUDWidget::HandleActiveWeaponChanged);
 		WeaponComp->OnReloadStateChanged.AddDynamic(this, &USDSMasterHUDWidget::HandleReloadStateChanged);
+		WeaponComp->OnWeaponFired.AddUniqueDynamic(this, &USDSMasterHUDWidget::HandleWeaponFired);
 
 		if (USDSWeaponDataAsset* ActiveWeapon = WeaponComp->GetActiveWeaponData())
 		{
@@ -513,5 +517,13 @@ void USDSMasterHUDWidget::HandleAimStateChanged(bool bIsAiming)
 	if (CrosshairWidget)
 	{
 		CrosshairWidget->SetAimingState(bIsAiming);
+	}
+}
+
+void USDSMasterHUDWidget::HandleWeaponFired(USDSWeaponDataAsset* WeaponData, const FSDSWeaponFireResult& FireResult)
+{
+	if (CrosshairWidget)
+	{
+		CrosshairWidget->TriggerFireBloom();
 	}
 }

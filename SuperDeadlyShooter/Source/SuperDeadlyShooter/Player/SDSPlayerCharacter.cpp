@@ -57,7 +57,7 @@ namespace SDSInputHelpers
 
 ASDSPlayerCharacter::ASDSPlayerCharacter()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
 
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.f);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
@@ -159,6 +159,12 @@ void ASDSPlayerCharacter::BeginPlay()
 		BaseWalkSpeed = MoveComp->MaxWalkSpeed;
 	}
 
+	if (FirstPersonWeaponMesh)
+	{
+		FirstPersonWeaponBaseLocation = FirstPersonWeaponMesh->GetRelativeLocation();
+		FirstPersonWeaponBaseRotation = FirstPersonWeaponMesh->GetRelativeRotation();
+	}
+
 	EnsureDefaultInputAssets();
 	EnsureProceduralThirdPersonVisuals();
 	if (FirstPersonCamera)
@@ -252,6 +258,12 @@ void ASDSPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 		BaseWalkSpeed = MoveComp->MaxWalkSpeed;
 	}
 
+	if (FirstPersonWeaponMesh)
+	{
+		FirstPersonWeaponBaseLocation = FirstPersonWeaponMesh->GetRelativeLocation();
+		FirstPersonWeaponBaseRotation = FirstPersonWeaponMesh->GetRelativeRotation();
+	}
+
 	EnsureDefaultInputAssets();
 
 	UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent);
@@ -316,6 +328,9 @@ void ASDSPlayerCharacter::HandleLook(const FInputActionValue& Value)
 	}
 	AddControllerYawInput(LookAxis.X * Sensitivity);
 	AddControllerPitchInput(LookAxis.Y * Sensitivity * InvertYMultiplier);
+
+	PendingLookSway.X = FMath::Clamp(LookAxis.X * Sensitivity, -3.0f, 3.0f);
+	PendingLookSway.Y = FMath::Clamp(LookAxis.Y * Sensitivity * InvertYMultiplier, -3.0f, 3.0f);
 }
 
 void ASDSPlayerCharacter::HandleFireStarted(const FInputActionValue& Value)
@@ -420,6 +435,14 @@ void ASDSPlayerCharacter::HandleWeaponFired(USDSWeaponDataAsset* WeaponData, con
 	{
 		PlayAnimMontage(MontageToPlay);
 	}
+
+	const float RecoilScale = bIsAiming ? 0.55f : 1.0f;
+	CurrentRecoilKickBack = FMath::Min(CurrentRecoilKickBack + WeaponRecoilKickBack * RecoilScale, WeaponRecoilKickBack * 1.75f);
+	CurrentRecoilPitchUp = FMath::Min(CurrentRecoilPitchUp + WeaponRecoilPitchUp * RecoilScale, WeaponRecoilPitchUp * 1.75f);
+
+	const float CameraScale = bIsAiming ? 0.5f : 1.0f;
+	AddControllerPitchInput(-CameraRecoilPitch * CameraScale);
+	AddControllerYawInput(FMath::FRandRange(-CameraRecoilYawJitter, CameraRecoilYawJitter) * CameraScale);
 }
 
 void ASDSPlayerCharacter::HandleActiveWeaponChanged(FGameplayTag NewSlotTag, USDSWeaponDataAsset* NewWeaponData)
@@ -427,6 +450,10 @@ void ASDSPlayerCharacter::HandleActiveWeaponChanged(FGameplayTag NewSlotTag, USD
 	if (!NewWeaponData)
 	{
 		SetAiming(false);
+	}
+	else
+	{
+		EquipRaiseAlpha = 1.0f;
 	}
 	UpdateWeaponVisuals(NewWeaponData);
 }
@@ -458,9 +485,84 @@ void ASDSPlayerCharacter::HandlePlayerDied(AActor* Victim, AActor* Killer, FGame
 
 void ASDSPlayerCharacter::HandleReloadStateChanged(bool bIsReloading, float ReloadDuration)
 {
+	bIsReloadingVisual = bIsReloading;
+	ReloadVisualElapsed = 0.0f;
+	ReloadVisualDuration = FMath::Max(ReloadDuration, 0.1f);
+
 	if (bIsReloading)
 	{
 		SetAiming(false);
+		if (ReloadMontage)
+		{
+			const float MontageLength = ReloadMontage->GetPlayLength();
+			const float PlayRate = (MontageLength > 0.0f) ? (MontageLength / ReloadVisualDuration) : 1.0f;
+			PlayAnimMontage(ReloadMontage, PlayRate);
+		}
+	}
+	else if (ReloadMontage)
+	{
+		StopAnimMontage(ReloadMontage);
+	}
+}
+
+void ASDSPlayerCharacter::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	ADSBlendAlpha = FMath::FInterpTo(ADSBlendAlpha, bIsAiming ? 1.0f : 0.0f, DeltaTime, 12.0f);
+	CurrentRecoilKickBack = FMath::FInterpTo(CurrentRecoilKickBack, 0.0f, DeltaTime, WeaponRecoilRecoverySpeed);
+	CurrentRecoilPitchUp = FMath::FInterpTo(CurrentRecoilPitchUp, 0.0f, DeltaTime, WeaponRecoilRecoverySpeed);
+	EquipRaiseAlpha = FMath::FInterpTo(EquipRaiseAlpha, 0.0f, DeltaTime, 8.0f);
+
+	float ReloadAlpha = 0.0f;
+	if (bIsReloadingVisual)
+	{
+		ReloadVisualElapsed += DeltaTime;
+		const float NormalizedReload = FMath::Clamp(ReloadVisualElapsed / ReloadVisualDuration, 0.0f, 1.0f);
+		ReloadAlpha = FMath::Sin(PI * NormalizedReload);
+	}
+
+	float BobY = 0.0f;
+	float BobZ = 0.0f;
+	if (const UCharacterMovementComponent* MoveComp = GetCharacterMovement())
+	{
+		const float HorizontalSpeed = GetVelocity().Size2D();
+		if (HorizontalSpeed > 10.0f && !MoveComp->IsFalling())
+		{
+			const float SpeedAlpha = FMath::Clamp(HorizontalSpeed / FMath::Max(BaseWalkSpeed, 1.0f), 0.0f, 1.0f);
+			const float ADSBobScale = FMath::Lerp(1.0f, 0.35f, ADSBlendAlpha);
+			WalkBobTime += DeltaTime * WalkBobFrequency * SpeedAlpha;
+			BobY = FMath::Cos(WalkBobTime) * WalkBobAmplitude * 0.6f * SpeedAlpha * ADSBobScale;
+			BobZ = FMath::Sin(WalkBobTime * 2.0f) * WalkBobAmplitude * SpeedAlpha * ADSBobScale;
+		}
+		else
+		{
+			WalkBobTime = 0.0f;
+		}
+	}
+
+	CurrentWeaponSway = FMath::Vector2DInterpTo(CurrentWeaponSway, PendingLookSway, DeltaTime, WeaponSwaySpeed);
+	PendingLookSway = FMath::Vector2DInterpTo(PendingLookSway, FVector2D::ZeroVector, DeltaTime, WeaponSwaySpeed * 1.5f);
+	const float SwayScale = WeaponSwayAmount * FMath::Lerp(1.0f, 0.4f, ADSBlendAlpha);
+
+	if (FirstPersonWeaponMesh)
+	{
+		const FVector ADSOffset = FirstPersonADSLocationOffset * ADSBlendAlpha;
+		const FVector RecoilOffset(-CurrentRecoilKickBack, 0.0f, 0.0f);
+		const FVector ReloadOffset(0.0f, 0.0f, -18.0f * ReloadAlpha);
+		const FVector EquipOffset(0.0f, 0.0f, -14.0f * EquipRaiseAlpha);
+		const FVector MotionOffset(0.0f, BobY - CurrentWeaponSway.X * SwayScale * 0.5f, BobZ - CurrentWeaponSway.Y * SwayScale * 0.5f);
+
+		FirstPersonWeaponMesh->SetRelativeLocation(
+			FirstPersonWeaponBaseLocation + ADSOffset + RecoilOffset + ReloadOffset + EquipOffset + MotionOffset);
+
+		const FRotator SwayRot(-CurrentWeaponSway.Y * SwayScale, -CurrentWeaponSway.X * SwayScale, 0.0f);
+		const FRotator ActionRot(
+			CurrentRecoilPitchUp - (28.0f * ReloadAlpha) - (18.0f * EquipRaiseAlpha),
+			0.0f,
+			22.0f * ReloadAlpha);
+
+		FirstPersonWeaponMesh->SetRelativeRotation(FirstPersonWeaponBaseRotation + SwayRot + ActionRot);
 	}
 }
 

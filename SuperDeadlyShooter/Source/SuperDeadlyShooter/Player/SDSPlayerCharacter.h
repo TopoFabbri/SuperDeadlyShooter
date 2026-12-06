@@ -69,6 +69,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
@@ -172,6 +173,39 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation")
 	TObjectPtr<UAnimMontage> DeathMontage;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation")
+	TObjectPtr<UAnimMontage> ReloadMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Feel")
+	FVector FirstPersonADSLocationOffset = FVector(-6.0f, -14.0f, 4.0f);
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Feel", meta = (ClampMin = "0.0", ClampMax = "25.0"))
+	float WeaponRecoilKickBack = 6.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Feel", meta = (ClampMin = "0.0", ClampMax = "25.0"))
+	float WeaponRecoilPitchUp = 5.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Feel", meta = (ClampMin = "1.0", ClampMax = "50.0"))
+	float WeaponRecoilRecoverySpeed = 14.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Feel", meta = (ClampMin = "0.0", ClampMax = "5.0"))
+	float CameraRecoilPitch = 0.85f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Feel", meta = (ClampMin = "0.0", ClampMax = "3.0"))
+	float CameraRecoilYawJitter = 0.25f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Feel", meta = (ClampMin = "1.0", ClampMax = "25.0"))
+	float WalkBobFrequency = 10.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Feel", meta = (ClampMin = "0.0", ClampMax = "10.0"))
+	float WalkBobAmplitude = 1.2f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Feel", meta = (ClampMin = "0.0", ClampMax = "10.0"))
+	float WeaponSwayAmount = 1.5f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Feel", meta = (ClampMin = "1.0", ClampMax = "30.0"))
+	float WeaponSwaySpeed = 10.0f;
+
 	UFUNCTION()
 	void HandleCameraPerspectiveChanged(ESDSCameraPerspective NewPerspective);
 
@@ -200,4 +234,17 @@ private:
 
 	bool bIsAiming = false;
 	float BaseWalkSpeed = 600.0f;
+
+	FVector FirstPersonWeaponBaseLocation = FVector(45.f, 20.f, -18.f);
+	FRotator FirstPersonWeaponBaseRotation = FRotator::ZeroRotator;
+	float ADSBlendAlpha = 0.0f;
+	float CurrentRecoilKickBack = 0.0f;
+	float CurrentRecoilPitchUp = 0.0f;
+	float EquipRaiseAlpha = 0.0f;
+	bool bIsReloadingVisual = false;
+	float ReloadVisualElapsed = 0.0f;
+	float ReloadVisualDuration = 1.0f;
+	float WalkBobTime = 0.0f;
+	FVector2D PendingLookSway = FVector2D::ZeroVector;
+	FVector2D CurrentWeaponSway = FVector2D::ZeroVector;
 };

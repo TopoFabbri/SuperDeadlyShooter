@@ -27,8 +27,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Combat|UI")
 	void SetAimingState(bool bInAiming);
 
+	UFUNCTION(BlueprintCallable, Category = "Combat|UI")
+	void TriggerFireBloom(float BloomAmount = 0.35f);
+
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 	virtual void NativeDestruct() override;
 
 private:
@@ -52,4 +56,8 @@ private:
 	FTimerHandle FeedbackClearTimerHandle;
 
 	TWeakObjectPtr<USDSInteractionScannerComponent> BoundScanner;
+
+	float TargetBaseScale = 1.0f;
+	float CurrentReticleScale = 1.0f;
+	float CurrentBloomOffset = 0.0f;
 };

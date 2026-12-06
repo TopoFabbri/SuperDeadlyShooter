@@ -164,9 +164,28 @@ void USDSCrosshairInteractionWidget::ClearInteractionFeedback()
 
 void USDSCrosshairInteractionWidget::SetAimingState(bool bInAiming)
 {
+	TargetBaseScale = bInAiming ? 0.6f : 1.0f;
 	if (CrosshairReticle)
 	{
-		CrosshairReticle->SetRenderScale(bInAiming ? FVector2D(0.6f, 0.6f) : FVector2D(1.0f, 1.0f));
 		CrosshairReticle->SetBrushColor(bInAiming ? FLinearColor(1.0f, 1.0f, 1.0f, 1.0f) : FLinearColor(1.0f, 1.0f, 1.0f, 0.9f));
+	}
+}
+
+void USDSCrosshairInteractionWidget::TriggerFireBloom(float BloomAmount)
+{
+	CurrentBloomOffset = FMath::Min(CurrentBloomOffset + FMath::Max(BloomAmount, 0.0f), 0.6f);
+}
+
+void USDSCrosshairInteractionWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+
+	CurrentBloomOffset = FMath::FInterpTo(CurrentBloomOffset, 0.0f, InDeltaTime, 14.0f);
+	const float DesiredScale = TargetBaseScale + CurrentBloomOffset;
+	CurrentReticleScale = FMath::FInterpTo(CurrentReticleScale, DesiredScale, InDeltaTime, 18.0f);
+
+	if (CrosshairReticle)
+	{
+		CrosshairReticle->SetRenderScale(FVector2D(CurrentReticleScale, CurrentReticleScale));
 	}
 }

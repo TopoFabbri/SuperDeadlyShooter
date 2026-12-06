@@ -21,6 +21,8 @@ class USDSWeaponDataAsset;
 class USDSWeaponEquipmentComponent;
 class UTextBlock;
 
+struct FSDSWeaponFireResult;
+
 /**
  * Master HUD Widget base class for SuperDeadlyShooter.
  * Visual layout is authored in Blueprint (WBP_MasterHUD) using BindWidget / BindWidgetOptional.
@@ -133,6 +135,9 @@ private:
 
 	UFUNCTION()
 	void HandleAimStateChanged(bool bIsAiming);
+
+	UFUNCTION()
+	void HandleWeaponFired(USDSWeaponDataAsset* WeaponData, const FSDSWeaponFireResult& FireResult);
 
 	void UpdateHealthDisplay(float CurrentHealth, float MaxHealth);
 	void UpdateArchetypeDisplay(const USDSCharacterArchetypeDataAsset* Archetype);
