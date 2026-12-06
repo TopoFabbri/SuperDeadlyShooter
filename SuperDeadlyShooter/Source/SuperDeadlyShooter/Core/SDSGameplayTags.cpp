@@ -42,6 +42,7 @@ namespace SDSGameplayTags
 	// Endings
 	UE_DEFINE_GAMEPLAY_TAG(Ending_FinalA, "Ending.FinalA");
 	UE_DEFINE_GAMEPLAY_TAG(Ending_FinalB, "Ending.FinalB");
+	UE_DEFINE_GAMEPLAY_TAG(Ending_FinalBPlus, "Ending.FinalBPlus");
 	UE_DEFINE_GAMEPLAY_TAG(Ending_FinalC, "Ending.FinalC");
 	UE_DEFINE_GAMEPLAY_TAG(Ending_FinalZ, "Ending.FinalZ");
 
@@ -71,6 +72,7 @@ namespace SDSGameplayTags
 			&Interaction_Fail_Locked,
 			&Ending_FinalA,
 			&Ending_FinalB,
+			&Ending_FinalBPlus,
 			&Ending_FinalC,
 			&Ending_FinalZ
 		};
@@ -87,6 +89,6 @@ namespace SDSGameplayTags
 
 	int32 GetRegisteredTagCount()
 	{
-		return 25;
+		return 26;
 	}
 }

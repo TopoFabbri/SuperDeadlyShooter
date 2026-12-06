@@ -49,12 +49,13 @@ namespace SDSGameplayTags
 	// Endings
 	SUPERDEADLYSHOOTER_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ending_FinalA);
 	SUPERDEADLYSHOOTER_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ending_FinalB);
+	SUPERDEADLYSHOOTER_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ending_FinalBPlus);
 	SUPERDEADLYSHOOTER_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ending_FinalC);
 	SUPERDEADLYSHOOTER_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ending_FinalZ);
 
-	/** Returns true if all 25 native tags evaluate to valid tags. */
+	/** Returns true if all 26 native tags evaluate to valid tags. */
 	SUPERDEADLYSHOOTER_API bool AreNativeTagsLoaded();
 
-	/** Returns the count of registered native tags (25). */
+	/** Returns the count of registered native tags (26). */
 	SUPERDEADLYSHOOTER_API int32 GetRegisteredTagCount();
 }

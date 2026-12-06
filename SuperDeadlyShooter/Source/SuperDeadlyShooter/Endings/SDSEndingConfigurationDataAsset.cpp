@@ -49,7 +49,7 @@ USDSEndingConfigurationDataAsset* USDSEndingConfigurationDataAsset::CreateDefaul
 		TEXT("Bob slipped through the facility with minimal engagement. Deemed low-impact by the Agent Pool, his consciousness is assigned to a background fish particle school, drifting endlessly out of focus.")
 	);
 	FinalA.MinKills = 0;
-	FinalA.MaxKills = 19;
+	FinalA.MaxKills = 20;
 	FinalA.ThemeColor = FLinearColor(0.15f, 0.85f, 1.0f, 1.0f);
 
 	FSDSEndingTier FinalB;
@@ -59,9 +59,20 @@ USDSEndingConfigurationDataAsset* USDSEndingConfigurationDataAsset::CreateDefaul
 	FinalB.NarrativeLoreDescription = FText::FromString(
 		TEXT("Bob proved capable under fire, yet stopped short of total dominance. The Agent Pool promotes him out of particle duty and deploys him as an unnamed background NPC patrolling another simulation.")
 	);
-	FinalB.MinKills = 20;
-	FinalB.MaxKills = 100;
+	FinalB.MinKills = 21;
+	FinalB.MaxKills = 50;
 	FinalB.ThemeColor = FLinearColor(1.0f, 0.75f, 0.15f, 1.0f);
+
+	FSDSEndingTier FinalBPlus;
+	FinalBPlus.EndingIDTag = SDSGameplayTags::Ending_FinalBPlus;
+	FinalBPlus.EndingTitle = FText::FromString(TEXT("FINAL B+ - MINI-BOSS"));
+	FinalBPlus.AgentPoolRoleSubtitle = FText::FromString(TEXT("Agent Pool Role: Act II Sub-Boss"));
+	FinalBPlus.NarrativeLoreDescription = FText::FromString(
+		TEXT("Bob carved through dozens of threats, outgrowing mere background NPC duty. The Agent Pool assigns him a dedicated arena as an Act II Sub-Boss—feared by casuals, yet still one tier shy of Protagonist.")
+	);
+	FinalBPlus.MinKills = 51;
+	FinalBPlus.MaxKills = 100;
+	FinalBPlus.ThemeColor = FLinearColor(1.0f, 0.45f, 0.1f, 1.0f);
 
 	FSDSEndingTier FinalC;
 	FinalC.EndingIDTag = SDSGameplayTags::Ending_FinalC;
@@ -74,7 +85,7 @@ USDSEndingConfigurationDataAsset* USDSEndingConfigurationDataAsset::CreateDefaul
 	FinalC.MaxKills = -1;
 	FinalC.ThemeColor = FLinearColor(0.25f, 1.0f, 0.45f, 1.0f);
 
-	Config->EndingTiers = { FinalA, FinalB, FinalC };
+	Config->EndingTiers = { FinalA, FinalB, FinalBPlus, FinalC };
 
 	FSDSEndingTier FinalZ;
 	FinalZ.EndingIDTag = SDSGameplayTags::Ending_FinalZ;
