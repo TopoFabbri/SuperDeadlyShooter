@@ -1,6 +1,7 @@
 #include "Player/SDSMainMenuPlayerController.h"
 
 #include "UI/SDSMainMenuWidget.h"
+#include "UObject/SoftObjectPath.h"
 
 ASDSMainMenuPlayerController::ASDSMainMenuPlayerController()
 {
@@ -15,6 +16,19 @@ void ASDSMainMenuPlayerController::BeginPlay()
 	if (!IsLocalController())
 	{
 		return;
+	}
+
+	if (!MainMenuWidgetClass || MainMenuWidgetClass == USDSMainMenuWidget::StaticClass())
+	{
+		static const FSoftClassPath DefaultMainMenuWidgetPath(TEXT("/Game/UI/WBP_MainMenu.WBP_MainMenu_C"));
+		if (UClass* LoadedWidgetClass = DefaultMainMenuWidgetPath.TryLoadClass<USDSMainMenuWidget>())
+		{
+			MainMenuWidgetClass = LoadedWidgetClass;
+		}
+		else if (!MainMenuWidgetClass)
+		{
+			MainMenuWidgetClass = USDSMainMenuWidget::StaticClass();
+		}
 	}
 
 	if (!MainMenuWidget && MainMenuWidgetClass)

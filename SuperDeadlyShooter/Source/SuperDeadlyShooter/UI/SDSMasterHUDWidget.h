@@ -22,10 +22,11 @@ class USDSWeaponEquipmentComponent;
 class UTextBlock;
 
 /**
- * Programmatic Master HUD Widget for SuperDeadlyShooter.
+ * Master HUD Widget base class for SuperDeadlyShooter.
+ * Visual layout is authored in Blueprint (WBP_MasterHUD) using BindWidget / BindWidgetOptional.
  * Displays Health (bottom-left), Weapon/Ammo/Reload (bottom-right),
  * Objective/Key status (top-left), Kill Counter (top-right),
- * embedded Crosshair/Interaction widget (center), plus collapsed extensibility hooks.
+ * embedded Crosshair/Interaction widget (center), plus optional extensibility hooks.
  */
 UCLASS(Blueprintable)
 class SUPERDEADLYSHOOTER_API USDSMasterHUDWidget : public UUserWidget
@@ -43,8 +44,62 @@ public:
 	void ShowAlertToast(const FText& Message, const FLinearColor& Color = FLinearColor(1.0f, 0.25f, 0.25f, 1.0f), float DurationSeconds = 3.0f);
 
 protected:
-	virtual TSharedRef<SWidget> RebuildWidget() override;
+	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<USDSCrosshairInteractionWidget> CrosshairWidget;
+
+	// Bottom-Left: Health
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UProgressBar> HealthProgressBar;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> HealthValueText;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> ArchetypeText;
+
+	// Bottom-Right: Weapon & Ammo
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> WeaponNameText;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> AmmoCountText;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> ReloadStateText;
+
+	// Top-Left: Objective / Key
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> ObjectiveStatusText;
+
+	// Top-Right: Kill Counter
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> KillCounterText;
+
+	// HUD Icons
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UImage> KeyStatusIcon;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UImage> KillCounterIcon;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UImage> HealthIcon;
+
+	// Optional extensibility hooks
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> SideArmSlotHookText;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> InventoryItemSlotHookText;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> AlertToastHookText;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> SurvivalTimerHookText;
 
 private:
 	UFUNCTION()
@@ -84,60 +139,6 @@ private:
 	void UpdateKillCounterDisplay(int32 KillCount);
 	void UpdateCurrentObjectDisplay(USDSInventoryItemDataAsset* NewItem, int32 NewIndex, int32 TotalCount);
 	void UpdateSurvivalTimerDisplay(float RemainingSeconds, bool bTimerCompleted);
-
-	UPROPERTY()
-	TObjectPtr<USDSCrosshairInteractionWidget> CrosshairWidget;
-
-	// Bottom-Left: Health
-	UPROPERTY()
-	TObjectPtr<UProgressBar> HealthProgressBar;
-
-	UPROPERTY()
-	TObjectPtr<UTextBlock> HealthValueText;
-
-	UPROPERTY()
-	TObjectPtr<UTextBlock> ArchetypeText;
-
-	// Bottom-Right: Weapon & Ammo
-	UPROPERTY()
-	TObjectPtr<UTextBlock> WeaponNameText;
-
-	UPROPERTY()
-	TObjectPtr<UTextBlock> AmmoCountText;
-
-	UPROPERTY()
-	TObjectPtr<UTextBlock> ReloadStateText;
-
-	// Top-Left: Objective / Key
-	UPROPERTY()
-	TObjectPtr<UTextBlock> ObjectiveStatusText;
-
-	// Top-Right: Kill Counter
-	UPROPERTY()
-	TObjectPtr<UTextBlock> KillCounterText;
-
-	// HUD Icons
-	UPROPERTY()
-	TObjectPtr<UImage> KeyStatusIcon;
-
-	UPROPERTY()
-	TObjectPtr<UImage> KillCounterIcon;
-
-	UPROPERTY()
-	TObjectPtr<UImage> HealthIcon;
-
-	// Collapsed-by-default extensibility hooks
-	UPROPERTY()
-	TObjectPtr<UTextBlock> SideArmSlotHookText;
-
-	UPROPERTY()
-	TObjectPtr<UTextBlock> InventoryItemSlotHookText;
-
-	UPROPERTY()
-	TObjectPtr<UTextBlock> AlertToastHookText;
-
-	UPROPERTY()
-	TObjectPtr<UTextBlock> SurvivalTimerHookText;
 
 	TWeakObjectPtr<USDSAttributeSet> BoundAttributeSet;
 	TWeakObjectPtr<ASDSPlayerCharacter> BoundPlayerCharacter;

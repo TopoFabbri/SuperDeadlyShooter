@@ -32,8 +32,29 @@ public:
 	FSDSOnMainMenuRequestedSignature OnMainMenuRequested;
 
 protected:
-	virtual TSharedRef<SWidget> RebuildWidget() override;
+	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UBorder> AccentBar;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> EndingTitleText;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> RoleSubtitleText;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> KillCountText;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> NarrativeLoreText;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> RestartButton;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> MainMenuButton;
 
 private:
 	UFUNCTION()
@@ -41,25 +62,4 @@ private:
 
 	UFUNCTION()
 	void HandleMainMenuButtonClicked();
-
-	UPROPERTY()
-	TObjectPtr<UBorder> AccentBar;
-
-	UPROPERTY()
-	TObjectPtr<UTextBlock> EndingTitleText;
-
-	UPROPERTY()
-	TObjectPtr<UTextBlock> RoleSubtitleText;
-
-	UPROPERTY()
-	TObjectPtr<UTextBlock> KillCountText;
-
-	UPROPERTY()
-	TObjectPtr<UTextBlock> NarrativeLoreText;
-
-	UPROPERTY()
-	TObjectPtr<UButton> RestartButton;
-
-	UPROPERTY()
-	TObjectPtr<UButton> MainMenuButton;
 };

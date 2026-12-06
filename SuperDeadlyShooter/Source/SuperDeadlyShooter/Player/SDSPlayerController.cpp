@@ -8,13 +8,19 @@
 #include "UI/SDSEndingScreenWidget.h"
 #include "UI/SDSMasterHUDWidget.h"
 #include "UI/SDSTelemetryOverlayWidget.h"
+#include "UObject/ConstructorHelpers.h"
 #include "Weapons/SDSWeaponEquipmentComponent.h"
 
 ASDSPlayerController::ASDSPlayerController()
 {
 	bShowMouseCursor = false;
-	MasterHUDWidgetClass = USDSMasterHUDWidget::StaticClass();
-	EndingScreenWidgetClass = USDSEndingScreenWidget::StaticClass();
+
+	static ConstructorHelpers::FClassFinder<USDSMasterHUDWidget> MasterHUDClassFinder(TEXT("/Game/UI/WBP_MasterHUD.WBP_MasterHUD_C"));
+	MasterHUDWidgetClass = MasterHUDClassFinder.Succeeded() ? MasterHUDClassFinder.Class : TSubclassOf<USDSMasterHUDWidget>(USDSMasterHUDWidget::StaticClass());
+
+	static ConstructorHelpers::FClassFinder<USDSEndingScreenWidget> EndingScreenClassFinder(TEXT("/Game/UI/WBP_EndingScreen.WBP_EndingScreen_C"));
+	EndingScreenWidgetClass = EndingScreenClassFinder.Succeeded() ? EndingScreenClassFinder.Class : TSubclassOf<USDSEndingScreenWidget>(USDSEndingScreenWidget::StaticClass());
+
 	TelemetryOverlayWidgetClass = USDSTelemetryOverlayWidget::StaticClass();
 }
 
