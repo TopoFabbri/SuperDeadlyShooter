@@ -4,6 +4,7 @@
 
 #include "Combat/SDSDamageableInterface.h"
 #include "GameFramework/Pawn.h"
+#include "Player/SDSPlayerCharacter.h"
 
 void USDSCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
@@ -14,6 +15,7 @@ void USDSCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	{
 		Speed = 0.0f;
 		bIsDead = false;
+		bIsAiming = false;
 		return;
 	}
 
@@ -21,4 +23,6 @@ void USDSCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	bIsDead = OwnerPawn->Implements<USDSDamageableInterface>()
 		? ISDSDamageableInterface::Execute_IsDead(OwnerPawn)
 		: false;
+	const ASDSPlayerCharacter* PlayerChar = Cast<ASDSPlayerCharacter>(OwnerPawn);
+	bIsAiming = PlayerChar ? PlayerChar->IsAiming() : false;
 }

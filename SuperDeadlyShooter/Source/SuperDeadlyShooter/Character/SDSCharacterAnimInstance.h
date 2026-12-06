@@ -23,4 +23,7 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, Category = "Animation")
 	bool bIsDead = false;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Animation")
+	bool bIsAiming = false;
 };

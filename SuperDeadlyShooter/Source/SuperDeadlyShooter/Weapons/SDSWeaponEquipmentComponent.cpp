@@ -332,6 +332,8 @@ void USDSWeaponEquipmentComponent::TryFireOnce()
 		? ViewDir
 		: ToAim.GetSafeNormal();
 
+	UAbilitySystemComponent* ASC = ResolveOwnerAbilitySystemComponent();
+
 	FSDSWeaponFireContext FireContext;
 	FireContext.World = World;
 	FireContext.InstigatorActor = OwnerActor;
@@ -340,6 +342,7 @@ void USDSWeaponEquipmentComponent::TryFireOnce()
 	FireContext.MuzzleLocation = MuzzleLocation;
 	FireContext.AimOrigin = CamTraceStart;
 	FireContext.AimDirection = ViewDir;
+	FireContext.bIsAiming = ASC && ASC->HasMatchingGameplayTag(SDSGameplayTags::State_Aiming);
 
 	FSDSWeaponFireResult FireResult;
 	WeaponData->FireBehavior->ExecuteFire(FireContext, FireResult);

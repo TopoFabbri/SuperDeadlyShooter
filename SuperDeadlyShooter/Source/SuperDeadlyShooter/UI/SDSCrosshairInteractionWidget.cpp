@@ -161,3 +161,12 @@ void USDSCrosshairInteractionWidget::ClearInteractionFeedback()
 		InteractionFeedbackText->SetVisibility(ESlateVisibility::Collapsed);
 	}
 }
+
+void USDSCrosshairInteractionWidget::SetAimingState(bool bInAiming)
+{
+	if (CrosshairReticle)
+	{
+		CrosshairReticle->SetRenderScale(bInAiming ? FVector2D(0.6f, 0.6f) : FVector2D(1.0f, 1.0f));
+		CrosshairReticle->SetBrushColor(bInAiming ? FLinearColor(1.0f, 1.0f, 1.0f, 1.0f) : FLinearColor(1.0f, 1.0f, 1.0f, 0.9f));
+	}
+}

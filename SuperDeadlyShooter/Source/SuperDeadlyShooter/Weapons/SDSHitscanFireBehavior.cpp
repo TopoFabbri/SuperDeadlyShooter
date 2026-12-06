@@ -40,10 +40,14 @@ bool USDSHitscanFireBehavior::ExecuteFire(const FSDSWeaponFireContext& Context, 
 		? Context.WeaponData->DamageTypeTag
 		: SDSGameplayTags::Damage_Type_Ranged_Trace;
 
+	const float EffectiveSpread = (Context.bIsAiming && Context.WeaponData)
+		? SpreadAngleDegrees * Context.WeaponData->ADSSpreadMultiplier
+		: SpreadAngleDegrees;
+
 	for (int32 PelletIdx = 0; PelletIdx < NumPellets; ++PelletIdx)
 	{
 		const bool bRolledHit = FMath::FRand() <= FMath::Clamp(BaseHitProbability, 0.f, 1.f);
-		const float ConeHalfAngleDeg = bRolledHit ? FMath::Max(0.f, SpreadAngleDegrees) : FMath::Max(0.f, MissDeflectionDegrees);
+		const float ConeHalfAngleDeg = bRolledHit ? FMath::Max(0.f, EffectiveSpread) : FMath::Max(0.f, MissDeflectionDegrees);
 		const float ConeHalfAngleRad = FMath::DegreesToRadians(ConeHalfAngleDeg);
 		const FVector ShotDir = (ConeHalfAngleRad > 0.f) ? FMath::VRandCone(BaseAimDir, ConeHalfAngleRad) : BaseAimDir;
 		const FVector MaxTraceEnd = TraceStart + (ShotDir * FMath::Max(0.f, MaxRange));

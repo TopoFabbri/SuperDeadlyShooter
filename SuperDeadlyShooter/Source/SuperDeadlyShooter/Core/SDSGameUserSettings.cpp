@@ -39,6 +39,16 @@ void USDSGameUserSettings::SetInvertY(bool bNewInvertY)
 	bInvertY = bNewInvertY;
 }
 
+void USDSGameUserSettings::SetAimSensitivityMultiplier(float NewMultiplier)
+{
+	AimSensitivityMultiplier = FMath::Clamp(NewMultiplier, 0.1f, 2.0f);
+}
+
+void USDSGameUserSettings::SetToggleAim(bool bNewToggleAim)
+{
+	bToggleAim = bNewToggleAim;
+}
+
 void USDSGameUserSettings::ApplyAudioSettings(const UObject* WorldContextObject) const
 {
 	if (!GEngine || !WorldContextObject)
@@ -71,4 +81,6 @@ void USDSGameUserSettings::SetToDefaults()
 	SFXVolume = 1.0f;
 	MouseSensitivity = 1.0f;
 	bInvertY = false;
+	AimSensitivityMultiplier = 0.6f;
+	bToggleAim = false;
 }

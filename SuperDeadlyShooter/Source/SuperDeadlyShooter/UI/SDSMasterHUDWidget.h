@@ -131,6 +131,9 @@ private:
 	UFUNCTION()
 	void HandleArchetypeApplied(USDSCharacterArchetypeDataAsset* AppliedArchetype);
 
+	UFUNCTION()
+	void HandleAimStateChanged(bool bIsAiming);
+
 	void UpdateHealthDisplay(float CurrentHealth, float MaxHealth);
 	void UpdateArchetypeDisplay(const USDSCharacterArchetypeDataAsset* Archetype);
 	void UpdateAmmoDisplay(int32 CurrentClip, int32 CurrentReserve);

@@ -15,5 +15,9 @@ USDSCameraProfileDataAsset::USDSCameraProfileDataAsset()
 	, PerspectiveBlendSpeed(10.f)
 	, SpringArmProbeSize(12.f)
 	, bDoCollisionTest(true)
+	, ADSFOVMultiplier(0.75f)
+	, ADSBlendSpeed(12.0f)
+	, ADSTargetArmLength(150.0f)
+	, ADSSocketOffset(FVector(0.f, 55.f, 15.f))
 {
 }

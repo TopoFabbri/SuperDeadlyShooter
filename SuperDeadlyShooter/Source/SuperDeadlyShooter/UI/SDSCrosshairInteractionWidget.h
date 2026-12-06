@@ -24,6 +24,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Interaction|UI")
 	void UpdateInteractionPrompt(bool bHasTarget, const FText& DisplayName, const FText& ActionPrompt);
 
+	UFUNCTION(BlueprintCallable, Category = "Combat|UI")
+	void SetAimingState(bool bInAiming);
+
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeDestruct() override;

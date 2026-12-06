@@ -100,10 +100,45 @@ void USDSCameraComponent::SetRightShoulder(bool bInRightShoulder)
 	UpdateTargetCameraOffsets(false);
 }
 
+void USDSCameraComponent::SetAiming(bool bInAiming, float InWeaponADSFOVOverride)
+{
+	if (bIsAiming == bInAiming && FMath::IsNearlyEqual(WeaponADSFOVOverride, InWeaponADSFOVOverride))
+	{
+		return;
+	}
+
+	bIsAiming = bInAiming;
+	WeaponADSFOVOverride = InWeaponADSFOVOverride;
+	UpdateTargetCameraOffsets(false);
+}
+
 void USDSCameraComponent::UpdateTargetCameraOffsets(bool bInstant)
 {
 	const USDSCameraProfileDataAsset* Profile = GetEffectiveProfile();
 	USpringArmComponent* Boom = Cast<USpringArmComponent>(GetAttachParent());
+
+	const float BaseFOV = Profile ? Profile->FOV : 90.f;
+	if (bIsAiming)
+	{
+		if (WeaponADSFOVOverride > 0.f)
+		{
+			TargetFOVGoal = WeaponADSFOVOverride;
+		}
+		else
+		{
+			const float Multiplier = Profile ? Profile->ADSFOVMultiplier : 0.75f;
+			TargetFOVGoal = BaseFOV * Multiplier;
+		}
+	}
+	else
+	{
+		TargetFOVGoal = BaseFOV;
+	}
+
+	if (bInstant)
+	{
+		SetFieldOfView(TargetFOVGoal);
+	}
 
 	if (CurrentPerspective == ESDSCameraPerspective::FirstPerson)
 	{
@@ -128,8 +163,12 @@ void USDSCameraComponent::UpdateTargetCameraOffsets(bool bInstant)
 	}
 	else
 	{
-		const FVector BaseSocketOffset = Profile ? Profile->SocketOffset : FVector(0.f, 55.f, 45.f);
-		TargetArmLengthGoal = Profile ? Profile->TargetArmLength : 260.f;
+		const FVector BaseSocketOffset = bIsAiming
+			? (Profile ? Profile->ADSSocketOffset : FVector(0.f, 55.f, 15.f))
+			: (Profile ? Profile->SocketOffset : FVector(0.f, 55.f, 45.f));
+		TargetArmLengthGoal = bIsAiming
+			? (Profile ? Profile->ADSTargetArmLength : 150.f)
+			: (Profile ? Profile->TargetArmLength : 260.f);
 		TargetSocketOffsetGoal = FVector(BaseSocketOffset.X, BaseSocketOffset.Y * GetShoulderSign(), BaseSocketOffset.Z);
 		TargetRelativeLocationGoal = FVector::ZeroVector;
 
@@ -160,6 +199,16 @@ void USDSCameraComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 
 	const USDSCameraProfileDataAsset* Profile = GetEffectiveProfile();
 	const float BlendSpeed = Profile ? Profile->PerspectiveBlendSpeed : 10.f;
+	const float ADSBlendSpeed = Profile ? Profile->ADSBlendSpeed : 12.f;
+
+	if (!FMath::IsNearlyEqual(FieldOfView, TargetFOVGoal, 0.05f))
+	{
+		SetFieldOfView(FMath::FInterpTo(FieldOfView, TargetFOVGoal, DeltaTime, ADSBlendSpeed));
+	}
+	else if (!FMath::IsNearlyEqual(FieldOfView, TargetFOVGoal))
+	{
+		SetFieldOfView(TargetFOVGoal);
+	}
 
 	if (USpringArmComponent* Boom = Cast<USpringArmComponent>(GetAttachParent()))
 	{

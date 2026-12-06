@@ -19,6 +19,8 @@ class USDSWeaponEquipmentComponent;
 class USpringArmComponent;
 struct FSDSWeaponFireResult;
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnSDSAimStateChanged, bool, bIsAiming);
+
 /**
  * Playable protagonist ("Bob") for SuperDeadlyShooter.
  * Auto-constructs Enhanced Input assets at runtime if none are assigned,
@@ -55,6 +57,15 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Inventory")
 	USDSInventoryComponent* GetInventoryComponent() const { return InventoryComponent; }
+
+	UFUNCTION(BlueprintCallable, Category = "Combat|Aiming")
+	void SetAiming(bool bNewAiming);
+
+	UFUNCTION(BlueprintPure, Category = "Combat|Aiming")
+	bool IsAiming() const { return bIsAiming; }
+
+	UPROPERTY(BlueprintAssignable, Category = "Combat|Aiming")
+	FOnSDSAimStateChanged OnAimStateChanged;
 
 protected:
 	virtual void BeginPlay() override;
@@ -124,6 +135,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input|Hooks")
 	TObjectPtr<UInputAction> SwapShoulderAction;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input|Hooks")
+	TObjectPtr<UInputAction> AimAction;
+
 	void HandleMove(const FInputActionValue& Value);
 	void HandleLook(const FInputActionValue& Value);
 
@@ -137,6 +151,8 @@ protected:
 	virtual void HandleEquipItem(const FInputActionValue& Value);
 	virtual void HandleToggleCamera(const FInputActionValue& Value);
 	virtual void HandleSwapShoulder(const FInputActionValue& Value);
+	virtual void HandleAimStarted(const FInputActionValue& Value);
+	virtual void HandleAimCompleted(const FInputActionValue& Value);
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation")
 	TSubclassOf<UAnimInstance> SharedAnimBPClass;
@@ -166,6 +182,9 @@ protected:
 	void HandleActiveWeaponChanged(FGameplayTag NewSlotTag, USDSWeaponDataAsset* NewWeaponData);
 
 	UFUNCTION()
+	void HandleReloadStateChanged(bool bIsReloading, float ReloadDuration);
+
+	UFUNCTION()
 	void HandleMeleeExecuted(bool bHitTarget, float DamageDealt);
 
 	UFUNCTION()
@@ -178,4 +197,7 @@ private:
 	void EnsureProceduralThirdPersonVisuals();
 	void UpdateThirdPersonVisualVisibility(ESDSCameraPerspective Perspective);
 	void UpdateWeaponVisuals(USDSWeaponDataAsset* WeaponData);
+
+	bool bIsAiming = false;
+	float BaseWalkSpeed = 600.0f;
 };

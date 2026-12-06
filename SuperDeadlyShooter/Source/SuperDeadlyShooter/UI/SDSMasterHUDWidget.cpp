@@ -45,6 +45,7 @@ void USDSMasterHUDWidget::NativeDestruct()
 	if (BoundPlayerCharacter.IsValid())
 	{
 		BoundPlayerCharacter->OnArchetypeApplied.RemoveDynamic(this, &USDSMasterHUDWidget::HandleArchetypeApplied);
+		BoundPlayerCharacter->OnAimStateChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleAimStateChanged);
 		BoundPlayerCharacter.Reset();
 	}
 
@@ -157,6 +158,7 @@ void USDSMasterHUDWidget::BindToPlayer(ASDSPlayerCharacter* InPlayer)
 	if (BoundPlayerCharacter.IsValid())
 	{
 		BoundPlayerCharacter->OnArchetypeApplied.RemoveDynamic(this, &USDSMasterHUDWidget::HandleArchetypeApplied);
+		BoundPlayerCharacter->OnAimStateChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleAimStateChanged);
 		BoundPlayerCharacter.Reset();
 	}
 
@@ -167,7 +169,12 @@ void USDSMasterHUDWidget::BindToPlayer(ASDSPlayerCharacter* InPlayer)
 
 	BoundPlayerCharacter = InPlayer;
 	InPlayer->OnArchetypeApplied.AddUniqueDynamic(this, &USDSMasterHUDWidget::HandleArchetypeApplied);
+	InPlayer->OnAimStateChanged.AddUniqueDynamic(this, &USDSMasterHUDWidget::HandleAimStateChanged);
 	UpdateArchetypeDisplay(InPlayer->GetActiveArchetype());
+	if (CrosshairWidget)
+	{
+		CrosshairWidget->SetAimingState(InPlayer->IsAiming());
+	}
 
 	if (UWorld* World = InPlayer->GetWorld())
 	{
@@ -499,4 +506,12 @@ void USDSMasterHUDWidget::UpdateSurvivalTimerDisplay(float RemainingSeconds, boo
 		TotalSeconds <= 15
 			? FSlateColor(FLinearColor(1.0f, 0.45f, 0.25f))
 			: FSlateColor(FLinearColor(0.95f, 0.9f, 0.45f)));
+}
+
+void USDSMasterHUDWidget::HandleAimStateChanged(bool bIsAiming)
+{
+	if (CrosshairWidget)
+	{
+		CrosshairWidget->SetAimingState(bIsAiming);
+	}
 }

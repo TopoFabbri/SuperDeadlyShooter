@@ -75,4 +75,20 @@ public:
 	/** Enable spring arm collision test in third-person to prevent clipping through walls. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|ThirdPerson")
 	bool bDoCollisionTest;
+
+	/** FOV multiplier applied while aiming down sights (ADS). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|ADS", meta = (ClampMin = "0.3", ClampMax = "1.0"))
+	float ADSFOVMultiplier;
+
+	/** Interpolation speed when blending FOV into and out of ADS. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|ADS", meta = (ClampMin = "1.0", ClampMax = "50.0"))
+	float ADSBlendSpeed;
+
+	/** Target arm length for third-person spring arm while aiming down sights. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|ADS", meta = (ClampMin = "50.0", ClampMax = "1000.0"))
+	float ADSTargetArmLength;
+
+	/** Socket offset for third-person spring arm while aiming down sights. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|ADS")
+	FVector ADSSocketOffset;
 };

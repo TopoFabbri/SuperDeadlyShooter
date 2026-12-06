@@ -46,6 +46,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Combat")
 	bool bAutomaticFire = true;
 
+	/** Spread multiplier applied while aiming down sights (ADS). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Combat", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float ADSSpreadMultiplier = 0.35f;
+
+	/** Optional per-weapon ADS FOV override (0 = use camera profile ADSFOVMultiplier). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Combat", meta = (ClampMin = "0.0", ClampMax = "120.0"))
+	float ADSFOVOverride = 0.f;
+
+	/** Movement speed multiplier applied while aiming down sights (ADS). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Combat", meta = (ClampMin = "0.2", ClampMax = "1.0"))
+	float ADSMovementSpeedMultiplier = 0.65f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Ammo")
 	float ReloadDuration = 1.5f;
 

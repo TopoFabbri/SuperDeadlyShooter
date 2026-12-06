@@ -17,6 +17,7 @@ namespace SDSGameplayTags
 	SUPERDEADLYSHOOTER_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Invulnerable);
 	SUPERDEADLYSHOOTER_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Reloading);
 	SUPERDEADLYSHOOTER_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Interacting);
+	SUPERDEADLYSHOOTER_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Aiming);
 
 	// Weapon Slots
 	SUPERDEADLYSHOOTER_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Weapon_Slot_MainArm);
@@ -53,9 +54,9 @@ namespace SDSGameplayTags
 	SUPERDEADLYSHOOTER_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ending_FinalC);
 	SUPERDEADLYSHOOTER_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ending_FinalZ);
 
-	/** Returns true if all 26 native tags evaluate to valid tags. */
+	/** Returns true if all 27 native tags evaluate to valid tags. */
 	SUPERDEADLYSHOOTER_API bool AreNativeTagsLoaded();
 
-	/** Returns the count of registered native tags (26). */
+	/** Returns the count of registered native tags (27). */
 	SUPERDEADLYSHOOTER_API int32 GetRegisteredTagCount();
 }

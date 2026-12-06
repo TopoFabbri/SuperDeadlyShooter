@@ -10,6 +10,7 @@ namespace SDSGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(State_Invulnerable, "State.Invulnerable");
 	UE_DEFINE_GAMEPLAY_TAG(State_Reloading, "State.Reloading");
 	UE_DEFINE_GAMEPLAY_TAG(State_Interacting, "State.Interacting");
+	UE_DEFINE_GAMEPLAY_TAG(State_Aiming, "State.Aiming");
 
 	// Weapon Slots
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Slot_MainArm, "Weapon.Slot.MainArm");
@@ -54,6 +55,7 @@ namespace SDSGameplayTags
 			&State_Invulnerable,
 			&State_Reloading,
 			&State_Interacting,
+			&State_Aiming,
 			&Weapon_Slot_MainArm,
 			&Weapon_Slot_SideArm,
 			&Damage_Type_Ranged_Trace,
@@ -89,6 +91,6 @@ namespace SDSGameplayTags
 
 	int32 GetRegisteredTagCount()
 	{
-		return 26;
+		return 27;
 	}
 }

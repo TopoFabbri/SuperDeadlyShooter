@@ -40,6 +40,9 @@ struct SUPERDEADLYSHOOTER_API FSDSWeaponFireContext
 
 	UPROPERTY(BlueprintReadWrite, Category = "Weapon|Fire")
 	FVector AimDirection = FVector::ForwardVector;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Weapon|Fire")
+	bool bIsAiming = false;
 };
 
 /**

@@ -51,6 +51,18 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Settings|Controls")
 	void SetInvertY(bool bNewInvertY);
 
+	UFUNCTION(BlueprintPure, Category = "Settings|Controls")
+	float GetAimSensitivityMultiplier() const { return AimSensitivityMultiplier; }
+
+	UFUNCTION(BlueprintCallable, Category = "Settings|Controls")
+	void SetAimSensitivityMultiplier(float NewMultiplier);
+
+	UFUNCTION(BlueprintPure, Category = "Settings|Controls")
+	bool GetToggleAim() const { return bToggleAim; }
+
+	UFUNCTION(BlueprintCallable, Category = "Settings|Controls")
+	void SetToggleAim(bool bNewToggleAim);
+
 	// Application & Persistence
 	UFUNCTION(BlueprintCallable, Category = "Settings|Audio", meta = (WorldContext = "WorldContextObject"))
 	void ApplyAudioSettings(const UObject* WorldContextObject) const;
@@ -75,4 +87,10 @@ protected:
 
 	UPROPERTY(Config)
 	bool bInvertY = false;
+
+	UPROPERTY(Config)
+	float AimSensitivityMultiplier = 0.6f;
+
+	UPROPERTY(Config)
+	bool bToggleAim = false;
 };

@@ -1,5 +1,6 @@
 #include "Player/SDSPlayerCharacter.h"
 
+#include "AbilitySystemComponent.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
 #include "Camera/SDSCameraComponent.h"
@@ -153,6 +154,11 @@ void ASDSPlayerCharacter::BeginPlay()
 		}
 	}
 
+	if (const UCharacterMovementComponent* MoveComp = GetCharacterMovement())
+	{
+		BaseWalkSpeed = MoveComp->MaxWalkSpeed;
+	}
+
 	EnsureDefaultInputAssets();
 	EnsureProceduralThirdPersonVisuals();
 	if (FirstPersonCamera)
@@ -171,6 +177,7 @@ void ASDSPlayerCharacter::BeginPlay()
 	{
 		WeaponEquipmentComponent->OnWeaponFired.AddDynamic(this, &ASDSPlayerCharacter::HandleWeaponFired);
 		WeaponEquipmentComponent->OnActiveWeaponChanged.AddDynamic(this, &ASDSPlayerCharacter::HandleActiveWeaponChanged);
+		WeaponEquipmentComponent->OnReloadStateChanged.AddDynamic(this, &ASDSPlayerCharacter::HandleReloadStateChanged);
 		UpdateWeaponVisuals(WeaponEquipmentComponent->GetActiveWeaponData());
 	}
 	if (MeleeComponent)
@@ -197,6 +204,7 @@ void ASDSPlayerCharacter::EnsureDefaultInputAssets()
 	if (!EquipItemAction) { EquipItemAction = SDSInputHelpers::MakeAction(this, TEXT("IA_EquipItem"), EInputActionValueType::Boolean); }
 	if (!ToggleCameraAction) { ToggleCameraAction = SDSInputHelpers::MakeAction(this, TEXT("IA_ToggleCamera"), EInputActionValueType::Boolean); }
 	if (!SwapShoulderAction) { SwapShoulderAction = SDSInputHelpers::MakeAction(this, TEXT("IA_SwapShoulder"), EInputActionValueType::Boolean); }
+	if (!AimAction) { AimAction = SDSInputHelpers::MakeAction(this, TEXT("IA_Aim"), EInputActionValueType::Boolean); }
 
 	if (!DefaultMappingContext)
 	{
@@ -232,12 +240,18 @@ void ASDSPlayerCharacter::EnsureDefaultInputAssets()
 		SDSInputHelpers::MapKey(DefaultMappingContext, EquipItemAction, EKeys::Q);
 		SDSInputHelpers::MapKey(DefaultMappingContext, ToggleCameraAction, EKeys::P);
 		SDSInputHelpers::MapKey(DefaultMappingContext, SwapShoulderAction, EKeys::Tab);
+		SDSInputHelpers::MapKey(DefaultMappingContext, AimAction, EKeys::RightMouseButton);
 	}
 }
 
 void ASDSPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
+	if (const UCharacterMovementComponent* MoveComp = GetCharacterMovement())
+	{
+		BaseWalkSpeed = MoveComp->MaxWalkSpeed;
+	}
+
 	EnsureDefaultInputAssets();
 
 	UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent);
@@ -261,6 +275,8 @@ void ASDSPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 	EnhancedInput->BindAction(EquipItemAction, ETriggerEvent::Started, this, &ASDSPlayerCharacter::HandleEquipItem);
 	EnhancedInput->BindAction(ToggleCameraAction, ETriggerEvent::Started, this, &ASDSPlayerCharacter::HandleToggleCamera);
 	EnhancedInput->BindAction(SwapShoulderAction, ETriggerEvent::Started, this, &ASDSPlayerCharacter::HandleSwapShoulder);
+	EnhancedInput->BindAction(AimAction, ETriggerEvent::Started, this, &ASDSPlayerCharacter::HandleAimStarted);
+	EnhancedInput->BindAction(AimAction, ETriggerEvent::Completed, this, &ASDSPlayerCharacter::HandleAimCompleted);
 }
 
 void ASDSPlayerCharacter::HandleMove(const FInputActionValue& Value)
@@ -292,6 +308,10 @@ void ASDSPlayerCharacter::HandleLook(const FInputActionValue& Value)
 	if (const USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings())
 	{
 		Sensitivity *= Settings->GetMouseSensitivity();
+		if (bIsAiming)
+		{
+			Sensitivity *= Settings->GetAimSensitivityMultiplier();
+		}
 		InvertYMultiplier = Settings->GetInvertY() ? -1.0f : 1.0f;
 	}
 	AddControllerYawInput(LookAxis.X * Sensitivity);
@@ -330,6 +350,7 @@ void ASDSPlayerCharacter::HandleInteract(const FInputActionValue& Value)
 }
 void ASDSPlayerCharacter::HandleMelee(const FInputActionValue& Value)
 {
+	SetAiming(false);
 	if (MeleeComponent)
 	{
 		MeleeComponent->TryPerformMelee();
@@ -403,6 +424,10 @@ void ASDSPlayerCharacter::HandleWeaponFired(USDSWeaponDataAsset* WeaponData, con
 
 void ASDSPlayerCharacter::HandleActiveWeaponChanged(FGameplayTag NewSlotTag, USDSWeaponDataAsset* NewWeaponData)
 {
+	if (!NewWeaponData)
+	{
+		SetAiming(false);
+	}
 	UpdateWeaponVisuals(NewWeaponData);
 }
 
@@ -424,10 +449,83 @@ void ASDSPlayerCharacter::HandlePlayerDamageTaken(AActor* Victim, float DamageAm
 
 void ASDSPlayerCharacter::HandlePlayerDied(AActor* Victim, AActor* Killer, FGameplayTag DamageTypeTag)
 {
+	SetAiming(false);
 	if (DeathMontage)
 	{
 		PlayAnimMontage(DeathMontage);
 	}
+}
+
+void ASDSPlayerCharacter::HandleReloadStateChanged(bool bIsReloading, float ReloadDuration)
+{
+	if (bIsReloading)
+	{
+		SetAiming(false);
+	}
+}
+
+void ASDSPlayerCharacter::HandleAimStarted(const FInputActionValue& Value)
+{
+	const USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings();
+	const bool bToggleAim = Settings ? Settings->GetToggleAim() : false;
+	SetAiming(bToggleAim ? !bIsAiming : true);
+}
+
+void ASDSPlayerCharacter::HandleAimCompleted(const FInputActionValue& Value)
+{
+	const USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings();
+	const bool bToggleAim = Settings ? Settings->GetToggleAim() : false;
+	if (!bToggleAim)
+	{
+		SetAiming(false);
+	}
+}
+
+void ASDSPlayerCharacter::SetAiming(bool bNewAiming)
+{
+	const USDSWeaponDataAsset* ActiveWeapon = WeaponEquipmentComponent ? WeaponEquipmentComponent->GetActiveWeaponData() : nullptr;
+
+	if (bNewAiming)
+	{
+		const bool bDead = Implements<USDSDamageableInterface>() && ISDSDamageableInterface::Execute_IsDead(this);
+		const bool bReloading = WeaponEquipmentComponent && WeaponEquipmentComponent->IsReloading();
+		if (bDead || bReloading || !ActiveWeapon)
+		{
+			bNewAiming = false;
+		}
+	}
+
+	if (bIsAiming == bNewAiming)
+	{
+		return;
+	}
+
+	bIsAiming = bNewAiming;
+
+	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponent())
+	{
+		if (bIsAiming)
+		{
+			ASC->AddLooseGameplayTag(SDSGameplayTags::State_Aiming);
+		}
+		else
+		{
+			ASC->RemoveLooseGameplayTag(SDSGameplayTags::State_Aiming);
+		}
+	}
+
+	if (FirstPersonCamera)
+	{
+		FirstPersonCamera->SetAiming(bIsAiming, ActiveWeapon ? ActiveWeapon->ADSFOVOverride : 0.0f);
+	}
+
+	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
+	{
+		const float SpeedMultiplier = (bIsAiming && ActiveWeapon) ? ActiveWeapon->ADSMovementSpeedMultiplier : 1.0f;
+		MoveComp->MaxWalkSpeed = BaseWalkSpeed * SpeedMultiplier;
+	}
+
+	OnAimStateChanged.Broadcast(bIsAiming);
 }
 
 void ASDSPlayerCharacter::EnsureProceduralThirdPersonVisuals()

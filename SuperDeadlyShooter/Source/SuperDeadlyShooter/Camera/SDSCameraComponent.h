@@ -59,6 +59,13 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Camera")
 	float GetLookSensitivity() const;
 
+	/** Set aiming down sights (ADS) state and optional per-weapon FOV override (0 = use profile multiplier). */
+	UFUNCTION(BlueprintCallable, Category = "Camera|ADS")
+	void SetAiming(bool bInAiming, float InWeaponADSFOVOverride = 0.f);
+
+	UFUNCTION(BlueprintPure, Category = "Camera|ADS")
+	bool IsAiming() const { return bIsAiming; }
+
 	const USDSCameraProfileDataAsset* GetEffectiveProfile() const;
 
 protected:
@@ -73,6 +80,12 @@ private:
 
 	UPROPERTY(VisibleInstanceOnly, Category = "Camera")
 	bool bIsRightShoulder = true;
+
+	UPROPERTY(VisibleInstanceOnly, Category = "Camera|ADS")
+	bool bIsAiming = false;
+
+	float TargetFOVGoal = 90.f;
+	float WeaponADSFOVOverride = 0.f;
 
 	float TargetArmLengthGoal = 0.f;
 	FVector TargetSocketOffsetGoal = FVector::ZeroVector;
