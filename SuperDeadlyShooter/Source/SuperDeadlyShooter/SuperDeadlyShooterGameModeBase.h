@@ -8,6 +8,8 @@
 #include "GameplayTagContainer.h"
 #include "SuperDeadlyShooterGameModeBase.generated.h"
 
+class USoundBase;
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(
 	FSDSGameModeCharacterDiedSignature,
 	AActor*, Victim,
@@ -65,6 +67,19 @@ public:
 	/** Optional Ending Configuration DataAsset; falls back to USDSDeveloperSettings or runtime defaults. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ending")
 	TObjectPtr<USDSEndingConfigurationDataAsset> EndingConfig;
+
+	/** Looping combat music played on BeginPlay. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Audio")
+	TObjectPtr<USoundBase> BackgroundMusic;
+
+	/** Looping ambient drone played on BeginPlay. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Audio")
+	TObjectPtr<USoundBase> AmbientDrone;
+
+protected:
+	virtual void BeginPlay() override;
+
+public:
 
 	UFUNCTION(BlueprintCallable, Category = "Ending")
 	void SetEnemyKillCount(int32 NewKillCount);

@@ -3,13 +3,38 @@
 #include "AI/SDSEnemyCharacter.h"
 #include "Core/SDSDeveloperSettings.h"
 #include "Engine/Engine.h"
+#include "Kismet/GameplayStatics.h"
 #include "Player/SDSPlayerCharacter.h"
 #include "Player/SDSPlayerController.h"
+#include "Sound/SoundBase.h"
 
 ASuperDeadlyShooterGameModeBase::ASuperDeadlyShooterGameModeBase()
 {
 	DefaultPawnClass = ASDSPlayerCharacter::StaticClass();
 	PlayerControllerClass = ASDSPlayerController::StaticClass();
+}
+
+void ASuperDeadlyShooterGameModeBase::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (!BackgroundMusic)
+	{
+		BackgroundMusic = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Music/SC_Music_PurgatoryCombat.SC_Music_PurgatoryCombat"));
+	}
+	if (!AmbientDrone)
+	{
+		AmbientDrone = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Music/SC_Amb_PurgatoryDrone.SC_Amb_PurgatoryDrone"));
+	}
+
+	if (BackgroundMusic)
+	{
+		UGameplayStatics::SpawnSound2D(this, BackgroundMusic, 1.0f, 1.0f, 0.0f, nullptr, false, false);
+	}
+	if (AmbientDrone)
+	{
+		UGameplayStatics::SpawnSound2D(this, AmbientDrone, 1.0f, 1.0f, 0.0f, nullptr, false, false);
+	}
 }
 
 void ASuperDeadlyShooterGameModeBase::NotifyActorDied(AActor* Victim, AActor* Killer, FGameplayTag DamageTypeTag)

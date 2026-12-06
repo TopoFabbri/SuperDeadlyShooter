@@ -200,6 +200,43 @@ namespace SDSAudioGen
 		return SoundCue;
 	}
 
+	USoundCue* CreateLoopingMusicCue(USoundWave* SoundWave, const FString& CuePackagePath, const FString& CueAssetName, float VolumeMultiplier)
+	{
+		if (!SoundWave)
+		{
+			return nullptr;
+		}
+
+		SoundWave->bLooping = true;
+		if (UPackage* WavePkg = SoundWave->GetOutermost())
+		{
+			SaveAssetPackage(WavePkg, SoundWave, WavePkg->GetName());
+		}
+
+		UPackage* Package = CreatePackage(*CuePackagePath);
+		if (!Package)
+		{
+			return nullptr;
+		}
+
+		USoundCue* SoundCue = NewObject<USoundCue>(Package, FName(*CueAssetName), RF_Public | RF_Standalone);
+		if (!SoundCue)
+		{
+			return nullptr;
+		}
+
+		SoundCue->VolumeMultiplier = VolumeMultiplier;
+
+		USoundNodeWavePlayer* WavePlayer = SoundCue->ConstructSoundNode<USoundNodeWavePlayer>();
+		WavePlayer->SetSoundWave(SoundWave);
+		WavePlayer->bLooping = true;
+
+		SoundCue->FirstNode = WavePlayer;
+		SoundCue->LinkGraphNodesFromSoundNodes();
+		SaveAssetPackage(Package, SoundCue, CuePackagePath);
+		return SoundCue;
+	}
+
 	struct FSfxSpec
 	{
 		FString WaveName;
@@ -641,6 +678,42 @@ int32 USDSBuildAudioAssetsCommandlet::Main(const FString& Params)
 	}
 
 	UE_LOG(LogSuperDeadlyShooter, Log, TEXT("SDSBuildAudioAssetsCommandlet complete: %d SoundCues created."), CreatedCues.Num());
+
+	struct FMusicSpec
+	{
+		const TCHAR* WavFileName;
+		const TCHAR* WaveAssetName;
+		const TCHAR* CueAssetName;
+		float VolumeMultiplier;
+	};
+	const FMusicSpec MusicSpecs[] = {
+		{ TEXT("SW_Music_PurgatoryCombat.wav"), TEXT("SW_Music_PurgatoryCombat"), TEXT("SC_Music_PurgatoryCombat"), 0.65f },
+		{ TEXT("SW_Amb_PurgatoryDrone.wav"),    TEXT("SW_Amb_PurgatoryDrone"),    TEXT("SC_Amb_PurgatoryDrone"),    0.45f }
+	};
+	const FString MusicSourceDir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("../ArtSource/Audio"));
+	for (const FMusicSpec& Music : MusicSpecs)
+	{
+		const FString WavPath = MusicSourceDir / Music.WavFileName;
+		if (!FPaths::FileExists(WavPath))
+		{
+			UE_LOG(LogSuperDeadlyShooter, Warning, TEXT("Music WAV not found, skipping: %s"), *WavPath);
+			continue;
+		}
+
+		const FString WavePkgPath = FString::Printf(TEXT("/Game/Audio/Music/%s"), Music.WaveAssetName);
+		USoundWave* Wave = ImportWavAsSoundWave(WavPath, WavePkgPath, Music.WaveAssetName);
+		if (!Wave)
+		{
+			UE_LOG(LogSuperDeadlyShooter, Error, TEXT("Failed to import music SoundWave %s"), *WavePkgPath);
+			continue;
+		}
+
+		const FString CuePkgPath = FString::Printf(TEXT("/Game/Audio/Music/%s"), Music.CueAssetName);
+		if (USoundCue* Cue = CreateLoopingMusicCue(Wave, CuePkgPath, Music.CueAssetName, Music.VolumeMultiplier))
+		{
+			UE_LOG(LogSuperDeadlyShooter, Log, TEXT("Created looping music SoundWave + SoundCue: %s"), *CuePkgPath);
+		}
+	}
 #endif
 	return 0;
 }
