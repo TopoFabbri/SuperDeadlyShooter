@@ -21,6 +21,7 @@ namespace SDSMainMenuUI
 void USDSMainMenuWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
+	SetIsFocusable(true);
 
 	LoadArchetypeOptions();
 	PopulateArchetypeCards();
@@ -94,6 +95,7 @@ void USDSMainMenuWidget::NativeConstruct()
 		}
 	}
 	SelectArchetypeIndex(InitialIndex);
+	FocusDefaultWidget();
 }
 
 void USDSMainMenuWidget::NativeDestruct()
@@ -264,6 +266,7 @@ void USDSMainMenuWidget::HandleStartGameClicked()
 		MenuSwitcher->SetActiveWidgetIndex(1);
 	}
 	RefreshArchetypeSelectionVisuals();
+	FocusDefaultWidget();
 }
 
 void USDSMainMenuWidget::HandleSettingsClicked()
@@ -277,6 +280,7 @@ void USDSMainMenuWidget::HandleSettingsClicked()
 		SettingsMenuWidget->RefreshFromSettings();
 	}
 	OnSettingsOpened.Broadcast();
+	FocusDefaultWidget();
 }
 
 void USDSMainMenuWidget::HandleQuitClicked()
@@ -322,4 +326,46 @@ void USDSMainMenuWidget::HandleBackToMainMenuClicked()
 	{
 		MenuSwitcher->SetActiveWidgetIndex(0);
 	}
+	FocusDefaultWidget();
+}
+
+void USDSMainMenuWidget::FocusDefaultWidget()
+{
+	const int32 ActiveIdx = MenuSwitcher ? MenuSwitcher->GetActiveWidgetIndex() : 0;
+	if (ActiveIdx == 1)
+	{
+		if (BobButton)
+		{
+			BobButton->SetUserFocus(GetOwningPlayer());
+		}
+	}
+	else if (ActiveIdx == 2)
+	{
+		if (SettingsMenuWidget)
+		{
+			SettingsMenuWidget->FocusDefaultWidget();
+		}
+		else if (SettingsBackButton)
+		{
+			SettingsBackButton->SetUserFocus(GetOwningPlayer());
+		}
+	}
+	else if (StartGameButton)
+	{
+		StartGameButton->SetUserFocus(GetOwningPlayer());
+	}
+}
+
+FReply USDSMainMenuWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
+{
+	if (InKeyEvent.GetKey() == EKeys::Gamepad_FaceButton_Right)
+	{
+		const int32 ActiveIdx = MenuSwitcher ? MenuSwitcher->GetActiveWidgetIndex() : 0;
+		if (ActiveIdx == 1 || ActiveIdx == 2)
+		{
+			HandleBackToMainMenuClicked();
+			return FReply::Handled();
+		}
+	}
+	return Super::NativeOnKeyDown(InGeometry, InKeyEvent);
 }

@@ -7,6 +7,7 @@
 void USDSEndingScreenWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
+	SetIsFocusable(true);
 
 	if (RestartButton)
 	{
@@ -34,6 +35,14 @@ void USDSEndingScreenWidget::NativeDestruct()
 	}
 
 	Super::NativeDestruct();
+}
+
+void USDSEndingScreenWidget::FocusDefaultWidget()
+{
+	if (RestartButton)
+	{
+		RestartButton->SetUserFocus(GetOwningPlayer());
+	}
 }
 
 void USDSEndingScreenWidget::SetEndingData(const FSDSEndingTier& EvaluatedEnding, int32 FinalKillCount)

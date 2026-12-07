@@ -28,9 +28,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Settings|UI")
 	void RefreshFromSettings();
 
+	UFUNCTION(BlueprintCallable, Category = "Settings|UI")
+	void FocusDefaultWidget();
+
 protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
+	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
 
 	// Audio
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget))

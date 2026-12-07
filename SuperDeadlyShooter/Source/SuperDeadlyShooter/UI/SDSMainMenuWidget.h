@@ -25,9 +25,13 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Menu|UI")
 	FSDSOnMainMenuSettingsOpenedSignature OnSettingsOpened;
 
+	UFUNCTION(BlueprintCallable, Category = "Menu|UI")
+	void FocusDefaultWidget();
+
 protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
+	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
 
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget))
 	TObjectPtr<UWidgetSwitcher> MenuSwitcher;

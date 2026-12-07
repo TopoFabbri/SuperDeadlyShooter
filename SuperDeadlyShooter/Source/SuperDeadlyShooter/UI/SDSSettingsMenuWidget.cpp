@@ -67,6 +67,7 @@ namespace
 void USDSSettingsMenuWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
+	SetIsFocusable(true);
 
 	PopulateComboBoxes();
 
@@ -295,6 +296,28 @@ void USDSSettingsMenuWidget::RefreshFromSettings()
 	{
 		ToggleAimCheckBox->SetIsChecked(Settings->GetToggleAim());
 	}
+}
+
+void USDSSettingsMenuWidget::FocusDefaultWidget()
+{
+	if (MasterVolumeSlider)
+	{
+		MasterVolumeSlider->SetUserFocus(GetOwningPlayer());
+	}
+	else if (ApplyButton)
+	{
+		ApplyButton->SetUserFocus(GetOwningPlayer());
+	}
+}
+
+FReply USDSSettingsMenuWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
+{
+	if (InKeyEvent.GetKey() == EKeys::Gamepad_FaceButton_Right)
+	{
+		HandleBackClicked();
+		return FReply::Handled();
+	}
+	return Super::NativeOnKeyDown(InGeometry, InKeyEvent);
 }
 
 void USDSSettingsMenuWidget::UpdateVolumeText(UTextBlock* TextWidget, float Value) const

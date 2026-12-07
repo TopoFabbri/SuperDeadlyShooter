@@ -240,8 +240,16 @@ void ASDSPlayerController::SetPauseMenuOpen(bool bOpen)
 		}
 		SetPause(true);
 		FInputModeGameAndUI InputMode;
+		if (PauseMenuWidget)
+		{
+			InputMode.SetWidgetToFocus(PauseMenuWidget->TakeWidget());
+		}
 		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 		SetInputMode(InputMode);
+		if (PauseMenuWidget)
+		{
+			PauseMenuWidget->FocusDefaultWidget();
+		}
 		bShowMouseCursor = !USDSTouchControlsWidget::ShouldShowTouchControls();
 	}
 	else
@@ -336,6 +344,7 @@ void ASDSPlayerController::HandleEndingEvaluated(const FSDSEndingTier& Evaluated
 		InputMode.SetWidgetToFocus(EndingScreenWidget->TakeWidget());
 		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 		SetInputMode(InputMode);
+		EndingScreenWidget->FocusDefaultWidget();
 		bShowMouseCursor = true;
 	}
 }

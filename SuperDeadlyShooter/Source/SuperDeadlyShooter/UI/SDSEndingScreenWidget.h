@@ -31,6 +31,9 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Ending|UI")
 	FSDSOnMainMenuRequestedSignature OnMainMenuRequested;
 
+	UFUNCTION(BlueprintCallable, Category = "Ending|UI")
+	void FocusDefaultWidget();
+
 protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;

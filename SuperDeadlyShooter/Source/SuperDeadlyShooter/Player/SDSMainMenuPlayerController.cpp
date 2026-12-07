@@ -47,5 +47,9 @@ void ASDSMainMenuPlayerController::BeginPlay()
 	}
 	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 	SetInputMode(InputMode);
+	if (MainMenuWidget)
+	{
+		MainMenuWidget->FocusDefaultWidget();
+	}
 	bShowMouseCursor = true;
 }

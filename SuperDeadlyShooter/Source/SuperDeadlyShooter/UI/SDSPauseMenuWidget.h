@@ -35,10 +35,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Pause|UI")
 	void ResetToMainPauseView();
 
+	UFUNCTION(BlueprintCallable, Category = "Pause|UI")
+	void FocusDefaultWidget();
+
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
+	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
 
 private:
 	UButton* CreateMenuButton(UVerticalBox* ParentBox, const FName& Name, const FString& Label);

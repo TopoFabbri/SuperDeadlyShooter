@@ -104,6 +104,7 @@ UButton* USDSPauseMenuWidget::CreateMenuButton(UVerticalBox* ParentBox, const FN
 void USDSPauseMenuWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
+	SetIsFocusable(true);
 
 	if (ResumeButton) { ResumeButton->OnClicked.AddDynamic(this, &USDSPauseMenuWidget::HandleResumeClicked); }
 	if (SettingsButton) { SettingsButton->OnClicked.AddDynamic(this, &USDSPauseMenuWidget::HandleSettingsClicked); }
@@ -131,6 +132,37 @@ void USDSPauseMenuWidget::ResetToMainPauseView()
 	{
 		PauseSwitcher->SetActiveWidgetIndex(0);
 	}
+	FocusDefaultWidget();
+}
+
+void USDSPauseMenuWidget::FocusDefaultWidget()
+{
+	const int32 ActiveIdx = PauseSwitcher ? PauseSwitcher->GetActiveWidgetIndex() : 0;
+	if (ActiveIdx == 1 && SettingsMenuWidget)
+	{
+		SettingsMenuWidget->FocusDefaultWidget();
+	}
+	else if (ResumeButton)
+	{
+		ResumeButton->SetUserFocus(GetOwningPlayer());
+	}
+}
+
+FReply USDSPauseMenuWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
+{
+	if (InKeyEvent.GetKey() == EKeys::Gamepad_FaceButton_Right)
+	{
+		if (PauseSwitcher && PauseSwitcher->GetActiveWidgetIndex() == 1)
+		{
+			HandleSettingsBackClicked();
+		}
+		else
+		{
+			HandleResumeClicked();
+		}
+		return FReply::Handled();
+	}
+	return Super::NativeOnKeyDown(InGeometry, InKeyEvent);
 }
 
 void USDSPauseMenuWidget::HandleResumeClicked()
@@ -148,6 +180,7 @@ void USDSPauseMenuWidget::HandleSettingsClicked()
 	{
 		PauseSwitcher->SetActiveWidgetIndex(1);
 	}
+	FocusDefaultWidget();
 }
 
 void USDSPauseMenuWidget::HandleRestartClicked()
