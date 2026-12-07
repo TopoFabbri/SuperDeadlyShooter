@@ -52,6 +52,16 @@ void USDSGameUserSettings::SetToggleAim(bool bNewToggleAim)
 	bToggleAim = bNewToggleAim;
 }
 
+void USDSGameUserSettings::SetTouchSensitivity(float NewSensitivity)
+{
+	TouchSensitivity = FMath::Clamp(NewSensitivity, 0.2f, 3.0f);
+}
+
+void USDSGameUserSettings::SetTouchAutoFire(bool bNewAutoFire)
+{
+	bTouchAutoFire = bNewAutoFire;
+}
+
 void USDSGameUserSettings::ApplyAudioSettings(const UObject* WorldContextObject) const
 {
 	if (!GEngine || !WorldContextObject)
@@ -102,4 +112,6 @@ void USDSGameUserSettings::SetToDefaults()
 	bInvertY = false;
 	AimSensitivityMultiplier = 0.6f;
 	bToggleAim = false;
+	TouchSensitivity = 1.0f;
+	bTouchAutoFire = false;
 }

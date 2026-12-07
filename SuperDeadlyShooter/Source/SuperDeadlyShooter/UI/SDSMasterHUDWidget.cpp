@@ -22,7 +22,7 @@
 void USDSMasterHUDWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
-	SetVisibility(ESlateVisibility::HitTestInvisible);
+	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 }
 
 void USDSMasterHUDWidget::NativeDestruct()

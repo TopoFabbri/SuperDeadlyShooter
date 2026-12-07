@@ -4,5 +4,5 @@
 
 USDSAbilitySystemComponent::USDSAbilitySystemComponent()
 {
-	SetIsReplicated(false);
+	SetIsReplicatedByDefault(false);
 }

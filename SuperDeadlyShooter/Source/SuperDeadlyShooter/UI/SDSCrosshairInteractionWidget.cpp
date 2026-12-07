@@ -6,6 +6,7 @@
 #include "Components/CanvasPanelSlot.h"
 #include "Components/TextBlock.h"
 #include "Interaction/SDSInteractionScannerComponent.h"
+#include "UI/SDSTouchControlsWidget.h"
 
 TSharedRef<SWidget> USDSCrosshairInteractionWidget::RebuildWidget()
 {
@@ -109,8 +110,11 @@ void USDSCrosshairInteractionWidget::UpdateInteractionPrompt(bool bHasTarget, co
 
 	if (bHasTarget)
 	{
+		const FText PromptTemplate = USDSTouchControlsWidget::ShouldShowTouchControls()
+			? NSLOCTEXT("SDSInteraction", "TouchPromptFormat", "{0} - [TAP] {1}")
+			: NSLOCTEXT("SDSInteraction", "PromptFormat", "{0} - [E] {1}");
 		const FText Formatted = FText::Format(
-			NSLOCTEXT("SDSInteraction", "PromptFormat", "{0} - [E] {1}"),
+			PromptTemplate,
 			DisplayName,
 			ActionPrompt);
 		InteractionPromptText->SetText(Formatted);

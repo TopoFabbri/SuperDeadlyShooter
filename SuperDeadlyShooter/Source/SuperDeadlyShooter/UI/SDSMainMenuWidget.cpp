@@ -35,7 +35,11 @@ void USDSMainMenuWidget::NativeConstruct()
 	}
 	if (QuitButton)
 	{
+#if PLATFORM_ANDROID
+		QuitButton->SetVisibility(ESlateVisibility::Collapsed);
+#else
 		QuitButton->OnClicked.AddDynamic(this, &USDSMainMenuWidget::HandleQuitClicked);
+#endif
 	}
 	if (BobButton)
 	{

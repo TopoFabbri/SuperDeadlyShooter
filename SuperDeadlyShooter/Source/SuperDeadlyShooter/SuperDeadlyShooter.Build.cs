@@ -29,14 +29,14 @@ public class SuperDeadlyShooter : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new string[] {
 			"Slate",
 			"SlateCore",
-			"AnimGraphRuntime"
+			"AnimGraphRuntime",
+			"AssetRegistry"
 		});
 
 		if (Target.bBuildEditor)
 		{
 			PrivateDependencyModuleNames.AddRange(new string[] {
 				"UnrealEd",
-				"AssetRegistry",
 				"AudioEditor",
 				"AnimGraph",
 				"BlueprintGraph",

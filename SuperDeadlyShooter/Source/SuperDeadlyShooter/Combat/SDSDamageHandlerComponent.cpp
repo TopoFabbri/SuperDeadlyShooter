@@ -22,6 +22,7 @@
 #include "Sound/SoundBase.h"
 #include "SuperDeadlyShooterGameModeBase.h"
 #include "Tools/SDSDamagePopupActor.h"
+#include "HAL/IConsoleManager.h"
 #include "UObject/ConstructorHelpers.h"
 
 USDSDamageHandlerComponent::USDSDamageHandlerComponent()
@@ -352,6 +353,19 @@ void USDSDamageHandlerComponent::ClearHitFlash()
 	}
 }
 
+static TAutoConsoleVariable<int32> CVarSDSMaxDamagePopups(
+	TEXT("sds.MaxDamagePopups"),
+	PLATFORM_ANDROID ? 8 : 20,
+	TEXT("Maximum concurrent floating damage popup actors."));
+
+static TAutoConsoleVariable<int32> CVarSDSMaxConcurrentRagdolls(
+	TEXT("sds.MaxConcurrentRagdolls"),
+	PLATFORM_ANDROID ? 3 : 12,
+	TEXT("Maximum concurrent active Chaos ragdoll skeletal meshes."));
+
+static TArray<TWeakObjectPtr<ASDSDamagePopupActor>> GActiveDamagePopups;
+static TArray<TWeakObjectPtr<USkeletalMeshComponent>> GActiveRagdolls;
+
 void USDSDamageHandlerComponent::SpawnDamagePopup(float DamageAmount, const FVector& WorldLocation, const FLinearColor& PopupColor)
 {
 	UWorld* World = GetWorld();
@@ -360,16 +374,38 @@ void USDSDamageHandlerComponent::SpawnDamagePopup(float DamageAmount, const FVec
 		return;
 	}
 
+	const FVector SpawnLoc = WorldLocation + FVector(0.0f, 0.0f, 20.0f);
+	GActiveDamagePopups.RemoveAll([World](const TWeakObjectPtr<ASDSDamagePopupActor>& Ptr)
+	{
+		ASDSDamagePopupActor* Popup = Ptr.Get();
+		return !IsValid(Popup) || Popup->GetWorld() != World;
+	});
+
+	const int32 MaxPopups = FMath::Max(1, CVarSDSMaxDamagePopups.GetValueOnGameThread());
+	if (GActiveDamagePopups.Num() >= MaxPopups)
+	{
+		if (ASDSDamagePopupActor* Reused = GActiveDamagePopups[0].Get())
+		{
+			GActiveDamagePopups.RemoveAt(0);
+			Reused->SetActorLocation(SpawnLoc);
+			Reused->InitDamagePopup(DamageAmount, PopupColor);
+			Reused->SetLifeSpan(0.9f);
+			GActiveDamagePopups.Add(Reused);
+			return;
+		}
+	}
+
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
 	if (ASDSDamagePopupActor* Popup = World->SpawnActor<ASDSDamagePopupActor>(
 		ASDSDamagePopupActor::StaticClass(),
-		WorldLocation + FVector(0.0f, 0.0f, 20.0f),
+		SpawnLoc,
 		FRotator::ZeroRotator,
 		SpawnParams))
 	{
 		Popup->InitDamagePopup(DamageAmount, PopupColor);
+		GActiveDamagePopups.Add(Popup);
 	}
 }
 
@@ -438,6 +474,26 @@ void USDSDamageHandlerComponent::HandleDeath(AActor* Killer, FGameplayTag Damage
 				}
 				else
 				{
+					UWorld* World = GetWorld();
+					GActiveRagdolls.RemoveAll([World](const TWeakObjectPtr<USkeletalMeshComponent>& Ptr)
+					{
+						USkeletalMeshComponent* Comp = Ptr.Get();
+						return !IsValid(Comp) || Comp->GetWorld() != World || !Comp->IsSimulatingPhysics();
+					});
+
+					const int32 MaxRagdolls = FMath::Max(1, CVarSDSMaxConcurrentRagdolls.GetValueOnGameThread());
+					while (GActiveRagdolls.Num() >= MaxRagdolls)
+					{
+						if (USkeletalMeshComponent* Oldest = GActiveRagdolls[0].Get())
+						{
+							Oldest->PutAllRigidBodiesToSleep();
+							Oldest->SetSimulatePhysics(false);
+							Oldest->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+							Oldest->bPauseAnims = true;
+						}
+						GActiveRagdolls.RemoveAt(0);
+					}
+
 					SkelMesh->SetCollisionProfileName(TEXT("Ragdoll"));
 					SkelMesh->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
 					SkelMesh->SetCollisionResponseToChannel(ECC_WeaponTrace, ECR_Ignore);
@@ -445,6 +501,7 @@ void USDSDamageHandlerComponent::HandleDeath(AActor* Killer, FGameplayTag Damage
 					SkelMesh->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 					SkelMesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 					SkelMesh->SetSimulatePhysics(true);
+					GActiveRagdolls.Add(SkelMesh);
 
 					if (HitResult.bBlockingHit && RagdollDeathImpulse > 0.0f)
 					{

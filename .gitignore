@@ -58,3 +58,6 @@ GEMINI.md
 *.prompt
 
 SuperDeadlyShooter/Content/IMPLEMENTATION_PLAN_SuperDeadlyShooter.md
+
+# Packaged builds
+Builds/

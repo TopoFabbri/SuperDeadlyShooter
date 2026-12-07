@@ -64,6 +64,18 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Combat|Aiming")
 	bool IsAiming() const { return bIsAiming; }
 
+	UFUNCTION(BlueprintCallable, Category = "Movement")
+	void SetSprinting(bool bNewSprinting);
+
+	UFUNCTION(BlueprintPure, Category = "Movement")
+	bool IsSprinting() const { return bIsSprinting; }
+
+	UFUNCTION(BlueprintCallable, Category = "Input|Touch")
+	void AddTouchLookInput(const FVector2D& TouchDelta);
+
+	UFUNCTION(BlueprintCallable, Category = "Combat|Weapon")
+	void CycleWeaponSlot();
+
 	UPROPERTY(BlueprintAssignable, Category = "Combat|Aiming")
 	FOnSDSAimStateChanged OnAimStateChanged;
 
@@ -232,9 +244,15 @@ private:
 	void EnsureProceduralThirdPersonVisuals();
 	void UpdateThirdPersonVisualVisibility(ESDSCameraPerspective Perspective);
 	void UpdateWeaponVisuals(USDSWeaponDataAsset* WeaponData);
+	void UpdateMovementSpeed();
+	void UpdateTouchAutoFire(float DeltaTime);
 
 	bool bIsAiming = false;
+	bool bIsSprinting = false;
+	bool bIsAutoFiring = false;
+	float AutoFireTraceElapsed = 0.0f;
 	float BaseWalkSpeed = 600.0f;
+	static constexpr float SprintSpeedMultiplier = 1.35f;
 
 	FVector FirstPersonWeaponBaseLocation = FVector(45.f, 20.f, -18.f);
 	FRotator FirstPersonWeaponBaseRotation = FRotator::ZeroRotator;

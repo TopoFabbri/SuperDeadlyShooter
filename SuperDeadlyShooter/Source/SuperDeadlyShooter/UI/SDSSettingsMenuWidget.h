@@ -74,6 +74,18 @@ protected:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget))
 	TObjectPtr<UCheckBox> InvertYCheckBox;
 
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
+	TObjectPtr<USlider> TouchSensitivitySlider;
+
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> TouchSensitivityValueText;
+
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
+	TObjectPtr<UCheckBox> AutoFireCheckBox;
+
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
+	TObjectPtr<UCheckBox> ToggleAimCheckBox;
+
 	// Actions
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget))
 	TObjectPtr<UButton> ApplyButton;
@@ -100,6 +112,9 @@ private:
 
 	UFUNCTION()
 	void HandleMouseSensitivityChanged(float Value);
+
+	UFUNCTION()
+	void HandleTouchSensitivityChanged(float Value);
 
 	UFUNCTION()
 	void HandleApplyClicked();

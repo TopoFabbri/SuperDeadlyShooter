@@ -7,7 +7,9 @@
 
 class USDSEndingScreenWidget;
 class USDSMasterHUDWidget;
+class USDSPauseMenuWidget;
 class USDSTelemetryOverlayWidget;
+class USDSTouchControlsWidget;
 
 /**
  * PlayerController for SuperDeadlyShooter.
@@ -31,6 +33,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "UI|Telemetry")
 	void ToggleTelemetryOverlay();
 
+	UFUNCTION(BlueprintCallable, Category = "UI|Pause")
+	void TogglePauseMenu();
+
+	UFUNCTION(BlueprintCallable, Category = "UI|Pause")
+	void SetPauseMenuOpen(bool bOpen);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void OnPossess(APawn* InPawn) override;
@@ -53,12 +61,23 @@ private:
 	UFUNCTION()
 	void HandleEndingEvaluated(const FSDSEndingTier& EvaluatedEnding, int32 FinalKillCount);
 
+	UFUNCTION()
+	void HandlePauseResumeRequested();
+
 	UPROPERTY()
 	TObjectPtr<USDSMasterHUDWidget> MasterHUDWidget;
+
+	UPROPERTY()
+	TObjectPtr<USDSTouchControlsWidget> TouchControlsWidget;
+
+	UPROPERTY()
+	TObjectPtr<USDSPauseMenuWidget> PauseMenuWidget;
 
 	UPROPERTY()
 	TObjectPtr<USDSEndingScreenWidget> EndingScreenWidget;
 
 	UPROPERTY()
 	TObjectPtr<USDSTelemetryOverlayWidget> TelemetryOverlayWidget;
+
+	bool bIsPauseMenuOpen = false;
 };

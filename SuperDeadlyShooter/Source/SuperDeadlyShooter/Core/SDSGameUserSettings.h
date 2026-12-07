@@ -63,6 +63,18 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Settings|Controls")
 	void SetToggleAim(bool bNewToggleAim);
 
+	UFUNCTION(BlueprintPure, Category = "Settings|Controls")
+	float GetTouchSensitivity() const { return TouchSensitivity; }
+
+	UFUNCTION(BlueprintCallable, Category = "Settings|Controls")
+	void SetTouchSensitivity(float NewSensitivity);
+
+	UFUNCTION(BlueprintPure, Category = "Settings|Controls")
+	bool GetTouchAutoFire() const { return bTouchAutoFire; }
+
+	UFUNCTION(BlueprintCallable, Category = "Settings|Controls")
+	void SetTouchAutoFire(bool bNewAutoFire);
+
 	// Application & Persistence
 	UFUNCTION(BlueprintCallable, Category = "Settings|Audio", meta = (WorldContext = "WorldContextObject"))
 	void ApplyAudioSettings(const UObject* WorldContextObject) const;
@@ -93,4 +105,10 @@ protected:
 
 	UPROPERTY(Config)
 	bool bToggleAim = false;
+
+	UPROPERTY(Config)
+	float TouchSensitivity = 1.0f;
+
+	UPROPERTY(Config)
+	bool bTouchAutoFire = false;
 };

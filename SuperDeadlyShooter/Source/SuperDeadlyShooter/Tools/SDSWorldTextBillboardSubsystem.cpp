@@ -43,10 +43,14 @@ void USDSWorldTextBillboardSubsystem::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	RefreshTimer += DeltaTime;
-	if (RefreshTimer >= 1.0f)
+	const float UpdateInterval = PLATFORM_ANDROID ? 0.05f : 0.0f;
+	if (UpdateInterval > 0.0f)
 	{
-		RefreshTimer = 0.f;
-		RefreshTextComponents();
+		if (RefreshTimer < UpdateInterval)
+		{
+			return;
+		}
+		RefreshTimer = 0.0f;
 	}
 
 	APlayerCameraManager* CameraManager = UGameplayStatics::GetPlayerCameraManager(this, 0);
@@ -56,6 +60,7 @@ void USDSWorldTextBillboardSubsystem::Tick(float DeltaTime)
 	}
 
 	const FVector CameraLocation = CameraManager->GetCameraLocation();
+	constexpr float MaxBillboardDistanceSq = 3000.0f * 3000.0f;
 
 	for (int32 Index = CachedTextComponents.Num() - 1; Index >= 0; --Index)
 	{
@@ -71,7 +76,13 @@ void USDSWorldTextBillboardSubsystem::Tick(float DeltaTime)
 			continue;
 		}
 
-		const FRotator LookAtRot = UKismetMathLibrary::FindLookAtRotation(TextComp->GetComponentLocation(), CameraLocation);
+		const FVector CompLoc = TextComp->GetComponentLocation();
+		if (FVector::DistSquared(CompLoc, CameraLocation) > MaxBillboardDistanceSq)
+		{
+			continue;
+		}
+
+		const FRotator LookAtRot = UKismetMathLibrary::FindLookAtRotation(CompLoc, CameraLocation);
 		TextComp->SetWorldRotation(FRotator(0.f, LookAtRot.Yaw, 0.f));
 	}
 }

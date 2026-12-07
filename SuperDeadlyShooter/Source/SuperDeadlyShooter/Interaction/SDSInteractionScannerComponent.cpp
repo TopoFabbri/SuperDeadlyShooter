@@ -11,6 +11,7 @@
 USDSInteractionScannerComponent::USDSInteractionScannerComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.TickInterval = 0.1f;
 
 	static ConstructorHelpers::FObjectFinder<USoundBase> FailSoundFinder(TEXT("/Game/Audio/Cues/SC_Interact_Fail.SC_Interact_Fail"));
 	if (FailSoundFinder.Succeeded())

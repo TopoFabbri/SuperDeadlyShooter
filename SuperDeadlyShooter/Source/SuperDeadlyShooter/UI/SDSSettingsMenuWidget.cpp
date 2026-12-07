@@ -3,6 +3,7 @@
 #include "Components/Button.h"
 #include "Components/CheckBox.h"
 #include "Components/ComboBoxString.h"
+#include "Components/HorizontalBox.h"
 #include "Components/Slider.h"
 #include "Components/TextBlock.h"
 #include "Core/SDSGameUserSettings.h"
@@ -97,6 +98,31 @@ void USDSSettingsMenuWidget::NativeConstruct()
 		MouseSensitivitySlider->OnValueChanged.AddDynamic(this, &USDSSettingsMenuWidget::HandleMouseSensitivityChanged);
 	}
 
+	if (TouchSensitivitySlider)
+	{
+		TouchSensitivitySlider->SetMinValue(0.2f);
+		TouchSensitivitySlider->SetMaxValue(3.0f);
+		TouchSensitivitySlider->OnValueChanged.AddDynamic(this, &USDSSettingsMenuWidget::HandleTouchSensitivityChanged);
+	}
+
+#if PLATFORM_ANDROID
+	auto CollapseDesktopRow = [](UWidget* Widget)
+	{
+		if (!Widget) { return; }
+		if (UHorizontalBox* ParentRow = Cast<UHorizontalBox>(Widget->GetParent()))
+		{
+			ParentRow->SetVisibility(ESlateVisibility::Collapsed);
+		}
+		else
+		{
+			Widget->SetVisibility(ESlateVisibility::Collapsed);
+		}
+	};
+	CollapseDesktopRow(WindowModeComboBox);
+	CollapseDesktopRow(ResolutionComboBox);
+	CollapseDesktopRow(VSyncCheckBox);
+#endif
+
 	if (ApplyButton)
 	{
 		ApplyButton->OnClicked.AddDynamic(this, &USDSSettingsMenuWidget::HandleApplyClicked);
@@ -132,6 +158,10 @@ void USDSSettingsMenuWidget::NativeDestruct()
 	if (MouseSensitivitySlider)
 	{
 		MouseSensitivitySlider->OnValueChanged.RemoveDynamic(this, &USDSSettingsMenuWidget::HandleMouseSensitivityChanged);
+	}
+	if (TouchSensitivitySlider)
+	{
+		TouchSensitivitySlider->OnValueChanged.RemoveDynamic(this, &USDSSettingsMenuWidget::HandleTouchSensitivityChanged);
 	}
 	if (ApplyButton)
 	{
@@ -241,6 +271,25 @@ void USDSSettingsMenuWidget::RefreshFromSettings()
 	{
 		InvertYCheckBox->SetIsChecked(Settings->GetInvertY());
 	}
+
+	if (TouchSensitivitySlider)
+	{
+		TouchSensitivitySlider->SetValue(Settings->GetTouchSensitivity());
+		if (TouchSensitivityValueText)
+		{
+			TouchSensitivityValueText->SetText(FText::FromString(FString::Printf(TEXT("%.2fx"), Settings->GetTouchSensitivity())));
+		}
+	}
+
+	if (AutoFireCheckBox)
+	{
+		AutoFireCheckBox->SetIsChecked(Settings->GetTouchAutoFire());
+	}
+
+	if (ToggleAimCheckBox)
+	{
+		ToggleAimCheckBox->SetIsChecked(Settings->GetToggleAim());
+	}
 }
 
 void USDSSettingsMenuWidget::UpdateVolumeText(UTextBlock* TextWidget, float Value) const
@@ -279,6 +328,14 @@ void USDSSettingsMenuWidget::HandleMouseSensitivityChanged(float Value)
 	UpdateSensitivityText(Value);
 }
 
+void USDSSettingsMenuWidget::HandleTouchSensitivityChanged(float Value)
+{
+	if (TouchSensitivityValueText)
+	{
+		TouchSensitivityValueText->SetText(FText::FromString(FString::Printf(TEXT("%.2fx"), Value)));
+	}
+}
+
 void USDSSettingsMenuWidget::HandleApplyClicked()
 {
 	USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings();
@@ -299,6 +356,7 @@ void USDSSettingsMenuWidget::HandleApplyClicked()
 	{
 		Settings->SetSFXVolume(SFXVolumeSlider->GetValue());
 	}
+#if !PLATFORM_ANDROID
 	if (WindowModeComboBox)
 	{
 		Settings->SetFullscreenMode(StringToWindowMode(WindowModeComboBox->GetSelectedOption()));
@@ -311,6 +369,7 @@ void USDSSettingsMenuWidget::HandleApplyClicked()
 	{
 		Settings->SetVSyncEnabled(VSyncCheckBox->IsChecked());
 	}
+#endif
 	if (QualityComboBox)
 	{
 		Settings->SetOverallScalabilityLevel(StringToQualityLevel(QualityComboBox->GetSelectedOption()));
@@ -322,6 +381,18 @@ void USDSSettingsMenuWidget::HandleApplyClicked()
 	if (InvertYCheckBox)
 	{
 		Settings->SetInvertY(InvertYCheckBox->IsChecked());
+	}
+	if (TouchSensitivitySlider)
+	{
+		Settings->SetTouchSensitivity(TouchSensitivitySlider->GetValue());
+	}
+	if (AutoFireCheckBox)
+	{
+		Settings->SetTouchAutoFire(AutoFireCheckBox->IsChecked());
+	}
+	if (ToggleAimCheckBox)
+	{
+		Settings->SetToggleAim(ToggleAimCheckBox->IsChecked());
 	}
 
 	Settings->ApplyAllSettings(this);

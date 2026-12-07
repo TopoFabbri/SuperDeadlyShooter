@@ -8,7 +8,9 @@
 #include "SuperDeadlyShooterGameModeBase.h"
 #include "UI/SDSEndingScreenWidget.h"
 #include "UI/SDSMasterHUDWidget.h"
+#include "UI/SDSPauseMenuWidget.h"
 #include "UI/SDSTelemetryOverlayWidget.h"
+#include "UI/SDSTouchControlsWidget.h"
 #include "UObject/ConstructorHelpers.h"
 #include "UObject/SoftObjectPath.h"
 #include "Weapons/SDSWeaponEquipmentComponent.h"
@@ -78,6 +80,8 @@ void ASDSPlayerController::SetupInputComponent()
 	if (InputComponent)
 	{
 		InputComponent->BindKey(EKeys::F9, IE_Pressed, this, &ASDSPlayerController::ToggleTelemetryOverlay);
+		InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASDSPlayerController::TogglePauseMenu).bExecuteWhenPaused = true;
+		InputComponent->BindKey(EKeys::Android_Back, IE_Pressed, this, &ASDSPlayerController::TogglePauseMenu).bExecuteWhenPaused = true;
 	}
 }
 
@@ -154,6 +158,111 @@ void ASDSPlayerController::EnsureMasterHUDWidget(APawn* InPawn)
 			MasterHUDWidget->BindToPlayer(SDSChar);
 		}
 	}
+
+	if (USDSTouchControlsWidget::ShouldShowTouchControls())
+	{
+		if (!TouchControlsWidget)
+		{
+			TouchControlsWidget = CreateWidget<USDSTouchControlsWidget>(this, USDSTouchControlsWidget::StaticClass());
+			if (TouchControlsWidget)
+			{
+				TouchControlsWidget->AddToViewport(5);
+			}
+		}
+
+		if (TouchControlsWidget)
+		{
+			if (ASDSPlayerCharacter* SDSChar = Cast<ASDSPlayerCharacter>(InPawn))
+			{
+				TouchControlsWidget->BindToPlayer(SDSChar);
+			}
+		}
+	}
+}
+
+void ASDSPlayerController::TogglePauseMenu()
+{
+	if (!IsLocalController())
+	{
+		return;
+	}
+
+	if (EndingScreenWidget && EndingScreenWidget->GetVisibility() == ESlateVisibility::Visible)
+	{
+		return;
+	}
+
+	SetPauseMenuOpen(!bIsPauseMenuOpen);
+}
+
+void ASDSPlayerController::SetPauseMenuOpen(bool bOpen)
+{
+	if (!IsLocalController() || bIsPauseMenuOpen == bOpen)
+	{
+		return;
+	}
+
+	bIsPauseMenuOpen = bOpen;
+
+	if (bOpen && !PauseMenuWidget)
+	{
+		PauseMenuWidget = CreateWidget<USDSPauseMenuWidget>(this, USDSPauseMenuWidget::StaticClass());
+		if (PauseMenuWidget)
+		{
+			PauseMenuWidget->OnResumeRequested.AddDynamic(this, &ASDSPlayerController::HandlePauseResumeRequested);
+			PauseMenuWidget->OnRestartRequested.AddDynamic(this, &ASDSPlayerController::RestartCurrentRun);
+			PauseMenuWidget->OnMainMenuRequested.AddDynamic(this, &ASDSPlayerController::ReturnToMainMenu);
+			PauseMenuWidget->AddToViewport(20);
+			PauseMenuWidget->SetVisibility(ESlateVisibility::Collapsed);
+		}
+	}
+
+	if (bOpen)
+	{
+		if (ASDSPlayerCharacter* SDSChar = Cast<ASDSPlayerCharacter>(GetPawn()))
+		{
+			if (USDSWeaponEquipmentComponent* WeaponComp = SDSChar->GetWeaponEquipmentComponent())
+			{
+				WeaponComp->StopFire();
+			}
+			SDSChar->SetSprinting(false);
+		}
+		if (PauseMenuWidget)
+		{
+			PauseMenuWidget->ResetToMainPauseView();
+			PauseMenuWidget->SetVisibility(ESlateVisibility::Visible);
+		}
+		if (TouchControlsWidget)
+		{
+			TouchControlsWidget->ResetTouchState();
+			TouchControlsWidget->SetVisibility(ESlateVisibility::Collapsed);
+		}
+		SetPause(true);
+		FInputModeGameAndUI InputMode;
+		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		SetInputMode(InputMode);
+		bShowMouseCursor = !USDSTouchControlsWidget::ShouldShowTouchControls();
+	}
+	else
+	{
+		if (PauseMenuWidget)
+		{
+			PauseMenuWidget->SetVisibility(ESlateVisibility::Collapsed);
+		}
+		if (TouchControlsWidget)
+		{
+			TouchControlsWidget->SetVisibility(ESlateVisibility::Visible);
+		}
+		SetPause(false);
+		FInputModeGameOnly InputMode;
+		SetInputMode(InputMode);
+		bShowMouseCursor = false;
+	}
+}
+
+void ASDSPlayerController::HandlePauseResumeRequested()
+{
+	SetPauseMenuOpen(false);
 }
 
 void ASDSPlayerController::BindGameModeDelegates()
@@ -183,6 +292,14 @@ void ASDSPlayerController::HandleEndingEvaluated(const FSDSEndingTier& Evaluated
 	if (MasterHUDWidget)
 	{
 		MasterHUDWidget->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	if (TouchControlsWidget)
+	{
+		TouchControlsWidget->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	if (bIsPauseMenuOpen)
+	{
+		SetPauseMenuOpen(false);
 	}
 
 	if (ASDSPlayerCharacter* SDSChar = Cast<ASDSPlayerCharacter>(GetPawn()))

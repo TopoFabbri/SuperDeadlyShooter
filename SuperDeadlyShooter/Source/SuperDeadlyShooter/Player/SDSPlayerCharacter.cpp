@@ -358,6 +358,60 @@ void ASDSPlayerCharacter::HandleLook(const FInputActionValue& Value)
 	PendingLookSway.Y = FMath::Clamp(LookAxis.Y * Sensitivity * InvertYMultiplier, -3.0f, 3.0f);
 }
 
+void ASDSPlayerCharacter::AddTouchLookInput(const FVector2D& TouchDelta)
+{
+	if (!Controller || TouchDelta.IsNearlyZero())
+	{
+		return;
+	}
+
+	// Convert screen-space pixel delta into controller rotation degrees
+	constexpr float TouchPixelsToDegrees = 0.14f;
+	float Sensitivity = (FirstPersonCamera ? FirstPersonCamera->GetLookSensitivity() : 1.0f) * TouchPixelsToDegrees;
+	float InvertYMultiplier = 1.0f;
+	if (const USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings())
+	{
+		Sensitivity *= Settings->GetTouchSensitivity();
+		if (bIsAiming)
+		{
+			Sensitivity *= Settings->GetAimSensitivityMultiplier();
+		}
+		InvertYMultiplier = Settings->GetInvertY() ? -1.0f : 1.0f;
+	}
+
+	const float YawInput = TouchDelta.X * Sensitivity;
+	const float PitchInput = TouchDelta.Y * Sensitivity * InvertYMultiplier;
+	AddControllerYawInput(YawInput);
+	AddControllerPitchInput(PitchInput);
+
+	PendingLookSway.X = FMath::Clamp(YawInput, -3.0f, 3.0f);
+	PendingLookSway.Y = FMath::Clamp(PitchInput, -3.0f, 3.0f);
+}
+
+void ASDSPlayerCharacter::SetSprinting(bool bNewSprinting)
+{
+	if (bIsSprinting == bNewSprinting)
+	{
+		return;
+	}
+	bIsSprinting = bNewSprinting;
+	UpdateMovementSpeed();
+}
+
+void ASDSPlayerCharacter::CycleWeaponSlot()
+{
+	if (!WeaponEquipmentComponent)
+	{
+		return;
+	}
+
+	const FGameplayTag CurrentSlot = WeaponEquipmentComponent->GetActiveSlotTag();
+	const FGameplayTag NextSlot = (CurrentSlot == SDSGameplayTags::Weapon_Slot_MainArm)
+		? SDSGameplayTags::Weapon_Slot_SideArm
+		: SDSGameplayTags::Weapon_Slot_MainArm;
+	WeaponEquipmentComponent->SwitchToSlot(NextSlot);
+}
+
 void ASDSPlayerCharacter::HandleFireStarted(const FInputActionValue& Value)
 {
 	if (WeaponEquipmentComponent)
@@ -534,6 +588,8 @@ void ASDSPlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	UpdateTouchAutoFire(DeltaTime);
+
 	ADSBlendAlpha = FMath::FInterpTo(ADSBlendAlpha, bIsAiming ? 1.0f : 0.0f, DeltaTime, 12.0f);
 	CurrentRecoilKickBack = FMath::FInterpTo(CurrentRecoilKickBack, 0.0f, DeltaTime, WeaponRecoilRecoverySpeed);
 	CurrentRecoilPitchUp = FMath::FInterpTo(CurrentRecoilPitchUp, 0.0f, DeltaTime, WeaponRecoilRecoverySpeed);
@@ -646,13 +702,84 @@ void ASDSPlayerCharacter::SetAiming(bool bNewAiming)
 		FirstPersonCamera->SetAiming(bIsAiming, ActiveWeapon ? ActiveWeapon->ADSFOVOverride : 0.0f);
 	}
 
-	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
-	{
-		const float SpeedMultiplier = (bIsAiming && ActiveWeapon) ? ActiveWeapon->ADSMovementSpeedMultiplier : 1.0f;
-		MoveComp->MaxWalkSpeed = BaseWalkSpeed * SpeedMultiplier;
-	}
+	UpdateMovementSpeed();
 
 	OnAimStateChanged.Broadcast(bIsAiming);
+}
+
+void ASDSPlayerCharacter::UpdateMovementSpeed()
+{
+	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
+	{
+		const USDSWeaponDataAsset* ActiveWeapon = WeaponEquipmentComponent ? WeaponEquipmentComponent->GetActiveWeaponData() : nullptr;
+		float SpeedMultiplier = 1.0f;
+		if (bIsAiming && ActiveWeapon)
+		{
+			SpeedMultiplier = ActiveWeapon->ADSMovementSpeedMultiplier;
+		}
+		else if (bIsSprinting)
+		{
+			SpeedMultiplier = SprintSpeedMultiplier;
+		}
+		MoveComp->MaxWalkSpeed = BaseWalkSpeed * SpeedMultiplier;
+	}
+}
+
+void ASDSPlayerCharacter::UpdateTouchAutoFire(float DeltaTime)
+{
+	const USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings();
+	const bool bAutoFireEnabled = Settings && Settings->GetTouchAutoFire();
+	const bool bDead = Implements<USDSDamageableInterface>() && ISDSDamageableInterface::Execute_IsDead(this);
+
+	if (!bAutoFireEnabled || bDead || !WeaponEquipmentComponent || !Controller)
+	{
+		if (bIsAutoFiring)
+		{
+			bIsAutoFiring = false;
+			if (WeaponEquipmentComponent)
+			{
+				WeaponEquipmentComponent->StopFire();
+			}
+		}
+		return;
+	}
+
+	AutoFireTraceElapsed += DeltaTime;
+	if (AutoFireTraceElapsed < 0.1f)
+	{
+		return;
+	}
+	AutoFireTraceElapsed = 0.0f;
+
+	FVector ViewLoc;
+	FRotator ViewRot;
+	Controller->GetPlayerViewPoint(ViewLoc, ViewRot);
+	const FVector TraceEnd = ViewLoc + ViewRot.Vector() * 6000.0f;
+
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(SDSTouchAutoFire), false, this);
+	bool bHasEnemyTarget = false;
+	if (GetWorld() && GetWorld()->LineTraceSingleByChannel(Hit, ViewLoc, TraceEnd, ECC_Visibility, Params))
+	{
+		if (const ASDSBaseCharacter* HitChar = Cast<ASDSBaseCharacter>(Hit.GetActor()))
+		{
+			if (HitChar != this && !ISDSDamageableInterface::Execute_IsDead(HitChar))
+			{
+				bHasEnemyTarget = true;
+			}
+		}
+	}
+
+	if (bHasEnemyTarget && !bIsAutoFiring)
+	{
+		bIsAutoFiring = true;
+		WeaponEquipmentComponent->StartFire();
+	}
+	else if (!bHasEnemyTarget && bIsAutoFiring)
+	{
+		bIsAutoFiring = false;
+		WeaponEquipmentComponent->StopFire();
+	}
 }
 
 void ASDSPlayerCharacter::EnsureProceduralThirdPersonVisuals()
