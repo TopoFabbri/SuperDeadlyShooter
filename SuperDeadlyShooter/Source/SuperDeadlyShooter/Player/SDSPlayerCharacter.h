@@ -122,6 +122,15 @@ protected:
 	TObjectPtr<UInputAction> LookAction;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
+	TObjectPtr<UInputAction> GamepadLookAction;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Input|Gamepad")
+	float GamepadLookSensitivity = 120.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Input|Gamepad")
+	float GamepadStickDeadzone = 0.2f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> JumpAction;
 
 	// Extensibility input hooks for Sessions 05-20
@@ -154,6 +163,7 @@ protected:
 
 	void HandleMove(const FInputActionValue& Value);
 	void HandleLook(const FInputActionValue& Value);
+	void HandleGamepadLook(const FInputActionValue& Value);
 
 	// Virtual hooks for future sessions
 	virtual void HandleFireStarted(const FInputActionValue& Value);

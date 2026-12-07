@@ -256,10 +256,20 @@ void USDSTouchControlsWidget::NativeTick(const FGeometry& MyGeometry, float InDe
 			Player->SetSprinting(false);
 		}
 	}
+
+	if (MovePointerIndex == INDEX_NONE && LookPointerIndex == INDEX_NONE)
+	{
+		TimeSinceLastTouchInput += InDeltaTime;
+	}
+
+	const float TargetOpacity = (TimeSinceLastTouchInput >= TouchFadeDelaySeconds) ? 0.0f : 1.0f;
+	CurrentTouchOpacity = FMath::FInterpTo(CurrentTouchOpacity, TargetOpacity, InDeltaTime, TouchFadeInterpSpeed);
+	SetRenderOpacity(CurrentTouchOpacity);
 }
 
 FReply USDSTouchControlsWidget::NativeOnTouchStarted(const FGeometry& InGeometry, const FPointerEvent& InGestureEvent)
 {
+	NotifyTouchActivity();
 	const int32 PointerId = InGestureEvent.GetPointerIndex();
 	const FVector2D LocalPos = InGeometry.AbsoluteToLocal(InGestureEvent.GetScreenSpacePosition());
 	const FVector2D LocalSize = InGeometry.GetLocalSize();
@@ -285,6 +295,7 @@ FReply USDSTouchControlsWidget::NativeOnTouchStarted(const FGeometry& InGeometry
 
 FReply USDSTouchControlsWidget::NativeOnTouchMoved(const FGeometry& InGeometry, const FPointerEvent& InGestureEvent)
 {
+	NotifyTouchActivity();
 	const int32 PointerId = InGestureEvent.GetPointerIndex();
 	const FVector2D LocalPos = InGeometry.AbsoluteToLocal(InGestureEvent.GetScreenSpacePosition());
 
@@ -316,6 +327,7 @@ FReply USDSTouchControlsWidget::NativeOnTouchMoved(const FGeometry& InGeometry, 
 
 FReply USDSTouchControlsWidget::NativeOnTouchEnded(const FGeometry& InGeometry, const FPointerEvent& InGestureEvent)
 {
+	NotifyTouchActivity();
 	const int32 PointerId = InGestureEvent.GetPointerIndex();
 
 	if (PointerId == MovePointerIndex)
@@ -404,8 +416,14 @@ void USDSTouchControlsWidget::ResetJoystick()
 	}
 }
 
+void USDSTouchControlsWidget::NotifyTouchActivity()
+{
+	TimeSinceLastTouchInput = 0.0f;
+}
+
 void USDSTouchControlsWidget::HandleFirePressed()
 {
+	NotifyTouchActivity();
 	if (ASDSPlayerCharacter* Player = BoundPlayer.Get())
 	{
 		if (USDSWeaponEquipmentComponent* WeaponComp = Player->GetWeaponEquipmentComponent())
@@ -428,6 +446,7 @@ void USDSTouchControlsWidget::HandleFireReleased()
 
 void USDSTouchControlsWidget::HandleADSPressed()
 {
+	NotifyTouchActivity();
 	if (ASDSPlayerCharacter* Player = BoundPlayer.Get())
 	{
 		const USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings();
@@ -451,6 +470,7 @@ void USDSTouchControlsWidget::HandleADSReleased()
 
 void USDSTouchControlsWidget::HandleJumpPressed()
 {
+	NotifyTouchActivity();
 	if (ASDSPlayerCharacter* Player = BoundPlayer.Get())
 	{
 		Player->Jump();
@@ -467,6 +487,7 @@ void USDSTouchControlsWidget::HandleJumpReleased()
 
 void USDSTouchControlsWidget::HandleReloadClicked()
 {
+	NotifyTouchActivity();
 	if (ASDSPlayerCharacter* Player = BoundPlayer.Get())
 	{
 		if (USDSWeaponEquipmentComponent* WeaponComp = Player->GetWeaponEquipmentComponent())
@@ -478,6 +499,7 @@ void USDSTouchControlsWidget::HandleReloadClicked()
 
 void USDSTouchControlsWidget::HandleMeleeClicked()
 {
+	NotifyTouchActivity();
 	if (ASDSPlayerCharacter* Player = BoundPlayer.Get())
 	{
 		Player->SetAiming(false);
@@ -490,6 +512,7 @@ void USDSTouchControlsWidget::HandleMeleeClicked()
 
 void USDSTouchControlsWidget::HandleInteractClicked()
 {
+	NotifyTouchActivity();
 	if (ASDSPlayerCharacter* Player = BoundPlayer.Get())
 	{
 		if (USDSInteractionScannerComponent* Scanner = Player->GetInteractionScannerComponent())
@@ -501,6 +524,7 @@ void USDSTouchControlsWidget::HandleInteractClicked()
 
 void USDSTouchControlsWidget::HandleWeaponSwitchClicked()
 {
+	NotifyTouchActivity();
 	if (ASDSPlayerCharacter* Player = BoundPlayer.Get())
 	{
 		Player->CycleWeaponSlot();
@@ -509,6 +533,7 @@ void USDSTouchControlsWidget::HandleWeaponSwitchClicked()
 
 void USDSTouchControlsWidget::HandleCameraToggleClicked()
 {
+	NotifyTouchActivity();
 	if (ASDSPlayerCharacter* Player = BoundPlayer.Get())
 	{
 		if (USDSCameraComponent* Cam = Player->GetSDSCameraComponent())
@@ -520,6 +545,7 @@ void USDSTouchControlsWidget::HandleCameraToggleClicked()
 
 void USDSTouchControlsWidget::HandlePauseClicked()
 {
+	NotifyTouchActivity();
 	ResetTouchState();
 	if (ASDSPlayerController* PC = Cast<ASDSPlayerController>(GetOwningPlayer()))
 	{

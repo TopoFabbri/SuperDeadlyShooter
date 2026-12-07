@@ -226,6 +226,7 @@ void ASDSPlayerCharacter::EnsureDefaultInputAssets()
 {
 	if (!MoveAction) { MoveAction = SDSInputHelpers::MakeAction(this, TEXT("IA_Move"), EInputActionValueType::Axis2D); }
 	if (!LookAction) { LookAction = SDSInputHelpers::MakeAction(this, TEXT("IA_Look"), EInputActionValueType::Axis2D); }
+	if (!GamepadLookAction) { GamepadLookAction = SDSInputHelpers::MakeAction(this, TEXT("IA_GamepadLook"), EInputActionValueType::Axis2D); }
 	if (!JumpAction) { JumpAction = SDSInputHelpers::MakeAction(this, TEXT("IA_Jump"), EInputActionValueType::Boolean); }
 	if (!FireAction) { FireAction = SDSInputHelpers::MakeAction(this, TEXT("IA_Fire"), EInputActionValueType::Boolean); }
 	if (!ReloadAction) { ReloadAction = SDSInputHelpers::MakeAction(this, TEXT("IA_Reload"), EInputActionValueType::Boolean); }
@@ -272,6 +273,34 @@ void ASDSPlayerCharacter::EnsureDefaultInputAssets()
 		SDSInputHelpers::MapKey(DefaultMappingContext, ToggleCameraAction, EKeys::P);
 		SDSInputHelpers::MapKey(DefaultMappingContext, SwapShoulderAction, EKeys::Tab);
 		SDSInputHelpers::MapKey(DefaultMappingContext, AimAction, EKeys::RightMouseButton);
+
+		// Gamepad Movement & Look
+		SDSInputHelpers::MapKey(DefaultMappingContext, MoveAction, EKeys::Gamepad_Left2D);
+		{
+			FEnhancedActionKeyMapping& GamepadLookMapping = DefaultMappingContext->MapKey(GamepadLookAction, EKeys::Gamepad_Right2D);
+			UInputModifierDeadZone* DeadZone = NewObject<UInputModifierDeadZone>(DefaultMappingContext);
+			DeadZone->LowerThreshold = GamepadStickDeadzone;
+			GamepadLookMapping.Modifiers.Add(DeadZone);
+
+			UInputModifierNegate* NegateY = NewObject<UInputModifierNegate>(DefaultMappingContext);
+			NegateY->bX = false;
+			NegateY->bY = true;
+			NegateY->bZ = false;
+			GamepadLookMapping.Modifiers.Add(NegateY);
+		}
+
+		// Gamepad Actions
+		SDSInputHelpers::MapKey(DefaultMappingContext, JumpAction, EKeys::Gamepad_FaceButton_Bottom);
+		SDSInputHelpers::MapKey(DefaultMappingContext, FireAction, EKeys::Gamepad_RightTrigger);
+		SDSInputHelpers::MapKey(DefaultMappingContext, AimAction, EKeys::Gamepad_LeftTrigger);
+		SDSInputHelpers::MapKey(DefaultMappingContext, ReloadAction, EKeys::Gamepad_FaceButton_Left);
+		SDSInputHelpers::MapKey(DefaultMappingContext, InteractAction, EKeys::Gamepad_FaceButton_Right);
+		SDSInputHelpers::MapKey(DefaultMappingContext, MeleeAction, EKeys::Gamepad_RightThumbstick);
+		SDSInputHelpers::MapKey(DefaultMappingContext, SwitchWeaponAction, EKeys::Gamepad_DPad_Up);
+		SDSInputHelpers::MapKey(DefaultMappingContext, SwitchWeaponAction, EKeys::Gamepad_DPad_Down, true);
+		SDSInputHelpers::MapKey(DefaultMappingContext, EquipItemAction, EKeys::Gamepad_LeftShoulder);
+		SDSInputHelpers::MapKey(DefaultMappingContext, ToggleCameraAction, EKeys::Gamepad_DPad_Left);
+		SDSInputHelpers::MapKey(DefaultMappingContext, SwapShoulderAction, EKeys::Gamepad_RightShoulder);
 	}
 }
 
@@ -300,6 +329,7 @@ void ASDSPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 
 	EnhancedInput->BindAction(MoveAction, ETriggerEvent::Triggered, this, &ASDSPlayerCharacter::HandleMove);
 	EnhancedInput->BindAction(LookAction, ETriggerEvent::Triggered, this, &ASDSPlayerCharacter::HandleLook);
+	EnhancedInput->BindAction(GamepadLookAction, ETriggerEvent::Triggered, this, &ASDSPlayerCharacter::HandleGamepadLook);
 	EnhancedInput->BindAction(JumpAction, ETriggerEvent::Started, this, &ACharacter::Jump);
 	EnhancedInput->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
 
@@ -356,6 +386,20 @@ void ASDSPlayerCharacter::HandleLook(const FInputActionValue& Value)
 
 	PendingLookSway.X = FMath::Clamp(LookAxis.X * Sensitivity, -3.0f, 3.0f);
 	PendingLookSway.Y = FMath::Clamp(LookAxis.Y * Sensitivity * InvertYMultiplier, -3.0f, 3.0f);
+}
+
+void ASDSPlayerCharacter::HandleGamepadLook(const FInputActionValue& Value)
+{
+	const FVector2D LookAxis = Value.Get<FVector2D>();
+	if (!Controller || LookAxis.IsNearlyZero() || !GetWorld())
+	{
+		return;
+	}
+
+	const float DeltaSeconds = GetWorld()->GetDeltaSeconds();
+	const float Scale = GamepadLookSensitivity * DeltaSeconds;
+	AddControllerYawInput(LookAxis.X * Scale);
+	AddControllerPitchInput(LookAxis.Y * Scale);
 }
 
 void ASDSPlayerCharacter::AddTouchLookInput(const FVector2D& TouchDelta)

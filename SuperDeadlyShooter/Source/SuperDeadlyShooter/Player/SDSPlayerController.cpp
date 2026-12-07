@@ -82,6 +82,7 @@ void ASDSPlayerController::SetupInputComponent()
 		InputComponent->BindKey(EKeys::F9, IE_Pressed, this, &ASDSPlayerController::ToggleTelemetryOverlay);
 		InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASDSPlayerController::TogglePauseMenu).bExecuteWhenPaused = true;
 		InputComponent->BindKey(EKeys::Android_Back, IE_Pressed, this, &ASDSPlayerController::TogglePauseMenu).bExecuteWhenPaused = true;
+		InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ASDSPlayerController::TogglePauseMenu).bExecuteWhenPaused = true;
 	}
 }
 

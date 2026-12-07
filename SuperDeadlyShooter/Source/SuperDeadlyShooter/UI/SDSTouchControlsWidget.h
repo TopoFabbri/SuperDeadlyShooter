@@ -47,6 +47,7 @@ private:
 
 	void UpdateJoystickVisuals();
 	void ResetJoystick();
+	void NotifyTouchActivity();
 
 	UFUNCTION()
 	void HandleFirePressed();
@@ -129,4 +130,9 @@ private:
 
 	static constexpr float JoystickMaxRadius = 70.0f;
 	static constexpr float SprintThreshold = 0.85f;
+	static constexpr float TouchFadeDelaySeconds = 2.0f;
+	static constexpr float TouchFadeInterpSpeed = 6.0f;
+
+	float TimeSinceLastTouchInput = 0.0f;
+	float CurrentTouchOpacity = 1.0f;
 };
