@@ -1,9 +1,11 @@
 #include "UI/SDSSettingsMenuWidget.h"
 
+#include "Blueprint/WidgetTree.h"
 #include "Components/Button.h"
 #include "Components/CheckBox.h"
 #include "Components/ComboBoxString.h"
 #include "Components/HorizontalBox.h"
+#include "Components/PanelWidget.h"
 #include "Components/Slider.h"
 #include "Components/TextBlock.h"
 #include "Core/SDSGameUserSettings.h"
@@ -68,6 +70,74 @@ void USDSSettingsMenuWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 	SetIsFocusable(true);
+
+	TArray<UWidget*> CollectedControls;
+	if (WidgetTree && WidgetTree->RootWidget)
+	{
+		TFunction<void(UWidget*)> CollectControls = [&](UWidget* Widget)
+		{
+			if (!Widget)
+			{
+				return;
+			}
+			const ESlateVisibility Vis = Widget->GetVisibility();
+			if (Vis == ESlateVisibility::Collapsed || Vis == ESlateVisibility::Hidden)
+			{
+				return;
+			}
+			if (Widget->IsA<UComboBoxString>() || Widget->IsA<USlider>() || Widget->IsA<UCheckBox>())
+			{
+				CollectedControls.Add(Widget);
+				return;
+			}
+			if (UPanelWidget* Panel = Cast<UPanelWidget>(Widget))
+			{
+				const int32 NumChildren = Panel->GetChildrenCount();
+				for (int32 i = 0; i < NumChildren; ++i)
+				{
+					CollectControls(Panel->GetChildAt(i));
+				}
+			}
+		};
+		CollectControls(WidgetTree->RootWidget);
+	}
+
+	for (int32 i = 0; i + 1 < CollectedControls.Num(); ++i)
+	{
+		CollectedControls[i]->SetNavigationRuleExplicit(EUINavigation::Down, CollectedControls[i + 1]);
+		CollectedControls[i + 1]->SetNavigationRuleExplicit(EUINavigation::Up, CollectedControls[i]);
+	}
+
+	FirstNavigableControl = CollectedControls.Num() > 0 ? CollectedControls[0] : nullptr;
+
+	if (CollectedControls.Num() > 0)
+	{
+		UWidget* LastControl = CollectedControls.Last();
+		if (ApplyButton)
+		{
+			LastControl->SetNavigationRuleExplicit(EUINavigation::Down, ApplyButton);
+			ApplyButton->SetNavigationRuleExplicit(EUINavigation::Up, LastControl);
+		}
+		if (ResetDefaultsButton)
+		{
+			ResetDefaultsButton->SetNavigationRuleExplicit(EUINavigation::Up, LastControl);
+		}
+		if (BackButton)
+		{
+			BackButton->SetNavigationRuleExplicit(EUINavigation::Up, LastControl);
+		}
+	}
+
+	if (ApplyButton && ResetDefaultsButton)
+	{
+		ApplyButton->SetNavigationRuleExplicit(EUINavigation::Right, ResetDefaultsButton);
+		ResetDefaultsButton->SetNavigationRuleExplicit(EUINavigation::Left, ApplyButton);
+	}
+	if (ResetDefaultsButton && BackButton)
+	{
+		ResetDefaultsButton->SetNavigationRuleExplicit(EUINavigation::Right, BackButton);
+		BackButton->SetNavigationRuleExplicit(EUINavigation::Left, ResetDefaultsButton);
+	}
 
 	PopulateComboBoxes();
 
@@ -300,9 +370,13 @@ void USDSSettingsMenuWidget::RefreshFromSettings()
 
 void USDSSettingsMenuWidget::FocusDefaultWidget()
 {
-	if (MasterVolumeSlider)
+	if (UWidget* Target = FirstNavigableControl.Get())
 	{
-		MasterVolumeSlider->SetUserFocus(GetOwningPlayer());
+		Target->SetUserFocus(GetOwningPlayer());
+	}
+	else if (QualityComboBox)
+	{
+		QualityComboBox->SetUserFocus(GetOwningPlayer());
 	}
 	else if (ApplyButton)
 	{
@@ -315,6 +389,11 @@ FReply USDSSettingsMenuWidget::NativeOnKeyDown(const FGeometry& InGeometry, cons
 	if (InKeyEvent.GetKey() == EKeys::Gamepad_FaceButton_Right)
 	{
 		HandleBackClicked();
+		return FReply::Handled();
+	}
+	if (InKeyEvent.GetKey() == EKeys::Gamepad_FaceButton_Top)
+	{
+		HandleApplyClicked();
 		return FReply::Handled();
 	}
 	return Super::NativeOnKeyDown(InGeometry, InKeyEvent);

@@ -397,9 +397,19 @@ void ASDSPlayerCharacter::HandleGamepadLook(const FInputActionValue& Value)
 	}
 
 	const float DeltaSeconds = GetWorld()->GetDeltaSeconds();
-	const float Scale = GamepadLookSensitivity * DeltaSeconds;
+	float Scale = GamepadLookSensitivity * DeltaSeconds;
+	float InvertYMultiplier = 1.0f;
+	if (const USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings())
+	{
+		Scale *= Settings->GetMouseSensitivity();
+		if (bIsAiming)
+		{
+			Scale *= Settings->GetAimSensitivityMultiplier();
+		}
+		InvertYMultiplier = Settings->GetInvertY() ? -1.0f : 1.0f;
+	}
 	AddControllerYawInput(LookAxis.X * Scale);
-	AddControllerPitchInput(LookAxis.Y * Scale);
+	AddControllerPitchInput(LookAxis.Y * Scale * InvertYMultiplier);
 }
 
 void ASDSPlayerCharacter::AddTouchLookInput(const FVector2D& TouchDelta)

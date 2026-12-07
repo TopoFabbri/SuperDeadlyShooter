@@ -131,4 +131,6 @@ private:
 
 	UFUNCTION()
 	void HandleBackClicked();
+
+	TWeakObjectPtr<UWidget> FirstNavigableControl;
 };
