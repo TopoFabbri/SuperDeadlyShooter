@@ -48,6 +48,7 @@ public:
 protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<USDSCrosshairInteractionWidget> CrosshairWidget;
@@ -102,6 +103,9 @@ protected:
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> SurvivalTimerHookText;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> FPSText;
 
 private:
 	UFUNCTION()
@@ -158,4 +162,6 @@ private:
 	TWeakObjectPtr<UAbilitySystemComponent> BoundASC;
 	FDelegateHandle KeyTagDelegateHandle;
 	FTimerHandle AlertToastTimerHandle;
+	float FPSAccumulatedTime = 0.0f;
+	int32 FPSAccumulatedFrames = 0;
 };

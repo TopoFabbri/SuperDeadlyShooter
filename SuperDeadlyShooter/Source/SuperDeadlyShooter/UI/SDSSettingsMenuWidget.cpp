@@ -261,6 +261,11 @@ void USDSSettingsMenuWidget::RefreshFromSettings()
 		QualityComboBox->SetSelectedOption(QualityLevelToString(Settings->GetOverallScalabilityLevel()));
 	}
 
+	if (ShowFPSCheckBox)
+	{
+		ShowFPSCheckBox->SetIsChecked(Settings->bShowFPS);
+	}
+
 	if (MouseSensitivitySlider)
 	{
 		MouseSensitivitySlider->SetValue(Settings->GetMouseSensitivity());
@@ -373,6 +378,10 @@ void USDSSettingsMenuWidget::HandleApplyClicked()
 	if (QualityComboBox)
 	{
 		Settings->SetOverallScalabilityLevel(StringToQualityLevel(QualityComboBox->GetSelectedOption()));
+	}
+	if (ShowFPSCheckBox)
+	{
+		Settings->bShowFPS = ShowFPSCheckBox->IsChecked();
 	}
 	if (MouseSensitivitySlider)
 	{

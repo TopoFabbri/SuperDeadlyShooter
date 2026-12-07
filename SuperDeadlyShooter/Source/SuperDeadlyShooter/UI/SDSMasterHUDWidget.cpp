@@ -9,6 +9,7 @@
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "Core/SDSGameplayTags.h"
+#include "Core/SDSGameUserSettings.h"
 #include "EngineUtils.h"
 #include "Interaction/SDSInteractionScannerComponent.h"
 #include "Player/SDSPlayerCharacter.h"
@@ -83,6 +84,37 @@ void USDSMasterHUDWidget::NativeDestruct()
 	}
 
 	Super::NativeDestruct();
+}
+
+void USDSMasterHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+
+	if (!FPSText)
+	{
+		return;
+	}
+
+	const USDSGameUserSettings* Settings = Cast<USDSGameUserSettings>(UGameUserSettings::GetGameUserSettings());
+	if (!Settings || !Settings->bShowFPS)
+	{
+		FPSText->SetVisibility(ESlateVisibility::Collapsed);
+		FPSAccumulatedTime = 0.0f;
+		FPSAccumulatedFrames = 0;
+		return;
+	}
+
+	FPSText->SetVisibility(ESlateVisibility::HitTestInvisible);
+	FPSAccumulatedTime += InDeltaTime;
+	++FPSAccumulatedFrames;
+
+	if (FPSAccumulatedTime >= 0.25f)
+	{
+		const int32 RoundedFPS = FMath::RoundToInt(static_cast<float>(FPSAccumulatedFrames) / FPSAccumulatedTime);
+		FPSText->SetText(FText::FromString(FString::Printf(TEXT("FPS: %d"), RoundedFPS)));
+		FPSAccumulatedTime = 0.0f;
+		FPSAccumulatedFrames = 0;
+	}
 }
 
 void USDSMasterHUDWidget::ShowAlertToast(const FText& Message, const FLinearColor& Color, float DurationSeconds)

@@ -64,6 +64,9 @@ protected:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget))
 	TObjectPtr<UComboBoxString> QualityComboBox;
 
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
+	TObjectPtr<UCheckBox> ShowFPSCheckBox;
+
 	// Controls
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget))
 	TObjectPtr<USlider> MouseSensitivitySlider;

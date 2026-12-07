@@ -114,4 +114,5 @@ void USDSGameUserSettings::SetToDefaults()
 	bToggleAim = false;
 	TouchSensitivity = 1.0f;
 	bTouchAutoFire = false;
+	bShowFPS = false;
 }

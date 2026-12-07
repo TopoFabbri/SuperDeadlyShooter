@@ -84,6 +84,9 @@ public:
 
 	virtual void SetToDefaults() override;
 
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Display")
+	bool bShowFPS = false;
+
 protected:
 	UPROPERTY(Config)
 	float MasterVolume = 1.0f;
