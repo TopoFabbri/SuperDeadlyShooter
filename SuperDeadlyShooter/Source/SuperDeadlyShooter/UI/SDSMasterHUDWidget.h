@@ -143,6 +143,11 @@ private:
 	UFUNCTION()
 	void HandleWeaponFired(USDSWeaponDataAsset* WeaponData, const FSDSWeaponFireResult& FireResult);
 
+	UFUNCTION()
+	void HandleInputHardwareDeviceChanged(const FPlatformUserId UserId, const FInputDeviceId DeviceId);
+
+	bool IsUsingGamepad() const;
+
 	void UpdateHealthDisplay(float CurrentHealth, float MaxHealth);
 	void UpdateArchetypeDisplay(const USDSCharacterArchetypeDataAsset* Archetype);
 	void UpdateAmmoDisplay(int32 CurrentClip, int32 CurrentReserve);
@@ -162,6 +167,10 @@ private:
 	TWeakObjectPtr<UAbilitySystemComponent> BoundASC;
 	FDelegateHandle KeyTagDelegateHandle;
 	FTimerHandle AlertToastTimerHandle;
+	TWeakObjectPtr<USDSInventoryItemDataAsset> LastObjectItem;
+	int32 LastObjectIndex = -1;
+	int32 LastObjectCount = 0;
+
 	float FPSAccumulatedTime = 0.0f;
 	int32 FPSAccumulatedFrames = 0;
 };

@@ -6,6 +6,7 @@
 #include "Components/CanvasPanelSlot.h"
 #include "Components/TextBlock.h"
 #include "Interaction/SDSInteractionScannerComponent.h"
+#include "GameFramework/InputDeviceSubsystem.h"
 #include "UI/SDSTouchControlsWidget.h"
 
 TSharedRef<SWidget> USDSCrosshairInteractionWidget::RebuildWidget()
@@ -68,8 +69,22 @@ TSharedRef<SWidget> USDSCrosshairInteractionWidget::RebuildWidget()
 	return Super::RebuildWidget();
 }
 
+void USDSCrosshairInteractionWidget::NativeConstruct()
+{
+	Super::NativeConstruct();
+
+	if (UInputDeviceSubsystem* InputDeviceSubsystem = UInputDeviceSubsystem::Get())
+	{
+		InputDeviceSubsystem->OnInputHardwareDeviceChanged.AddUniqueDynamic(this, &USDSCrosshairInteractionWidget::HandleInputHardwareDeviceChanged);
+	}
+}
+
 void USDSCrosshairInteractionWidget::NativeDestruct()
 {
+	if (UInputDeviceSubsystem* InputDeviceSubsystem = UInputDeviceSubsystem::Get())
+	{
+		InputDeviceSubsystem->OnInputHardwareDeviceChanged.RemoveDynamic(this, &USDSCrosshairInteractionWidget::HandleInputHardwareDeviceChanged);
+	}
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(FeedbackClearTimerHandle);
@@ -103,6 +118,10 @@ void USDSCrosshairInteractionWidget::BindToScanner(USDSInteractionScannerCompone
 
 void USDSCrosshairInteractionWidget::UpdateInteractionPrompt(bool bHasTarget, const FText& DisplayName, const FText& ActionPrompt)
 {
+	bLastHasTarget = bHasTarget;
+	LastDisplayName = DisplayName;
+	LastActionPrompt = ActionPrompt;
+
 	if (!InteractionPromptText)
 	{
 		return;
@@ -110,9 +129,20 @@ void USDSCrosshairInteractionWidget::UpdateInteractionPrompt(bool bHasTarget, co
 
 	if (bHasTarget)
 	{
-		const FText PromptTemplate = USDSTouchControlsWidget::ShouldShowTouchControls()
-			? NSLOCTEXT("SDSInteraction", "TouchPromptFormat", "{0} - [TAP] {1}")
-			: NSLOCTEXT("SDSInteraction", "PromptFormat", "{0} - [E] {1}");
+		FText PromptTemplate;
+		if (USDSTouchControlsWidget::ShouldShowTouchControls())
+		{
+			PromptTemplate = NSLOCTEXT("SDSInteraction", "TouchPromptFormat", "{0} - [TAP] {1}");
+		}
+		else if (IsUsingGamepad())
+		{
+			PromptTemplate = NSLOCTEXT("SDSInteraction", "GamepadPromptFormat", "{0} - [B] {1}");
+		}
+		else
+		{
+			PromptTemplate = NSLOCTEXT("SDSInteraction", "PromptFormat", "{0} - [E] {1}");
+		}
+
 		const FText Formatted = FText::Format(
 			PromptTemplate,
 			DisplayName,
@@ -192,4 +222,20 @@ void USDSCrosshairInteractionWidget::NativeTick(const FGeometry& MyGeometry, flo
 	{
 		CrosshairReticle->SetRenderScale(FVector2D(CurrentReticleScale, CurrentReticleScale));
 	}
+}
+
+void USDSCrosshairInteractionWidget::HandleInputHardwareDeviceChanged(const FPlatformUserId UserId, const FInputDeviceId DeviceId)
+{
+	UpdateInteractionPrompt(bLastHasTarget, LastDisplayName, LastActionPrompt);
+}
+
+bool USDSCrosshairInteractionWidget::IsUsingGamepad() const
+{
+	if (const UInputDeviceSubsystem* InputDeviceSubsystem = UInputDeviceSubsystem::Get())
+	{
+		const FPlatformUserId UserId = GetOwningLocalPlayer() ? GetOwningLocalPlayer()->GetPlatformUserId() : PLATFORMUSERID_NONE;
+		const FHardwareDeviceIdentifier Device = InputDeviceSubsystem->GetMostRecentlyUsedHardwareDevice(UserId);
+		return Device.PrimaryDeviceType == EHardwareDevicePrimaryType::Gamepad;
+	}
+	return false;
 }

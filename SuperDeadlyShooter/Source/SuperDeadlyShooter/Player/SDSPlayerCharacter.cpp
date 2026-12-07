@@ -296,8 +296,7 @@ void ASDSPlayerCharacter::EnsureDefaultInputAssets()
 		SDSInputHelpers::MapKey(DefaultMappingContext, ReloadAction, EKeys::Gamepad_FaceButton_Left);
 		SDSInputHelpers::MapKey(DefaultMappingContext, InteractAction, EKeys::Gamepad_FaceButton_Right);
 		SDSInputHelpers::MapKey(DefaultMappingContext, MeleeAction, EKeys::Gamepad_RightThumbstick);
-		SDSInputHelpers::MapKey(DefaultMappingContext, SwitchWeaponAction, EKeys::Gamepad_DPad_Up);
-		SDSInputHelpers::MapKey(DefaultMappingContext, SwitchWeaponAction, EKeys::Gamepad_DPad_Down, true);
+		SDSInputHelpers::MapKey(DefaultMappingContext, SwitchWeaponAction, EKeys::Gamepad_FaceButton_Top);
 		SDSInputHelpers::MapKey(DefaultMappingContext, EquipItemAction, EKeys::Gamepad_LeftShoulder);
 		SDSInputHelpers::MapKey(DefaultMappingContext, ToggleCameraAction, EKeys::Gamepad_DPad_Left);
 		SDSInputHelpers::MapKey(DefaultMappingContext, SwapShoulderAction, EKeys::Gamepad_RightShoulder);

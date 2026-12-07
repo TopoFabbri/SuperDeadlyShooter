@@ -32,6 +32,7 @@ public:
 
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
+	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 	virtual void NativeDestruct() override;
 
@@ -42,6 +43,10 @@ private:
 	UFUNCTION()
 	void HandleInteractionFeedback(const FText& FeedbackText);
 
+	UFUNCTION()
+	void HandleInputHardwareDeviceChanged(const FPlatformUserId UserId, const FInputDeviceId DeviceId);
+
+	bool IsUsingGamepad() const;
 	void ClearInteractionFeedback();
 
 	UPROPERTY()
@@ -56,6 +61,10 @@ private:
 	FTimerHandle FeedbackClearTimerHandle;
 
 	TWeakObjectPtr<USDSInteractionScannerComponent> BoundScanner;
+
+	bool bLastHasTarget = false;
+	FText LastDisplayName;
+	FText LastActionPrompt;
 
 	float TargetBaseScale = 1.0f;
 	float CurrentReticleScale = 1.0f;

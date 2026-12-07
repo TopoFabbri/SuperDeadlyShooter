@@ -1,4 +1,6 @@
 #include "UI/SDSMasterHUDWidget.h"
+
+#include "GameFramework/InputDeviceSubsystem.h"
 #include "Inventory/SDSInventoryComponent.h"
 #include "Inventory/SDSInventoryItemDataAsset.h"
 
@@ -11,6 +13,7 @@
 #include "Core/SDSGameplayTags.h"
 #include "Core/SDSGameUserSettings.h"
 #include "EngineUtils.h"
+#include "GameFramework/InputDeviceSubsystem.h"
 #include "Interaction/SDSInteractionScannerComponent.h"
 #include "Player/SDSPlayerCharacter.h"
 #include "Quest/SDSDestinyDoor.h"
@@ -24,10 +27,29 @@ void USDSMasterHUDWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+
+	if (UInputDeviceSubsystem* InputDeviceSubsystem = UInputDeviceSubsystem::Get())
+	{
+		InputDeviceSubsystem->OnInputHardwareDeviceChanged.AddUniqueDynamic(this, &USDSMasterHUDWidget::HandleInputHardwareDeviceChanged);
+	}
+
+	if (UInputDeviceSubsystem* InputDeviceSubsystem = UInputDeviceSubsystem::Get())
+	{
+		InputDeviceSubsystem->OnInputHardwareDeviceChanged.AddUniqueDynamic(this, &USDSMasterHUDWidget::HandleInputHardwareDeviceChanged);
+	}
 }
 
 void USDSMasterHUDWidget::NativeDestruct()
 {
+	if (UInputDeviceSubsystem* InputDeviceSubsystem = UInputDeviceSubsystem::Get())
+	{
+		InputDeviceSubsystem->OnInputHardwareDeviceChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleInputHardwareDeviceChanged);
+	}
+
+	if (UInputDeviceSubsystem* InputDeviceSubsystem = UInputDeviceSubsystem::Get())
+	{
+		InputDeviceSubsystem->OnInputHardwareDeviceChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleInputHardwareDeviceChanged);
+	}
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(AlertToastTimerHandle);
@@ -128,6 +150,10 @@ void USDSMasterHUDWidget::ShowAlertToast(const FText& Message, const FLinearColo
 	AlertToastHookText->SetColorAndOpacity(FSlateColor(Color));
 	AlertToastHookText->SetVisibility(Message.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 
+	if (UInputDeviceSubsystem* InputDeviceSubsystem = UInputDeviceSubsystem::Get())
+	{
+		InputDeviceSubsystem->OnInputHardwareDeviceChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleInputHardwareDeviceChanged);
+	}
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(AlertToastTimerHandle);
@@ -308,6 +334,10 @@ void USDSMasterHUDWidget::BindToPlayer(ASDSPlayerCharacter* InPlayer)
 	}
 
 	// Bind GameMode Kill Counter
+	if (UInputDeviceSubsystem* InputDeviceSubsystem = UInputDeviceSubsystem::Get())
+	{
+		InputDeviceSubsystem->OnInputHardwareDeviceChanged.RemoveDynamic(this, &USDSMasterHUDWidget::HandleInputHardwareDeviceChanged);
+	}
 	if (UWorld* World = GetWorld())
 	{
 		if (ASuperDeadlyShooterGameModeBase* GM = World->GetAuthGameMode<ASuperDeadlyShooterGameModeBase>())
@@ -394,6 +424,14 @@ void USDSMasterHUDWidget::HandleCurrentObjectChanged(USDSInventoryItemDataAsset*
 
 void USDSMasterHUDWidget::UpdateCurrentObjectDisplay(USDSInventoryItemDataAsset* NewItem, int32 NewIndex, int32 TotalCount)
 {
+	LastObjectItem = NewItem;
+	LastObjectIndex = NewIndex;
+	LastObjectCount = TotalCount;
+
+	LastObjectItem = NewItem;
+	LastObjectIndex = NewIndex;
+	LastObjectCount = TotalCount;
+
 	if (!InventoryItemSlotHookText)
 	{
 		return;
@@ -401,17 +439,19 @@ void USDSMasterHUDWidget::UpdateCurrentObjectDisplay(USDSInventoryItemDataAsset*
 
 	InventoryItemSlotHookText->SetVisibility(ESlateVisibility::HitTestInvisible);
 
+	const TCHAR* ObjectKeyPrefix = IsUsingGamepad() ? TEXT("[LB]") : TEXT("[Q]");
 	if (NewItem && TotalCount > 0 && NewIndex >= 0)
 	{
 		InventoryItemSlotHookText->SetText(FText::FromString(FString::Printf(
-			TEXT("[Q] OBJECT: %s (%d/%d)"),
+			TEXT("%s OBJECT: %s (%d/%d)"),
+			ObjectKeyPrefix,
 			*NewItem->ItemName.ToString(),
 			NewIndex + 1,
 			TotalCount)));
 	}
 	else
 	{
-		InventoryItemSlotHookText->SetText(FText::FromString(TEXT("[Q] OBJECT: NONE")));
+		InventoryItemSlotHookText->SetText(FText::FromString(FString::Printf(TEXT("%s OBJECT: NONE"), ObjectKeyPrefix)));
 	}
 }
 
@@ -455,12 +495,13 @@ void USDSMasterHUDWidget::UpdateWeaponSlotDisplays()
 
 	const FGameplayTag ActiveSlot = BoundWeaponComp->GetActiveSlotTag();
 	const bool bIsSideArmActive = (ActiveSlot == SDSGameplayTags::Weapon_Slot_SideArm);
+	const bool bUsingGamepad = IsUsingGamepad();
 
 	if (WeaponNameText)
 	{
 		if (const USDSWeaponDataAsset* ActiveWeapon = BoundWeaponComp->GetActiveWeaponData())
 		{
-			const TCHAR* SlotPrefix = bIsSideArmActive ? TEXT("[2]") : TEXT("[1]");
+			const TCHAR* SlotPrefix = bUsingGamepad ? TEXT("[Y]") : (bIsSideArmActive ? TEXT("[2]") : TEXT("[1]"));
 			WeaponNameText->SetText(FText::FromString(FString::Printf(TEXT("%s %s"), SlotPrefix, *ActiveWeapon->WeaponName.ToString())));
 		}
 		else
@@ -477,7 +518,7 @@ void USDSMasterHUDWidget::UpdateWeaponSlotDisplays()
 		FSDSWeaponSlotState SecondaryState;
 		if (BoundWeaponComp->GetSlotState(SecondarySlot, SecondaryState) && SecondaryState.WeaponData)
 		{
-			const TCHAR* SecondaryPrefix = bIsSideArmActive ? TEXT("[1]") : TEXT("[2]");
+			const TCHAR* SecondaryPrefix = bUsingGamepad ? TEXT("[Y]") : (bIsSideArmActive ? TEXT("[1]") : TEXT("[2]"));
 			SideArmSlotHookText->SetText(FText::FromString(FString::Printf(
 				TEXT("%s %s: %d / %d"),
 				SecondaryPrefix,
@@ -564,4 +605,21 @@ void USDSMasterHUDWidget::HandleWeaponFired(USDSWeaponDataAsset* WeaponData, con
 	{
 		CrosshairWidget->TriggerFireBloom();
 	}
+}
+
+void USDSMasterHUDWidget::HandleInputHardwareDeviceChanged(const FPlatformUserId UserId, const FInputDeviceId DeviceId)
+{
+	UpdateWeaponSlotDisplays();
+	UpdateCurrentObjectDisplay(LastObjectItem.Get(), LastObjectIndex, LastObjectCount);
+}
+
+bool USDSMasterHUDWidget::IsUsingGamepad() const
+{
+	if (const UInputDeviceSubsystem* InputDeviceSubsystem = UInputDeviceSubsystem::Get())
+	{
+		const FPlatformUserId UserId = GetOwningLocalPlayer() ? GetOwningLocalPlayer()->GetPlatformUserId() : PLATFORMUSERID_NONE;
+		const FHardwareDeviceIdentifier Device = InputDeviceSubsystem->GetMostRecentlyUsedHardwareDevice(UserId);
+		return Device.PrimaryDeviceType == EHardwareDevicePrimaryType::Gamepad;
+	}
+	return false;
 }
