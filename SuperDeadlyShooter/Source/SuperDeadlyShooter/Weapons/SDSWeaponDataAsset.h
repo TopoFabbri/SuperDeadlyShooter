@@ -12,6 +12,36 @@ class USoundBase;
 class USDSWeaponFireBehavior;
 
 /**
+ * Per-weapon tactical flashlight configuration.
+ */
+USTRUCT(BlueprintType)
+struct SUPERDEADLYSHOOTER_API FSDSWeaponFlashlightConfig
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Flashlight")
+	bool bHasFlashlight = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Flashlight")
+	FVector LocalOffset = FVector(30.f, 0.f, -2.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Flashlight", meta = (ClampMin = "0.0"))
+	float Intensity = 8000.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Flashlight", meta = (ClampMin = "0.0"))
+	float AttenuationRadius = 1800.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Flashlight", meta = (ClampMin = "0.0", ClampMax = "89.0"))
+	float InnerConeAngle = 14.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Flashlight", meta = (ClampMin = "0.0", ClampMax = "89.0"))
+	float OuterConeAngle = 32.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Flashlight")
+	FLinearColor LightColor = FLinearColor(1.0f, 0.96f, 0.88f, 1.0f);
+};
+
+/**
  * Data asset defining weapon stats, gameplay tags, ammo capacity, and firing behavior.
  */
 UCLASS(BlueprintType)
@@ -81,6 +111,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Audio")
 	TObjectPtr<USoundBase> EquipSound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Flashlight")
+	FSDSWeaponFlashlightConfig FlashlightConfig;
 
 	/** Creates a runtime preset configured as the default Purgatory Assault Rifle. */
 	UFUNCTION(BlueprintCallable, Category = "Weapon|Presets")

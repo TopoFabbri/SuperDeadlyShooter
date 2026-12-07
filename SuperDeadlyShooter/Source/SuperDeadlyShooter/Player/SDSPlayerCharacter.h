@@ -16,6 +16,8 @@ class USDSInventoryComponent;
 class USDSPlayerMeleeComponent;
 class USDSWeaponDataAsset;
 class USDSWeaponEquipmentComponent;
+class USDSWeaponFlashlightComponent;
+class USpotLightComponent;
 class USpringArmComponent;
 struct FSDSWeaponFireResult;
 
@@ -102,6 +104,12 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Weapon")
 	TObjectPtr<USDSWeaponEquipmentComponent> WeaponEquipmentComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Weapon")
+	TObjectPtr<USDSWeaponFlashlightComponent> WeaponFlashlightComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Weapon")
+	TObjectPtr<USpotLightComponent> WeaponFlashlightSpotLight;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction")
 	TObjectPtr<USDSInteractionScannerComponent> InteractionScannerComponent;
@@ -250,10 +258,14 @@ protected:
 	UFUNCTION()
 	void HandlePlayerDied(AActor* Victim, AActor* Killer, FGameplayTag DamageTypeTag);
 
+	UFUNCTION()
+	void HandleFlashlightStateChanged(bool bIsOn);
+
 private:
 	void EnsureProceduralThirdPersonVisuals();
 	void UpdateThirdPersonVisualVisibility(ESDSCameraPerspective Perspective);
 	void UpdateWeaponVisuals(USDSWeaponDataAsset* WeaponData);
+	void UpdateWeaponFlashlightVisuals();
 	void UpdateMovementSpeed();
 	void UpdateTouchAutoFire(float DeltaTime);
 

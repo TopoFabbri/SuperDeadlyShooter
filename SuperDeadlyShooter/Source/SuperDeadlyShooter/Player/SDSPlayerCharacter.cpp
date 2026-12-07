@@ -14,8 +14,10 @@
 #include "Inventory/SDSInventoryComponent.h"
 #include "Weapons/SDSWeaponDataAsset.h"
 #include "Weapons/SDSWeaponEquipmentComponent.h"
+#include "Weapons/SDSWeaponFlashlightComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
@@ -136,6 +138,15 @@ ASDSPlayerCharacter::ASDSPlayerCharacter()
 	MeleeComponent = CreateDefaultSubobject<USDSPlayerMeleeComponent>(TEXT("MeleeComponent"));
 
 	InventoryComponent = CreateDefaultSubobject<USDSInventoryComponent>(TEXT("InventoryComponent"));
+
+	WeaponFlashlightComponent = CreateDefaultSubobject<USDSWeaponFlashlightComponent>(TEXT("WeaponFlashlightComponent"));
+
+	WeaponFlashlightSpotLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("WeaponFlashlightSpotLight"));
+	WeaponFlashlightSpotLight->SetupAttachment(FirstPersonWeaponMesh);
+	WeaponFlashlightSpotLight->SetVisibility(false);
+	WeaponFlashlightSpotLight->SetCastShadows(false);
+	WeaponFlashlightSpotLight->SetAffectTranslucentLighting(false);
+	WeaponFlashlightSpotLight->SetMobility(EComponentMobility::Movable);
 }
 
 void ASDSPlayerCharacter::BeginPlay()
@@ -195,6 +206,11 @@ void ASDSPlayerCharacter::BeginPlay()
 		DamageHandler->OnDamageTaken.AddDynamic(this, &ASDSPlayerCharacter::HandlePlayerDamageTaken);
 		DamageHandler->OnCharacterDied.AddDynamic(this, &ASDSPlayerCharacter::HandlePlayerDied);
 	}
+	if (WeaponFlashlightComponent)
+	{
+		WeaponFlashlightComponent->OnFlashlightStateChanged.AddDynamic(this, &ASDSPlayerCharacter::HandleFlashlightStateChanged);
+	}
+	UpdateWeaponFlashlightVisuals();
 }
 
 void ASDSPlayerCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -217,6 +233,10 @@ void ASDSPlayerCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		DamageHandler->OnDamageTaken.RemoveDynamic(this, &ASDSPlayerCharacter::HandlePlayerDamageTaken);
 		DamageHandler->OnCharacterDied.RemoveDynamic(this, &ASDSPlayerCharacter::HandlePlayerDied);
+	}
+	if (WeaponFlashlightComponent)
+	{
+		WeaponFlashlightComponent->OnFlashlightStateChanged.RemoveDynamic(this, &ASDSPlayerCharacter::HandleFlashlightStateChanged);
 	}
 
 	Super::EndPlay(EndPlayReason);
@@ -548,6 +568,7 @@ void ASDSPlayerCharacter::HandleSwapShoulder(const FInputActionValue& Value)
 void ASDSPlayerCharacter::HandleCameraPerspectiveChanged(ESDSCameraPerspective NewPerspective)
 {
 	UpdateThirdPersonVisualVisibility(NewPerspective);
+	UpdateWeaponFlashlightVisuals();
 }
 
 void ASDSPlayerCharacter::HandleWeaponFired(USDSWeaponDataAsset* WeaponData, const FSDSWeaponFireResult& FireResult)
@@ -588,6 +609,7 @@ void ASDSPlayerCharacter::HandleActiveWeaponChanged(FGameplayTag NewSlotTag, USD
 		EquipRaiseAlpha = 1.0f;
 	}
 	UpdateWeaponVisuals(NewWeaponData);
+	UpdateWeaponFlashlightVisuals();
 }
 
 void ASDSPlayerCharacter::HandleMeleeExecuted(bool bHitTarget, float DamageDealt)
@@ -613,6 +635,41 @@ void ASDSPlayerCharacter::HandlePlayerDied(AActor* Victim, AActor* Killer, FGame
 	{
 		PlayAnimMontage(DeathMontage);
 	}
+}
+
+void ASDSPlayerCharacter::HandleFlashlightStateChanged(bool bIsOn)
+{
+	UpdateWeaponFlashlightVisuals();
+}
+
+void ASDSPlayerCharacter::UpdateWeaponFlashlightVisuals()
+{
+	if (!WeaponFlashlightSpotLight)
+	{
+		return;
+	}
+
+	const bool bShowThirdPerson = (FirstPersonCamera && FirstPersonCamera->GetCurrentPerspective() == ESDSCameraPerspective::ThirdPerson);
+	UStaticMeshComponent* TargetMesh = bShowThirdPerson ? ThirdPersonWeaponMesh.Get() : FirstPersonWeaponMesh.Get();
+	if (TargetMesh && WeaponFlashlightSpotLight->GetAttachParent() != TargetMesh)
+	{
+		WeaponFlashlightSpotLight->AttachToComponent(TargetMesh, FAttachmentTransformRules::KeepRelativeTransform);
+	}
+
+	if (const USDSWeaponDataAsset* ActiveWeapon = WeaponEquipmentComponent ? WeaponEquipmentComponent->GetActiveWeaponData() : nullptr)
+	{
+		const FSDSWeaponFlashlightConfig& Config = ActiveWeapon->FlashlightConfig;
+		WeaponFlashlightSpotLight->SetRelativeLocation(Config.LocalOffset);
+		WeaponFlashlightSpotLight->SetRelativeRotation(FRotator::ZeroRotator);
+		WeaponFlashlightSpotLight->SetIntensity(Config.Intensity);
+		WeaponFlashlightSpotLight->SetAttenuationRadius(Config.AttenuationRadius);
+		WeaponFlashlightSpotLight->SetInnerConeAngle(Config.InnerConeAngle);
+		WeaponFlashlightSpotLight->SetOuterConeAngle(Config.OuterConeAngle);
+		WeaponFlashlightSpotLight->SetLightColor(Config.LightColor);
+	}
+
+	const bool bShouldBeVisible = (WeaponFlashlightComponent && WeaponFlashlightComponent->IsFlashlightOn());
+	WeaponFlashlightSpotLight->SetVisibility(bShouldBeVisible);
 }
 
 void ASDSPlayerCharacter::HandleReloadStateChanged(bool bIsReloading, float ReloadDuration)

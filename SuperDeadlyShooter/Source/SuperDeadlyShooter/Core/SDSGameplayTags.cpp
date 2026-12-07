@@ -11,6 +11,7 @@ namespace SDSGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(State_Reloading, "State.Reloading");
 	UE_DEFINE_GAMEPLAY_TAG(State_Interacting, "State.Interacting");
 	UE_DEFINE_GAMEPLAY_TAG(State_Aiming, "State.Aiming");
+	UE_DEFINE_GAMEPLAY_TAG(State_FlashlightOn, "State.FlashlightOn");
 
 	// Weapon Slots
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Slot_MainArm, "Weapon.Slot.MainArm");
@@ -56,6 +57,7 @@ namespace SDSGameplayTags
 			&State_Reloading,
 			&State_Interacting,
 			&State_Aiming,
+			&State_FlashlightOn,
 			&Weapon_Slot_MainArm,
 			&Weapon_Slot_SideArm,
 			&Damage_Type_Ranged_Trace,
@@ -91,6 +93,6 @@ namespace SDSGameplayTags
 
 	int32 GetRegisteredTagCount()
 	{
-		return 27;
+		return 28;
 	}
 }
