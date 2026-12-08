@@ -52,11 +52,17 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Projectile", meta = (ClampMin = "10.0"))
 	float ExplosionRadius = 350.f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Projectile|Explosion", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float InnerRadiusFraction = 0.30f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Projectile|Explosion", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float MinDamageFraction = 0.10f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Projectile", meta = (ClampMin = "0.05"))
 	float FuseTime = 2.5f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Projectile", meta = (ClampMin = "0.0"))
-	float BaseDamage = 80.f;
+	float BaseDamage = 120.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Projectile")
 	FGameplayTag DamageTypeTag;

@@ -48,7 +48,7 @@ USDSWeaponDataAsset* USDSWeaponDataAsset::CreateDefaultGrenadeLauncherPreset(UOb
 	if (Preset)
 	{
 		Preset->WeaponName = FText::FromString(TEXT("Bouncing Grenade Launcher"));
-		Preset->Damage = 80.f;
+		Preset->Damage = 120.f;
 		Preset->ClipSize = 6;
 		Preset->AmmoCapacity = 24;
 		Preset->FireRate = 1.2f;

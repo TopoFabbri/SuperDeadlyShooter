@@ -236,6 +236,19 @@ void ASDSPhysicsProjectile::Detonate()
 
 			DamagedActors.Add(HitActor);
 
+			const float Distance = FVector::Dist(Origin, HitActor->GetActorLocation());
+			const float InnerRadius = ExplosionRadius * FMath::Clamp(InnerRadiusFraction, 0.f, 1.f);
+			const float ClampedMinFraction = FMath::Clamp(MinDamageFraction, 0.f, 1.f);
+			float ScaledDamage = BaseDamage;
+			if (Distance > InnerRadius)
+			{
+				const float Alpha = FMath::Clamp(
+					(Distance - InnerRadius) / FMath::Max(ExplosionRadius - InnerRadius, KINDA_SMALL_NUMBER),
+					0.f,
+					1.f);
+				ScaledDamage = FMath::Lerp(BaseDamage, BaseDamage * ClampedMinFraction, Alpha);
+			}
+
 			FHitResult ExplosionHit;
 			ExplosionHit.ImpactPoint = Origin;
 			ExplosionHit.Location = HitActor->GetActorLocation();
@@ -245,14 +258,14 @@ void ASDSPhysicsProjectile::Detonate()
 			{
 				ISDSDamageableInterface::Execute_ReceiveDamage(
 					HitActor,
-					BaseDamage,
+					ScaledDamage,
 					EffectiveDamageTag,
 					InstigatorActor,
 					ExplosionHit);
 			}
 			else if (USDSDamageHandlerComponent* DamageHandler = HitActor->FindComponentByClass<USDSDamageHandlerComponent>())
 			{
-				DamageHandler->ApplyDamage(BaseDamage, EffectiveDamageTag, InstigatorActor, ExplosionHit);
+				DamageHandler->ApplyDamage(ScaledDamage, EffectiveDamageTag, InstigatorActor, ExplosionHit);
 			}
 		}
 	}
