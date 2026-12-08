@@ -61,14 +61,10 @@ void ASDSEnemyAIController::UpdateMovementForState(ESDSEnemyAIState State)
 		if (AActor* Target = CachedAIComponent->GetTargetActor())
 		{
 			float PreferredRange = CachedAIComponent->GetPreferredCombatRange();
-			if (const APawn* ControlledPawn = GetPawn())
+			if (!CachedAIComponent->HasLineOfSightToTarget())
 			{
-				const float DistSq = FVector::DistSquared(ControlledPawn->GetActorLocation(), Target->GetActorLocation());
-				if (DistSq <= FMath::Square(PreferredRange))
-				{
-					// Already within preferred range (e.g. cover blocks LOS); close in to regain LOS.
-					PreferredRange = 150.f;
-				}
+				// No line of sight to target (e.g. cover blocks LOS); close in until LOS is regained.
+				PreferredRange = 150.f;
 			}
 			const float AcceptanceRadius = FMath::Max(30.f, PreferredRange - 25.f);
 			const EPathFollowingRequestResult::Type MoveResult = MoveToActor(Target, AcceptanceRadius, true, true, false, nullptr, true);

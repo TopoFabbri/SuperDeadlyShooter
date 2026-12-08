@@ -1,7 +1,19 @@
 #include "Core/SDSGameInstance.h"
 
 #include "Character/SDSCharacterArchetypeDataAsset.h"
+#include "Core/SDSGameUserSettings.h"
 #include "SuperDeadlyShooter.h"
+
+void USDSGameInstance::Init()
+{
+	Super::Init();
+
+	if (USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings())
+	{
+		Settings->LoadSettings(false);
+		Settings->ApplySettings(false);
+	}
+}
 
 USDSCharacterArchetypeDataAsset* USDSGameInstance::GetOrLoadSelectedArchetype()
 {

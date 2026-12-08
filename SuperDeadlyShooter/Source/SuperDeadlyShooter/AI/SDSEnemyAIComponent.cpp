@@ -133,6 +133,25 @@ float USDSEnemyAIComponent::GetPreferredCombatRange() const
 	return GetAttackRange();
 }
 
+bool USDSEnemyAIComponent::HasLineOfSightToTarget() const
+{
+	AActor* Target = TargetActor.Get();
+	AActor* Owner = GetOwner();
+	if (!Target || !Owner)
+	{
+		return false;
+	}
+
+	const USDSEnemyArchetypeDataAsset* Archetype = GetEnemyArchetype();
+	ASDSEnemyCharacter* EnemyChar = Cast<ASDSEnemyCharacter>(Owner);
+	if (Archetype && Archetype->AttackBehavior && EnemyChar)
+	{
+		return Archetype->AttackBehavior->HasLineOfSightToTarget(EnemyChar, Target);
+	}
+
+	return true;
+}
+
 void USDSEnemyAIComponent::TriggerAggro(AActor* NewTarget)
 {
 	if (!NewTarget || CurrentState == ESDSEnemyAIState::Dead)

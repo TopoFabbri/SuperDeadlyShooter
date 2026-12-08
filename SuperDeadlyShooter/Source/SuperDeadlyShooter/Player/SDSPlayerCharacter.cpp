@@ -256,6 +256,7 @@ void ASDSPlayerCharacter::EnsureDefaultInputAssets()
 	if (!InteractAction) { InteractAction = SDSInputHelpers::MakeAction(this, TEXT("IA_Interact"), EInputActionValueType::Boolean); }
 	if (!MeleeAction) { MeleeAction = SDSInputHelpers::MakeAction(this, TEXT("IA_Melee"), EInputActionValueType::Boolean); }
 	if (!SwitchWeaponAction) { SwitchWeaponAction = SDSInputHelpers::MakeAction(this, TEXT("IA_SwitchWeapon"), EInputActionValueType::Axis1D); }
+	if (!CycleWeaponAction) { CycleWeaponAction = SDSInputHelpers::MakeAction(this, TEXT("IA_CycleWeapon"), EInputActionValueType::Boolean); }
 	if (!EquipItemAction) { EquipItemAction = SDSInputHelpers::MakeAction(this, TEXT("IA_EquipItem"), EInputActionValueType::Boolean); }
 	if (!ToggleCameraAction) { ToggleCameraAction = SDSInputHelpers::MakeAction(this, TEXT("IA_ToggleCamera"), EInputActionValueType::Boolean); }
 	if (!SwapShoulderAction) { SwapShoulderAction = SDSInputHelpers::MakeAction(this, TEXT("IA_SwapShoulder"), EInputActionValueType::Boolean); }
@@ -319,7 +320,7 @@ void ASDSPlayerCharacter::EnsureDefaultInputAssets()
 		SDSInputHelpers::MapKey(DefaultMappingContext, ReloadAction, EKeys::Gamepad_FaceButton_Left);
 		SDSInputHelpers::MapKey(DefaultMappingContext, InteractAction, EKeys::Gamepad_FaceButton_Right);
 		SDSInputHelpers::MapKey(DefaultMappingContext, MeleeAction, EKeys::Gamepad_RightThumbstick);
-		SDSInputHelpers::MapKey(DefaultMappingContext, SwitchWeaponAction, EKeys::Gamepad_FaceButton_Top);
+		SDSInputHelpers::MapKey(DefaultMappingContext, CycleWeaponAction, EKeys::Gamepad_FaceButton_Top);
 		SDSInputHelpers::MapKey(DefaultMappingContext, EquipItemAction, EKeys::Gamepad_LeftShoulder);
 		SDSInputHelpers::MapKey(DefaultMappingContext, ToggleCameraAction, EKeys::Gamepad_DPad_Left);
 		SDSInputHelpers::MapKey(DefaultMappingContext, SwapShoulderAction, EKeys::Gamepad_RightShoulder);
@@ -361,6 +362,7 @@ void ASDSPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 	EnhancedInput->BindAction(InteractAction, ETriggerEvent::Started, this, &ASDSPlayerCharacter::HandleInteract);
 	EnhancedInput->BindAction(MeleeAction, ETriggerEvent::Started, this, &ASDSPlayerCharacter::HandleMelee);
 	EnhancedInput->BindAction(SwitchWeaponAction, ETriggerEvent::Triggered, this, &ASDSPlayerCharacter::HandleSwitchWeapon);
+	EnhancedInput->BindAction(CycleWeaponAction, ETriggerEvent::Started, this, &ASDSPlayerCharacter::CycleWeaponSlot);
 	EnhancedInput->BindAction(EquipItemAction, ETriggerEvent::Started, this, &ASDSPlayerCharacter::HandleEquipItem);
 	EnhancedInput->BindAction(ToggleCameraAction, ETriggerEvent::Started, this, &ASDSPlayerCharacter::HandleToggleCamera);
 	EnhancedInput->BindAction(SwapShoulderAction, ETriggerEvent::Started, this, &ASDSPlayerCharacter::HandleSwapShoulder);

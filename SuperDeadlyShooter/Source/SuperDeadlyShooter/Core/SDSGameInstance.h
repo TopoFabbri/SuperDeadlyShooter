@@ -15,6 +15,8 @@ class SUPERDEADLYSHOOTER_API USDSGameInstance : public UGameInstance
 	GENERATED_BODY()
 
 public:
+	virtual void Init() override;
+
 	static constexpr const TCHAR* DefaultPlayerArchetypePath = TEXT("/Game/Characters/Player/DA_PlayerArchetype_Bob.DA_PlayerArchetype_Bob");
 
 	UPROPERTY(BlueprintReadWrite, Category = "SDS|Archetype")

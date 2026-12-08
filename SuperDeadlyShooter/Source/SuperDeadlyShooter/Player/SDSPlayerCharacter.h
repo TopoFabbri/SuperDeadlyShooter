@@ -162,6 +162,9 @@ protected:
 	TObjectPtr<UInputAction> SwitchWeaponAction;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input|Hooks")
+	TObjectPtr<UInputAction> CycleWeaponAction;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input|Hooks")
 	TObjectPtr<UInputAction> EquipItemAction;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input|Hooks")

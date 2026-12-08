@@ -42,6 +42,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Enemy|AI")
 	float GetPreferredCombatRange() const;
 
+	UFUNCTION(BlueprintPure, Category = "Enemy|AI")
+	bool HasLineOfSightToTarget() const;
+
 	UFUNCTION(BlueprintCallable, Category = "Enemy|AI")
 	void TriggerAggro(AActor* NewTarget);
 
