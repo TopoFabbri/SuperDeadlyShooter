@@ -31,6 +31,7 @@ USDSWeaponDataAsset* USDSWeaponDataAsset::CreateDefaultMainRiflePreset(UObject* 
 		Preset->bAutoReloadOnEmpty = true;
 		Preset->SlotTag = SDSGameplayTags::Weapon_Slot_MainArm;
 		Preset->DamageTypeTag = SDSGameplayTags::Damage_Type_Ranged_Trace;
+		Preset->ADSRecoilMultiplier = 0.25f;
 		Preset->FireBehavior = NewObject<USDSHitscanFireBehavior>(Preset);
 		Preset->WeaponMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Weapons/SM_Weapon_Rifle.SM_Weapon_Rifle"));
 		Preset->FireSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Rifle_Fire.SC_Weapon_Rifle_Fire"));
@@ -57,7 +58,13 @@ USDSWeaponDataAsset* USDSWeaponDataAsset::CreateDefaultGrenadeLauncherPreset(UOb
 		Preset->bAutoReloadOnEmpty = true;
 		Preset->SlotTag = SDSGameplayTags::Weapon_Slot_MainArm;
 		Preset->DamageTypeTag = SDSGameplayTags::Damage_Type_Ranged_Projectile;
-		Preset->FireBehavior = NewObject<USDSProjectileFireBehavior>(Preset);
+
+		USDSProjectileFireBehavior* LauncherFire = NewObject<USDSProjectileFireBehavior>(Preset);
+		if (LauncherFire)
+		{
+			LauncherFire->ADSLaunchSpeedMultiplier = 1.6f;
+		}
+		Preset->FireBehavior = LauncherFire;
 		Preset->WeaponMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Weapons/SM_Weapon_GrenadeLauncher.SM_Weapon_GrenadeLauncher"));
 		Preset->FireSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Launcher_Fire.SC_Weapon_Launcher_Fire"));
 		Preset->ReloadSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/SC_Weapon_Reload.SC_Weapon_Reload"));
@@ -83,6 +90,7 @@ USDSWeaponDataAsset* USDSWeaponDataAsset::CreateDefaultShotgunPreset(UObject* Ou
 		Preset->bAutoReloadOnEmpty = true;
 		Preset->SlotTag = SDSGameplayTags::Weapon_Slot_MainArm;
 		Preset->DamageTypeTag = SDSGameplayTags::Damage_Type_Ranged_Trace;
+		Preset->ADSSpreadMultiplier = 0.25f;
 
 		USDSHitscanFireBehavior* ShotgunFire = NewObject<USDSHitscanFireBehavior>(Preset);
 		if (ShotgunFire)
@@ -90,6 +98,7 @@ USDSWeaponDataAsset* USDSWeaponDataAsset::CreateDefaultShotgunPreset(UObject* Ou
 			ShotgunFire->PelletCount = 8;
 			ShotgunFire->SpreadAngleDegrees = 6.5f;
 			ShotgunFire->MaxRange = 3500.f;
+			ShotgunFire->ADSMaxRangeMultiplier = 1.4f;
 			ShotgunFire->TracerColor = FColor(255, 140, 40);
 		}
 		Preset->FireBehavior = ShotgunFire;
@@ -118,6 +127,9 @@ USDSWeaponDataAsset* USDSWeaponDataAsset::CreateDefaultSideArmPistolPreset(UObje
 		Preset->bAutoReloadOnEmpty = true;
 		Preset->SlotTag = SDSGameplayTags::Weapon_Slot_SideArm;
 		Preset->DamageTypeTag = SDSGameplayTags::Damage_Type_Ranged_Trace;
+		Preset->ADSSpreadMultiplier = 0.0f;
+		Preset->ADSDamageMultiplier = 1.25f;
+		Preset->ADSMovementSpeedMultiplier = 0.85f;
 
 		USDSHitscanFireBehavior* PistolFire = NewObject<USDSHitscanFireBehavior>(Preset);
 		if (PistolFire)

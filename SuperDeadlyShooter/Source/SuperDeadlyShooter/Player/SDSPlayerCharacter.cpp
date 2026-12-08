@@ -621,11 +621,11 @@ void ASDSPlayerCharacter::HandleWeaponFired(USDSWeaponDataAsset* WeaponData, con
 		PlayAnimMontage(MontageToPlay);
 	}
 
-	const float RecoilScale = bIsAiming ? 0.55f : 1.0f;
+	const float RecoilScale = bIsAiming ? (WeaponData ? WeaponData->ADSRecoilMultiplier : 0.55f) : 1.0f;
 	CurrentRecoilKickBack = FMath::Min(CurrentRecoilKickBack + WeaponRecoilKickBack * RecoilScale, WeaponRecoilKickBack * 1.75f);
 	CurrentRecoilPitchUp = FMath::Min(CurrentRecoilPitchUp + WeaponRecoilPitchUp * RecoilScale, WeaponRecoilPitchUp * 1.75f);
 
-	const float CameraScale = bIsAiming ? 0.5f : 1.0f;
+	const float CameraScale = RecoilScale;
 	AddControllerPitchInput(-CameraRecoilPitch * CameraScale);
 	AddControllerYawInput(FMath::FRandRange(-CameraRecoilYawJitter, CameraRecoilYawJitter) * CameraScale);
 }

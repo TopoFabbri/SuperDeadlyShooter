@@ -88,6 +88,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Combat", meta = (ClampMin = "0.2", ClampMax = "1.0"))
 	float ADSMovementSpeedMultiplier = 0.65f;
 
+	/** Recoil multiplier applied while aiming down sights (ADS). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|ADS", meta = (ClampMin = "0.0", ClampMax = "2.0"))
+	float ADSRecoilMultiplier = 0.55f;
+
+	/** Damage multiplier applied while aiming down sights (ADS). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|ADS", meta = (ClampMin = "0.1", ClampMax = "5.0"))
+	float ADSDamageMultiplier = 1.0f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Ammo")
 	float ReloadDuration = 1.5f;
 

@@ -21,6 +21,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Hitscan")
 	float MaxRange = 10000.f;
 
+	/** Max range multiplier applied while aiming down sights (ADS). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FireBehavior|Hitscan", meta = (ClampMin = "0.1", ClampMax = "5.0"))
+	float ADSMaxRangeMultiplier = 1.0f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Hitscan")
 	TEnumAsByte<ECollisionChannel> TraceChannel = ECC_WeaponTrace;
 

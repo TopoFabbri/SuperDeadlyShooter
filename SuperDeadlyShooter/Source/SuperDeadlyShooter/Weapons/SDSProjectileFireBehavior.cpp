@@ -38,7 +38,7 @@ bool USDSProjectileFireBehavior::ExecuteFire(const FSDSWeaponFireContext& Contex
 		return false;
 	}
 
-	Projectile->LaunchSpeed = LaunchSpeed;
+	Projectile->LaunchSpeed = Context.bIsAiming ? (LaunchSpeed * ADSLaunchSpeedMultiplier) : LaunchSpeed;
 	Projectile->ProjectileGravityScale = ProjectileGravityScale;
 	Projectile->bBounceOnSurfaces = bBounceOnSurfaces;
 	Projectile->Bounciness = Bounciness;
@@ -46,7 +46,10 @@ bool USDSProjectileFireBehavior::ExecuteFire(const FSDSWeaponFireContext& Contex
 	Projectile->ExplosionRadius = ExplosionRadius;
 	Projectile->FuseTime = FuseTime;
 
-	const float Damage = Context.WeaponData ? Context.WeaponData->Damage : Projectile->BaseDamage;
+	const float BaseDamage = Context.WeaponData ? Context.WeaponData->Damage : Projectile->BaseDamage;
+	const float Damage = (Context.bIsAiming && Context.WeaponData)
+		? BaseDamage * Context.WeaponData->ADSDamageMultiplier
+		: BaseDamage;
 	const FGameplayTag DamageTag = Context.WeaponData && Context.WeaponData->DamageTypeTag.IsValid()
 		? Context.WeaponData->DamageTypeTag
 		: SDSGameplayTags::Damage_Type_Ranged_Projectile;

@@ -25,6 +25,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Projectile", meta = (ClampMin = "100.0"))
 	float LaunchSpeed = 1600.f;
 
+	/** Launch speed multiplier applied while aiming down sights (ADS). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FireBehavior|Projectile", meta = (ClampMin = "0.1", ClampMax = "5.0"))
+	float ADSLaunchSpeedMultiplier = 1.0f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Projectile", meta = (ClampMin = "0.0"))
 	float ProjectileGravityScale = 1.0f;
 
