@@ -176,6 +176,13 @@ void USDSSettingsMenuWidget::NativeConstruct()
 		TouchSensitivitySlider->OnValueChanged.AddDynamic(this, &USDSSettingsMenuWidget::HandleTouchSensitivityChanged);
 	}
 
+	if (AimAssistStrengthSlider)
+	{
+		AimAssistStrengthSlider->SetMinValue(0.0f);
+		AimAssistStrengthSlider->SetMaxValue(1.0f);
+		AimAssistStrengthSlider->OnValueChanged.AddDynamic(this, &USDSSettingsMenuWidget::HandleAimAssistStrengthChanged);
+	}
+
 #if PLATFORM_ANDROID
 	auto CollapseDesktopRow = [](UWidget* Widget)
 	{
@@ -233,6 +240,10 @@ void USDSSettingsMenuWidget::NativeDestruct()
 	if (TouchSensitivitySlider)
 	{
 		TouchSensitivitySlider->OnValueChanged.RemoveDynamic(this, &USDSSettingsMenuWidget::HandleTouchSensitivityChanged);
+	}
+	if (AimAssistStrengthSlider)
+	{
+		AimAssistStrengthSlider->OnValueChanged.RemoveDynamic(this, &USDSSettingsMenuWidget::HandleAimAssistStrengthChanged);
 	}
 	if (ApplyButton)
 	{
@@ -366,6 +377,21 @@ void USDSSettingsMenuWidget::RefreshFromSettings()
 	{
 		ToggleAimCheckBox->SetIsChecked(Settings->GetToggleAim());
 	}
+
+	if (AimAssistCheckBox)
+	{
+		AimAssistCheckBox->SetIsChecked(Settings->GetAimAssistEnabled());
+	}
+
+	if (AimAssistStrengthSlider)
+	{
+		const float Strength = Settings->GetAimAssistStrength();
+		AimAssistStrengthSlider->SetValue(Strength);
+		if (AimAssistStrengthValueText)
+		{
+			AimAssistStrengthValueText->SetText(FText::FromString(FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Strength * 100.0f))));
+		}
+	}
 }
 
 void USDSSettingsMenuWidget::FocusDefaultWidget()
@@ -443,6 +469,14 @@ void USDSSettingsMenuWidget::HandleTouchSensitivityChanged(float Value)
 	}
 }
 
+void USDSSettingsMenuWidget::HandleAimAssistStrengthChanged(float Value)
+{
+	if (AimAssistStrengthValueText)
+	{
+		AimAssistStrengthValueText->SetText(FText::FromString(FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Value * 100.0f))));
+	}
+}
+
 void USDSSettingsMenuWidget::HandleApplyClicked()
 {
 	USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings();
@@ -504,6 +538,14 @@ void USDSSettingsMenuWidget::HandleApplyClicked()
 	if (ToggleAimCheckBox)
 	{
 		Settings->SetToggleAim(ToggleAimCheckBox->IsChecked());
+	}
+	if (AimAssistCheckBox)
+	{
+		Settings->SetAimAssistEnabled(AimAssistCheckBox->IsChecked());
+	}
+	if (AimAssistStrengthSlider)
+	{
+		Settings->SetAimAssistStrength(AimAssistStrengthSlider->GetValue());
 	}
 
 	Settings->ApplyAllSettings(this);

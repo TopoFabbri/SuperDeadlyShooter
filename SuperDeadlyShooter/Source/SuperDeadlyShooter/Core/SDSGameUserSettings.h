@@ -75,6 +75,18 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Settings|Controls")
 	void SetTouchAutoFire(bool bNewAutoFire);
 
+	UFUNCTION(BlueprintPure, Category = "Settings|Controls")
+	bool GetAimAssistEnabled() const { return bAimAssistEnabled; }
+
+	UFUNCTION(BlueprintCallable, Category = "Settings|Controls")
+	void SetAimAssistEnabled(bool bNewAimAssistEnabled);
+
+	UFUNCTION(BlueprintPure, Category = "Settings|Controls")
+	float GetAimAssistStrength() const { return AimAssistStrength; }
+
+	UFUNCTION(BlueprintCallable, Category = "Settings|Controls")
+	void SetAimAssistStrength(float NewStrength);
+
 	// Application & Persistence
 	UFUNCTION(BlueprintCallable, Category = "Settings|Audio", meta = (WorldContext = "WorldContextObject"))
 	void ApplyAudioSettings(const UObject* WorldContextObject) const;
@@ -114,4 +126,10 @@ protected:
 
 	UPROPERTY(Config)
 	bool bTouchAutoFire = false;
+
+	UPROPERTY(Config)
+	bool bAimAssistEnabled = true;
+
+	UPROPERTY(Config)
+	float AimAssistStrength = 0.7f;
 };

@@ -170,6 +170,13 @@ int32 USDSBuildSettingsMenuCommandlet::Main(const FString& Params)
 	UCheckBox* InvertYCB = Tree->ConstructWidget<UCheckBox>(UCheckBox::StaticClass(), TEXT("InvertYCheckBox"));
 	MainVBox->AddChildToVerticalBox(MakeRow(Tree, TEXT("Row_InvertY"), TEXT("Invert Y-Axis"), InvertYCB));
 
+	UCheckBox* AimAssistCB = Tree->ConstructWidget<UCheckBox>(UCheckBox::StaticClass(), TEXT("AimAssistCheckBox"));
+	MainVBox->AddChildToVerticalBox(MakeRow(Tree, TEXT("Row_AimAssist"), TEXT("Aim Assist"), AimAssistCB));
+
+	USlider* AimAssistStrengthSlider = Tree->ConstructWidget<USlider>(USlider::StaticClass(), TEXT("AimAssistStrengthSlider"));
+	UTextBlock* AimAssistStrengthVal = MakeLabel(Tree, TEXT("AimAssistStrengthValueText"), TEXT("70%"), 16);
+	MainVBox->AddChildToVerticalBox(MakeRow(Tree, TEXT("Row_AimAssistStrength"), TEXT("Aim Assist Strength"), AimAssistStrengthSlider, AimAssistStrengthVal));
+
 	// Actions
 	UHorizontalBox* ActionsRow = Tree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("ActionsRow"));
 	ActionsRow->AddChildToHorizontalBox(MakeButton(Tree, TEXT("ApplyButton"), TEXT("APPLY")));
@@ -179,6 +186,15 @@ int32 USDSBuildSettingsMenuCommandlet::Main(const FString& Params)
 	{
 		ActionsSlot->SetPadding(FMargin(0.0f, 24.0f, 0.0f, 0.0f));
 	}
+
+	SettingsBP->WidgetVariableNameToGuidMap.Empty();
+	Tree->ForEachWidget([SettingsBP](UWidget* Widget)
+	{
+		if (Widget)
+		{
+			SettingsBP->WidgetVariableNameToGuidMap.Add(Widget->GetFName(), FGuid::NewGuid());
+		}
+	});
 
 	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(SettingsBP);
 	FKismetEditorUtilities::CompileBlueprint(SettingsBP);

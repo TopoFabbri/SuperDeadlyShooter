@@ -62,6 +62,16 @@ void USDSGameUserSettings::SetTouchAutoFire(bool bNewAutoFire)
 	bTouchAutoFire = bNewAutoFire;
 }
 
+void USDSGameUserSettings::SetAimAssistEnabled(bool bNewAimAssistEnabled)
+{
+	bAimAssistEnabled = bNewAimAssistEnabled;
+}
+
+void USDSGameUserSettings::SetAimAssistStrength(float NewStrength)
+{
+	AimAssistStrength = FMath::Clamp(NewStrength, 0.0f, 1.0f);
+}
+
 void USDSGameUserSettings::ApplyAudioSettings(const UObject* WorldContextObject) const
 {
 	if (!GEngine || !WorldContextObject)
@@ -114,5 +124,7 @@ void USDSGameUserSettings::SetToDefaults()
 	bToggleAim = false;
 	TouchSensitivity = 1.0f;
 	bTouchAutoFire = false;
+	bAimAssistEnabled = true;
+	AimAssistStrength = 0.7f;
 	bShowFPS = false;
 }

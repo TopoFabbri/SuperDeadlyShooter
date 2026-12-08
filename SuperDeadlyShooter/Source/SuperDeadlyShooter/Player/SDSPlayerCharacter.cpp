@@ -5,6 +5,7 @@
 #include "Animation/AnimMontage.h"
 #include "Camera/SDSCameraComponent.h"
 #include "Character/SDSCharacterArchetypeDataAsset.h"
+#include "Combat/SDSAimAssistComponent.h"
 #include "Combat/SDSDamageHandlerComponent.h"
 #include "Combat/SDSPlayerMeleeComponent.h"
 #include "Core/SDSGameInstance.h"
@@ -136,6 +137,8 @@ ASDSPlayerCharacter::ASDSPlayerCharacter()
 	WeaponEquipmentComponent = CreateDefaultSubobject<USDSWeaponEquipmentComponent>(TEXT("WeaponEquipmentComponent"));
 
 	MeleeComponent = CreateDefaultSubobject<USDSPlayerMeleeComponent>(TEXT("MeleeComponent"));
+
+	AimAssistComponent = CreateDefaultSubobject<USDSAimAssistComponent>(TEXT("AimAssistComponent"));
 
 	InventoryComponent = CreateDefaultSubobject<USDSInventoryComponent>(TEXT("InventoryComponent"));
 
@@ -389,6 +392,11 @@ void ASDSPlayerCharacter::HandleLook(const FInputActionValue& Value)
 		return;
 	}
 
+	if (AimAssistComponent)
+	{
+		AimAssistComponent->SetActiveInputDevice(ESDSAimInputDevice::MouseKeyboard);
+	}
+
 	float Sensitivity = FirstPersonCamera ? FirstPersonCamera->GetLookSensitivity() : 1.0f;
 	float InvertYMultiplier = 1.0f;
 	if (const USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings())
@@ -417,6 +425,11 @@ void ASDSPlayerCharacter::HandleGamepadLook(const FInputActionValue& Value)
 
 	const float DeltaSeconds = GetWorld()->GetDeltaSeconds();
 	float Scale = GamepadLookSensitivity * DeltaSeconds;
+	if (AimAssistComponent)
+	{
+		AimAssistComponent->SetActiveInputDevice(ESDSAimInputDevice::Gamepad);
+		Scale *= AimAssistComponent->GetFrictionMultiplier();
+	}
 	float InvertYMultiplier = 1.0f;
 	if (const USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings())
 	{
@@ -429,6 +442,12 @@ void ASDSPlayerCharacter::HandleGamepadLook(const FInputActionValue& Value)
 	}
 	AddControllerYawInput(LookAxis.X * Scale);
 	AddControllerPitchInput(LookAxis.Y * Scale * InvertYMultiplier);
+
+	if (AimAssistComponent)
+	{
+		const FRotator MagnetismDelta = AimAssistComponent->ComputeMagnetismDelta(DeltaSeconds, LookAxis);
+		ApplyAimAssistRotationDelta(MagnetismDelta);
+	}
 }
 
 void ASDSPlayerCharacter::AddTouchLookInput(const FVector2D& TouchDelta)
@@ -441,6 +460,11 @@ void ASDSPlayerCharacter::AddTouchLookInput(const FVector2D& TouchDelta)
 	// Convert screen-space pixel delta into controller rotation degrees
 	constexpr float TouchPixelsToDegrees = 0.14f;
 	float Sensitivity = (FirstPersonCamera ? FirstPersonCamera->GetLookSensitivity() : 1.0f) * TouchPixelsToDegrees;
+	if (AimAssistComponent)
+	{
+		AimAssistComponent->SetActiveInputDevice(ESDSAimInputDevice::Touch);
+		Sensitivity *= AimAssistComponent->GetFrictionMultiplier();
+	}
 	float InvertYMultiplier = 1.0f;
 	if (const USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings())
 	{
@@ -456,6 +480,12 @@ void ASDSPlayerCharacter::AddTouchLookInput(const FVector2D& TouchDelta)
 	const float PitchInput = TouchDelta.Y * Sensitivity * InvertYMultiplier;
 	AddControllerYawInput(YawInput);
 	AddControllerPitchInput(PitchInput);
+
+	if (AimAssistComponent && GetWorld())
+	{
+		const FRotator MagnetismDelta = AimAssistComponent->ComputeMagnetismDelta(GetWorld()->GetDeltaSeconds(), TouchDelta);
+		ApplyAimAssistRotationDelta(MagnetismDelta);
+	}
 
 	PendingLookSway.X = FMath::Clamp(YawInput, -3.0f, 3.0f);
 	PendingLookSway.Y = FMath::Clamp(PitchInput, -3.0f, 3.0f);
@@ -698,6 +728,12 @@ void ASDSPlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	if (AimAssistComponent && Controller)
+	{
+		const FRotator SnapDelta = AimAssistComponent->ConsumeADSSnapDelta(DeltaTime);
+		ApplyAimAssistRotationDelta(SnapDelta);
+	}
+
 	UpdateTouchAutoFire(DeltaTime);
 
 	ADSBlendAlpha = FMath::FInterpTo(ADSBlendAlpha, bIsAiming ? 1.0f : 0.0f, DeltaTime, 12.0f);
@@ -813,6 +849,11 @@ void ASDSPlayerCharacter::SetAiming(bool bNewAiming)
 	}
 
 	UpdateMovementSpeed();
+
+	if (AimAssistComponent)
+	{
+		AimAssistComponent->OnAimStateChanged(bIsAiming);
+	}
 
 	OnAimStateChanged.Broadcast(bIsAiming);
 }
@@ -983,4 +1024,17 @@ void ASDSPlayerCharacter::UpdateWeaponVisuals(USDSWeaponDataAsset* WeaponData)
 		}
 		ThirdPersonWeaponMesh->SetStaticMesh(MeshAsset);
 	}
+}
+
+void ASDSPlayerCharacter::ApplyAimAssistRotationDelta(const FRotator& Delta)
+{
+	if (!Controller || Delta.IsNearlyZero())
+	{
+		return;
+	}
+
+	FRotator ControlRot = Controller->GetControlRotation();
+	ControlRot.Yaw = FRotator::NormalizeAxis(ControlRot.Yaw + Delta.Yaw);
+	ControlRot.Pitch = FMath::Clamp(FRotator::NormalizeAxis(ControlRot.Pitch + Delta.Pitch), -89.0f, 89.0f);
+	Controller->SetControlRotation(ControlRot);
 }

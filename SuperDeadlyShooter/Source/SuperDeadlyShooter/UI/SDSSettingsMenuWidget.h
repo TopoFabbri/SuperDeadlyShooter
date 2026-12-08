@@ -93,6 +93,15 @@ protected:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
 	TObjectPtr<UCheckBox> ToggleAimCheckBox;
 
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
+	TObjectPtr<UCheckBox> AimAssistCheckBox;
+
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
+	TObjectPtr<USlider> AimAssistStrengthSlider;
+
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> AimAssistStrengthValueText;
+
 	// Actions
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget))
 	TObjectPtr<UButton> ApplyButton;
@@ -122,6 +131,9 @@ private:
 
 	UFUNCTION()
 	void HandleTouchSensitivityChanged(float Value);
+
+	UFUNCTION()
+	void HandleAimAssistStrengthChanged(float Value);
 
 	UFUNCTION()
 	void HandleApplyClicked();

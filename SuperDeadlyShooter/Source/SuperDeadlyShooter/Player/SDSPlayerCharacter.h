@@ -10,6 +10,7 @@ class UAnimInstance;
 class UAnimMontage;
 class UInputAction;
 class UInputMappingContext;
+class USDSAimAssistComponent;
 class USDSCameraComponent;
 class USDSInteractionScannerComponent;
 class USDSInventoryComponent;
@@ -116,6 +117,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Melee")
 	TObjectPtr<USDSPlayerMeleeComponent> MeleeComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
+	TObjectPtr<USDSAimAssistComponent> AimAssistComponent;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory")
 	TObjectPtr<USDSInventoryComponent> InventoryComponent;
@@ -268,6 +272,7 @@ private:
 	void UpdateWeaponFlashlightVisuals();
 	void UpdateMovementSpeed();
 	void UpdateTouchAutoFire(float DeltaTime);
+	void ApplyAimAssistRotationDelta(const FRotator& Delta);
 
 	bool bIsAiming = false;
 	bool bIsSprinting = false;
