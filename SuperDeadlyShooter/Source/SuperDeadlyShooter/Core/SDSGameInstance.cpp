@@ -11,7 +11,11 @@ void USDSGameInstance::Init()
 	if (USDSGameUserSettings* Settings = USDSGameUserSettings::GetSDSGameUserSettings())
 	{
 		Settings->LoadSettings(false);
+#if PLATFORM_ANDROID || PLATFORM_IOS
+		Settings->ApplyNonResolutionSettings();
+#else
 		Settings->ApplySettings(false);
+#endif
 	}
 }
 
